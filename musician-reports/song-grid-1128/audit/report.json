@@ -1,0 +1,1536 @@
+{
+ "build": "develop b887337 (APP_VERSION 2026.11.27.24 = production)",
+ "method": "Playwright/Chromium via python http.server on a detached clone of origin/develop b887337 at /workspace/tcd-audit (repo /tmp/tcd untouched; its checked-out branch was data/guitar-n38-1127 and local develop was stale, so I fetched and used a separate clone). Tap = real Next button click; chord sound = engine note-on log (window.__tcTest.noteLog); button sound = synthetic pointerdown/up on each visible button.",
+ "built_in_songs": "There are no built-in songs in Expert/Simple Song mode: every Song-mode song is an upload (library). Kids songs (js/songs/kids-songs.js) are Kids-only and out of scope; presets are Progressions, where songGridOn() is false (songgrid.js:124) so no ss-song/ss-off logic runs.",
+ "songs_tested": [
+  "all-i-ask (tests/fixtures/songs)",
+  "anh-v12, anh-v13, noff-v12, noff-v13 (two versions: Simple + Full)",
+  "diag-v12-clean, diag-v12-grok-extras, diag-v12-nulls, diag-v12-single, diag-bare-array (two versions)",
+  "expert-song (Amazing Grace, C)",
+  "diag-v13-envelope: REJECTED by the app (no \"form\"), not testable",
+  "crafted: vinh-like-two (E major, Simple 20 steps / Full 32 steps), vinh-like-heavy (E major, 32 steps, 23 distinct), vinh-like-stress (E major, 34 steps, 33 distinct incl. R&B 7ths + all of Vinh's slash chords)"
+ ],
+ "matrix": {
+  "modes": [
+   "Expert",
+   "Simple"
+  ],
+  "panels": "Piano + Guitar (Expert only; Simple has no panel control)",
+  "jam": "as shipped (no toggle: JAM_IN_SONG=false, songgrid.js:17) and, via a request-time rewrite of songgrid.js only in the browser (repo untouched), with JAM_IN_SONG=true, Jam off and on",
+  "styles": "Pop+R&B for all songs; all 9 styles for all-i-ask / vinh-like-two / heavy / stress",
+  "viewports": "412x915 for everything; 384x832, 360x640, 412x760, 384x700 for the 3 Vinh-like songs",
+  "versions": "both Simple (sections) and Full (sectionsFull) for every two-version song"
+ },
+ "totals": {
+  "configs": 657,
+  "visible_unplayed_total": 2022,
+  "unplayed_note-row": 1719,
+  "overlap_pairs_gt2px": 648,
+  "overlap_pairs_le2px_rounding": 32,
+  "unplayed_jam-extra": 303
+ },
+ "findings": {
+  "F1_chips_are_clean": "In all 657 configs: every ss-chip that is visible is ss-song and is played (ss_song_not_played=0), no ss-off chip is visible or painting (visible_with_ss_off=0; look.css:269-270 display:none !important), no played chord lacks a visible button (played_without_visible_button=0), item-level and sound-level agree (sound_vs_item_mismatch=0 on every tapped button).",
+  "F2_unplayed_visible_buttons": "The only unplayed visible buttons as shipped are the white scale-row buttons (.ss-note). layoutSongGrid only touches .ss-chip (songgrid.js:120,123,127-131), never .ss-note; their elements are built at strip.js:510-523 with explicit grid-column (strip.js:515).",
+  "F3_jam": "JAM_IN_SONG is false (songgrid.js:17), so prod/dev never show Jam extras. Forced on, Jam extras (.ss-jamextra/.ss-jam chips, dashed) are visible and by design never played (303 visible unplayed jam-extra buttons across forced-flag runs).",
+  "F4_overlap": "Overlap reproduces only when the song needs more chips than the grid has free cells: playback.js:170 (if (!row) { row = s.row; prog.unplaced++; }) drops the chip on its natural hc in its natural row, on top of a neighbour. All 294+ overlapping pairs in the stress runs are two VISIBLE ss-song tmp chips in the same grid row with |hc diff| < 2 (adjacent half-columns), 20 px or 44 px of width overlap. None involve an ss-off chip (those are display:none, zero rect), none are duplicates of the same chord, and the 32 tiny (<=2 px) overlaps are Simple-mode note-row rounding (1.3 px).",
+  "F4b_contributing_cause": "playback.js:144 builds occ from ALL model.chips, including base chips that layoutSongGrid will hide a few lines later (ss-off). Hidden chips keep reserving their cells. Prototype (request-time rewrite of playback.js only): occ excludes chips that no step plays -> R&B (stress, guitar, 412x915) unplaced 8->0, overlaps 10->0; Jazz 3->0; Pop 9->7 and Reggae 8->6 still overflow (real capacity exhausted).",
+  "F4c_threshold": "R&B, Guitar, 412x915, synthetic chord order: first overlap at 27 distinct song chords (20 tmp chips); 25 -> 0 overlaps. Depends on chord roots, not a fixed constant.",
+  "F4d_not_reproduced": "No overlap in any config of vinh-like-two (20/32 steps) or vinh-like-heavy (23 distinct), any style, any of the 5 viewports, piano or guitar. I could NOT read Vinh's screenshots (private to the parent); his actual chord count is unknown.",
+  "F5_next_play_vs_grid": "Next (magic.js:76-84 magicDecide -> prog.steps[d.step].item; song.js:148-152 upNextStep) and Play (playback.js:642 prog.steps[i]) both walk prog.steps, the same list layoutSongGrid uses (songgrid.js:126 songChordList(prog.steps)). prog.steps = upSteps(key) (song.js:54) over shared.U.events (upload.js:681-684) built from U.secs = sections or upFullSecs(sectionsFull) per U.ver (upload.js:678). Version is the per-song pick (library.js libSetVer), not the app mode. Next stepping verified per (mode, version): steps visited consecutively 0..n-1 then wrap, no silent taps (all 28 combos). Play (expert-song): prog.cur 0..7 then 0; sounded chord sequence equals the Next sequence (adjacent identical chords merge in my sound grouping).",
+  "F6_alternates": "Alternates (c.alternates) are not rendered as buttons and not played unless picked; my one pickAlt attempt left the steps unchanged, so alternate-picking was not verified."
+ },
+ "per_source": {
+  "all-i-ask": {
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 51,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "anh-v12": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D♭",
+     "jam-extra:D♭, ♭VII",
+     "jam-extra:F7, jam chord",
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D♭",
+     "jam-extra:D♭, ♭VII",
+     "jam-extra:F7, jam chord",
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "anh-v13": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D♭",
+     "jam-extra:D♭, ♭VII",
+     "jam-extra:F7, jam chord",
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D♭",
+     "jam-extra:D♭, ♭VII",
+     "jam-extra:F7, jam chord",
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "diag-bare-array": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:Asus4, jam chord",
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "diag-v12-clean": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:Asus4, jam chord",
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "diag-v12-grok-extras": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:Asus4, jam chord",
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "diag-v12-nulls": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:Asus4, jam chord",
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "diag-v12-single": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:C, III, plays C",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:Asus4, jam chord",
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, iv",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, iv",
+     "jam-extra:Em",
+     "jam-extra:Em, v",
+     "jam-extra:Em7",
+     "jam-extra:Em7, v",
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:B, ii°, plays B°",
+     "note-row:D, iv, plays Dm",
+     "note-row:E, v, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "expert-song": {
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A, vi, plays Am",
+     "note-row:B, vii°, plays B°",
+     "note-row:D, ii, plays Dm",
+     "note-row:E, iii, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:Am",
+     "jam-extra:Am, vi",
+     "jam-extra:Am9",
+     "jam-extra:Am9, vi",
+     "jam-extra:D7, jam chord",
+     "jam-extra:Dm",
+     "jam-extra:Dm, ii",
+     "jam-extra:Dm9",
+     "jam-extra:Dm9, ii",
+     "jam-extra:Em",
+     "jam-extra:Em, iii",
+     "jam-extra:Em7",
+     "jam-extra:Em7, iii",
+     "jam-extra:Fm, jam chord",
+     "note-row:A, vi, plays Am",
+     "note-row:B, vii°, plays B°",
+     "note-row:D, ii, plays Dm",
+     "note-row:E, iii, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A, vi, plays Am",
+     "note-row:B, vii°, plays B°",
+     "note-row:D, ii, plays Dm",
+     "note-row:E, iii, plays Em"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "noff-v12": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D♭",
+     "jam-extra:D♭, ♭VII",
+     "jam-extra:F7, jam chord",
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D♭",
+     "jam-extra:D♭, ♭VII",
+     "jam-extra:F7, jam chord",
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "noff-v13": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D♭",
+     "jam-extra:D♭, ♭VII",
+     "jam-extra:F7, jam chord",
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:A♭, IV, plays A♭",
+     "note-row:B♭, V, plays B♭",
+     "note-row:C, vi, plays Cm",
+     "note-row:D, vii°, plays D°",
+     "note-row:E♭, I, home, plays E♭",
+     "note-row:F, ii, plays Fm",
+     "note-row:G, iii, plays Gm"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:D♭",
+     "jam-extra:D♭, ♭VII",
+     "jam-extra:F7, jam chord",
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D, vii°, plays D°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "vinh-like-heavy": {
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°",
+     "note-row:F♯, ii, plays F♯m"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°",
+     "note-row:F♯, ii, plays F♯m"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 51,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°",
+     "note-row:F♯, ii, plays F♯m"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "vinh-like-stress": {
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 69,
+    "unplaced_max": 9,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 69,
+    "unplaced_max": 9,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 51,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 510,
+    "unplaced_max": 9,
+    "sound_vs_item_mismatch": 0
+   }
+  },
+  "vinh-like-two": {
+   "full|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°",
+     "note-row:F♯, ii, plays F♯m"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°",
+     "note-row:F♯, ii, plays F♯m"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "full|as_shipped": {
+    "configs": 51,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°",
+     "note-row:F♯, ii, plays F♯m"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_OFF_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|JAM_ON_flag_forced": {
+    "configs": 6,
+    "unplayed_buttons": [
+     "jam-extra:Am, jam chord",
+     "jam-extra:D",
+     "jam-extra:D, ♭VII",
+     "jam-extra:F♯7, jam chord",
+     "jam-extra:G♯7, jam chord",
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   },
+   "simple|as_shipped": {
+    "configs": 51,
+    "unplayed_buttons": [
+     "note-row:D♯, vii°, plays D♯°"
+    ],
+    "played_no_button": 0,
+    "ss_song_unplayed": 0,
+    "ss_off_visible": 0,
+    "overlaps_gt2px": 0,
+    "unplaced_max": 0,
+    "sound_vs_item_mismatch": 0
+   }
+  }
+ },
+ "next_stepping": {
+  "all-i-ask|expert|simple": {
+   "steps": 90,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 17
+  },
+  "all-i-ask|simple|simple": {
+   "steps": 90,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 17
+  },
+  "anh-v12|expert|simple": {
+   "steps": 68,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 8
+  },
+  "anh-v12|expert|full": {
+   "steps": 74,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 11
+  },
+  "anh-v12|simple|simple": {
+   "steps": 68,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 8
+  },
+  "anh-v12|simple|full": {
+   "steps": 74,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 11
+  },
+  "anh-v13|expert|simple": {
+   "steps": 68,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 8
+  },
+  "anh-v13|expert|full": {
+   "steps": 74,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 11
+  },
+  "anh-v13|simple|simple": {
+   "steps": 68,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 8
+  },
+  "anh-v13|simple|full": {
+   "steps": 74,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 11
+  },
+  "diag-bare-array|expert|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-bare-array|expert|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-bare-array|simple|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-bare-array|simple|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-v12-clean|expert|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-v12-clean|expert|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-v12-clean|simple|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-v12-clean|simple|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-v12-grok-extras|expert|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-v12-grok-extras|expert|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-v12-grok-extras|simple|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-v12-grok-extras|simple|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-v12-nulls|expert|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-v12-nulls|expert|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-v12-nulls|simple|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-v12-nulls|simple|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-v12-single|expert|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-v12-single|expert|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "diag-v12-single|simple|simple": {
+   "steps": 14,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 5
+  },
+  "diag-v12-single|simple|full": {
+   "steps": 17,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 9
+  },
+  "expert-song|expert|simple": {
+   "steps": 8,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 3
+  },
+  "expert-song|simple|simple": {
+   "steps": 8,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 3
+  },
+  "noff-v12|expert|simple": {
+   "steps": 68,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 8
+  },
+  "noff-v12|expert|full": {
+   "steps": 74,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 11
+  },
+  "noff-v12|simple|simple": {
+   "steps": 68,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 8
+  },
+  "noff-v12|simple|full": {
+   "steps": 74,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 11
+  },
+  "noff-v13|expert|simple": {
+   "steps": 68,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 8
+  },
+  "noff-v13|expert|full": {
+   "steps": 74,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 11
+  },
+  "noff-v13|simple|simple": {
+   "steps": 68,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 8
+  },
+  "noff-v13|simple|full": {
+   "steps": 74,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 11
+  },
+  "vinh-like-heavy|expert|simple": {
+   "steps": 32,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 23
+  },
+  "vinh-like-heavy|simple|simple": {
+   "steps": 32,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 23
+  },
+  "vinh-like-stress|expert|simple": {
+   "steps": 34,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 33
+  },
+  "vinh-like-stress|simple|simple": {
+   "steps": 34,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 33
+  },
+  "vinh-like-two|expert|simple": {
+   "steps": 20,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 6
+  },
+  "vinh-like-two|expert|full": {
+   "steps": 32,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 23
+  },
+  "vinh-like-two|simple|simple": {
+   "steps": 20,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 6
+  },
+  "vinh-like-two|simple|full": {
+   "steps": 32,
+   "cyclic_in_order_and_wraps": true,
+   "silent_taps": 0,
+   "distinct_chord_sounds": 23
+  }
+ },
+ "files": {
+  "full_per_config_data": "report-full.json",
+  "raw": "raw-*.json (every button with rect, class, visibility reason, played flag, tapped sound)",
+  "prototype": "occ-prototype.json",
+  "threshold": "threshold-rnb.json",
+  "play": "play-check.json",
+  "scripts": "lib.py audit.py analyze.py play_test.py occ_proto.py threshold.py vinh_gen.py",
+  "screenshots": "shots/ (4 key shots), shots-all/ (every annotated screenshot; red dashed outline = visible unplayed)"
+ }
+}
