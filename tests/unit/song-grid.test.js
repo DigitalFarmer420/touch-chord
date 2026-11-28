@@ -1,0 +1,66 @@
+// Song grid: every played chord gets its own cell, unplayed style chords do not reserve one,
+// and a chord outside the key keeps its mood fill with a dashed coral outline.
+import './dom-stub.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const V = readFileSync(new URL('../../js/version.js', import.meta.url), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
+const { songMood, placeSongChords, songRowTemplate } = await import(`../../js/songs/jam.js?v=${V}`);
+const LOOK = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
+
+const ext = (over) => ({ six: false, min7: false, maj7: false, nine: false, sus2: false, flat9: false, sharp9: false, over: over || 0 });
+
+test('song mood is mint, periwinkle, or taupe by quality', () => {
+  assert.equal(songMood({ type: 'major', extensions: ext() }), 'major');
+  assert.equal(songMood({ type: 'major', extensions: Object.assign(ext(), { maj7: true, nine: true }) }), 'major');
+  assert.equal(songMood({ type: 'minor', extensions: ext() }), 'minor');
+  assert.equal(songMood({ type: 'minor', extensions: Object.assign(ext(), { min7: true }) }), 'minor');
+  assert.equal(songMood({ type: 'major', extensions: Object.assign(ext(), { min7: true }) }), 'tension');
+  assert.equal(songMood({ type: 'sus4', extensions: ext() }), 'tension');
+  assert.equal(songMood({ type: 'dim', extensions: ext() }), 'tension');
+});
+
+test('a 33-chord song gives every chord its own cell and scrolls sideways when the seven columns are full', () => {
+  const claimed = [{ row: 'sad', hc: 9 }];
+  const want = [];
+  for (let n = 0; n < 33; n++) want.push({ row: ['happy', 'sad', 'tension', 'bright'][n % 4], hc: 1 + (n % 7) * 2 });
+  const placed = placeSongChords(want, claimed);
+  const cells = claimed.concat(placed.cells);
+  assert.equal(placed.cells.length, 33);
+  assert.ok(placed.halves > 14, 'extra half-columns open instead of stacking');
+  for (let i = 0; i < cells.length; i++) {
+    for (let j = i + 1; j < cells.length; j++) {
+      if (cells[i].row !== cells[j].row) continue;
+      assert.ok(Math.abs(cells[i].hc - cells[j].hc) >= 2, cells[i].row + ' ' + cells[i].hc + ' overlaps ' + cells[j].hc);
+    }
+  }
+  assert.match(songRowTemplate(['e0']), /e0-start/);
+});
+
+function lin(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => {
+    v /= 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) {
+  const L1 = lin(a), L2 = lin(b);
+  return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+}
+
+test('a borrowed song chord keeps the quality fill and a dashed coral outline', () => {
+  assert.doesNotMatch(LOOK, /ss-song\.borrowed[\s\S]{0,180}background:\s*#E8957E/);
+  assert.match(LOOK, /#suggest \.ss-chip\.ss-song\.borrowed[\s\S]{0,240}border:\s*2px dashed #F2A48A/);
+  assert.match(LOOK, /x-day:where\(:not\(\.kv\)\) #suggest \.ss-chip\.ss-song\.borrowed[\s\S]{0,220}border-color:\s*#A34B1C/);
+  assert.match(LOOK, /#suggest \.ss-chip\.major \{[^}]*background:\s*var\(--tc-major\)/);
+  assert.match(LOOK, /#suggest \.ss-chip\.minor \{[^}]*background:\s*var\(--tc-minor\)/);
+  assert.ok(contrast('#10372E', '#7ED9BF') >= 4.5, 'major ink');
+  assert.ok(contrast('#1C2552', '#A3B4F2') >= 4.5, 'minor ink');
+  assert.ok(contrast('#FFF3E6', '#6E5D52') >= 4.5, 'tension ink');
+  assert.ok(contrast('#A34B1C', '#F6EFE3') >= 3, 'day coral on cream');
+  assert.match(LOOK, /ss-chip\.ss-jam\.borrowed[\s\S]{0,240}border-color:\s*#F2A48A/, 'jam outline chips stay as they were');
+  assert.doesNotMatch(LOOK, /\.ss-note\.ss-off/, 'the scale-row buttons stay visible');
+});

@@ -1,11 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.28.1";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn } from "../songs/jam.js?v=2026.11.28.1";
-import { upSelected } from "../songs/song.js?v=2026.11.28.1";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.28.1";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc } from "./strip.js?v=2026.11.28.1";
+import { prog } from "../songs/playback.js?v=2026.11.28.2";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, placeSongChords } from "../songs/jam.js?v=2026.11.28.2";
+import { sameChord } from "../songs/presets.js?v=2026.11.28.2";
+import { upSelected } from "../songs/song.js?v=2026.11.28.2";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.28.2";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.28.2";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -115,6 +116,74 @@ function paintToggle(el, on) {
   el.appendChild(b);
 }
 
+function paintSongMood(chip) {
+  var item = chipItem(chip);
+  if (!item) return;
+  chip.classList.remove("color", "major", "minor", "tension", "dim");
+  chip.classList.add(songMood(item));
+}
+
+// Song mode: one button per chord the song plays. Chords the style offers but the song
+// never plays are not targets here, so they do not keep a cell. Each played chord that is
+// not already a strip button gets the next free note-column. Extra rows scroll inside the grid.
+export function decorateSongGrid(el, chipEls, noteEls) {
+  var groups = [];
+  var claimed = [];
+  var pending = [];
+  prog.steps.forEach(function (s, i) {
+    for (var g = 0; g < groups.length; g++) {
+      if (sameChord(groups[g].item, s.item)) {
+        groups[g].steps.push(i);
+        prog.targets[i] = groups[g].el;
+        return;
+      }
+    }
+    var tgt = null;
+    for (var c = 0; c < chipEls.length && !tgt; c++) {
+      if (sameSongChord(chipItem(chipEls[c]), s.item)) tgt = chipEls[c];
+    }
+    for (var n = 0; noteEls && n < noteEls.length && !tgt; n++) {
+      if (sameSongChord(chipItem(noteEls[n]), s.item)) tgt = noteEls[n];
+    }
+    if (tgt) {
+      if (tgt._tc) claimed.push({ row: tgt._tc.row, hc: tgt._tc.hc });
+      groups.push({ el: tgt, item: s.item, steps: [i] });
+      prog.targets[i] = tgt;
+      return;
+    }
+    var fresh = { el: null, item: s.item, steps: [i], step: s };
+    groups.push(fresh);
+    pending.push(fresh);
+  });
+  var placed = placeSongChords(pending.map(function (g) { return { row: g.step.row, hc: g.step.hc }; }), claimed);
+  pending.forEach(function (g, i) {
+    var cell = placed.cells[i];
+    var s = g.step;
+    var mood = songMood(s.item);
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "ss-chip tmp " + mood + " r-" + (cell.line || "h") + (s.outside ? " borrowed" : "");
+    b.style.gridRow = cell.line;
+    b.style.gridColumn = (2 + cell.hc) + " / span 2";
+    var lab = stripLabel(s.item), rn = prettyAcc(s.item.rootName);
+    b.innerHTML = "<span class=\"nm\"><span class=\"r\"></span><span class=\"q\"></span></span><span class=\"rn\"></span>";
+    b.querySelector(".r").textContent = rn;
+    b.querySelector(".q").textContent = lab.slice(rn.length);
+    b.querySelector(".rn").textContent = s.rn;
+    if (lab.length - rn.length >= 5) b.classList.add("long");
+    b.setAttribute("aria-label", lab + (state.simple ? "" : ", " + s.roman) + " (song chord)");
+    b._tc = { item: s.item, hc: cell.hc, row: cell.row };
+    wireStripTap(b, s.item);
+    el.appendChild(b);
+    g.el = b;
+    g.steps.forEach(function (si) { prog.targets[si] = b; });
+    prog.tmp++;
+  });
+  if (placed.halves > 14) el.style.setProperty("--song-halves", String(placed.halves));
+  else el.style.removeProperty("--song-halves");
+  return { groups: groups, occ: claimed.concat(placed.cells) };
+}
+
 export function layoutSongGrid(el) {
   if (!el || !el.querySelectorAll || kidsOn()) return;
   var chips = el.querySelectorAll(".ss-chip");
@@ -122,12 +191,14 @@ export function layoutSongGrid(el) {
   clearGrid(el);
   chips = el.querySelectorAll(".ss-chip");
   var want = songGridOn({ kids: false, kv: false, style: state.style, song: upSelected() });
-  if (!want || !prog.model) return;
+  if (!want || !prog.model) { el.style.removeProperty("--song-halves"); return; }
   var song = songChordList(prog.steps);
   var list = Array.prototype.slice.call(chips);
   list.forEach(function (c) {
-    if (song.some(function (s) { return sameSongChord(s, chipItem(c)); })) c.classList.add("ss-song");
-    else { c.classList.add("ss-off"); c.setAttribute("aria-hidden", "true"); }
+    if (song.some(function (s) { return sameSongChord(s, chipItem(c)); })) {
+      c.classList.add("ss-song");
+      paintSongMood(c);
+    } else { c.classList.add("ss-off"); c.setAttribute("aria-hidden", "true"); }
   });
   if (JAM_IN_SONG && state.jam) {
     var ranked = jamRank(prog.model.key, song).map(function (c) { return voiceExtra(c, prog.model.key.mode); });
