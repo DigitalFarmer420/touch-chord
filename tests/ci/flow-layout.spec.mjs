@@ -840,6 +840,45 @@ async function expertPass(page, vp) {
   await guard(page, vp, 'expert-mode-sheet', async () => {
     if (await clickIf(page, '#xModeChip')) { await measure(page, vp, 'expert-mode-sheet'); await closeSheets(page); }
   });
+  await guard(page, vp, 'now note row', async () => {
+    const issues = await page.evaluate(async () => {
+      const styles = [...document.querySelectorAll('#styles button[data-style]')].map(b => b.dataset.style).filter(s => s && s !== 'kids');
+      const bad = [];
+      for (const s of styles) {
+        const btn = document.querySelector('#styles button[data-style="' + s + '"]');
+        if (btn) btn.click();
+        const chips = [...document.querySelectorAll('#suggest .ss-chip')];
+        let bestChip = null, bestN = -1;
+        for (const c of chips) {
+          c.click();
+          const n = (document.getElementById('tones').textContent || '').trim().split(/\s+/).filter(Boolean).length;
+          if (n > bestN) { bestN = n; bestChip = c; }
+        }
+        if (!bestChip) continue;
+        bestChip.click();
+        const card = document.querySelector('.now-card');
+        const tones = document.getElementById('tones');
+        const text = (tones.textContent || '').trim();
+        const symbol = document.getElementById('symbol').textContent || '';
+        const rg = document.createRange();
+        rg.selectNodeContents(tones);
+        const ink = rg.getBoundingClientRect();
+        const cr = card.getBoundingClientRect();
+        const fs = parseFloat(getComputedStyle(tones).fontSize) || 0;
+        if (ink.width < 1) continue;
+        if (ink.right > cr.right + 1 || ink.left < cr.left - 1 || ink.bottom > cr.bottom + 1 || ink.top < cr.top - 1) {
+          bad.push(s + ' ' + symbol + ' "' + text + '" spills the Now card');
+        }
+        if (fs < 11) bad.push(s + ' note row is ' + fs.toFixed(1) + 'px');
+        const root = symbol.match(/^[A-G][#b♯♭]?/);
+        if (root && text.indexOf(root[0]) < 0) bad.push(s + ' ' + symbol + ' dropped the root from "' + text + '"');
+      }
+      return bad;
+    });
+    const tagged = issues.map(detail => ({ kind: 'clip', el: 'now note row', detail }));
+    add(vp, 'now note row', tagged);
+    if (tagged.length) await shot(page, vp + ' now note row');
+  });
 }
 
 async function simplePass(page, vp) {
