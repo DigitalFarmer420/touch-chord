@@ -344,16 +344,18 @@ html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
 html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
   height: 100%; max-height: 100%; overflow-x: auto; overflow-y: hidden;
 }
+/* Each open row is its own track. Sharing b with h (or s with t) painted two
+   chord rows on top of each other: Bb on bright overlapped G7 and A7 on happy. */
 html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-4 {
-  grid-template-rows: [b-start h-start g-start] minmax(44px, 1fr) [b-end h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
 }
 html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-3 {
-  grid-template-rows: [b-start h-start g-start] minmax(44px, 1fr) [b-end h-end n-start] minmax(44px, 1fr) [n-end s-start t-start] minmax(44px, 1fr) [s-end t-end g-end] !important;
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end g-end] !important;
 }
 html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-2 {
-  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end b-start h-start s-start t-start] minmax(44px, 1fr) [b-end h-end s-end t-end g-end] !important;
+  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
 }
-html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-notes {
+html.expert:is(.lay-phone-port, .lay-pad-port):where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-notes {
   grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(14, minmax(0, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
 }
 html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-more {
