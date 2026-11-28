@@ -316,6 +316,13 @@ html.simple:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed {
 }
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed,
 html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed { border-color: #A34B1C !important; }
+/* Expert's borrowed chip is hollow, with coral ink at 4.15:1 on the grid. A song
+   tension chord (dominant 7, dim, borrowed 7, #9) keeps the taupe fill. #F4EAD9
+   on #6E5C4C (--x-tension) is 5.0:1. Simple already forces this fill. */
+html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.tension,
+html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.dim {
+  background: var(--x-tension) !important; color: #F4EAD9 !important;
+}
 /* Expert song mode: every played chord is its own button, at least 44px on a tall grid. A song with
    more chords than the seven note columns scrolls sideways inside the grid. Phone landscape keeps the
    short panel's own row size so the buttons stay above the piano. Simple keeps the grid it already has. */
@@ -328,8 +335,18 @@ html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
   height: 100%; max-height: 100%;
   grid-template-rows: [b-start g-start] minmax(0, 1fr) [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important;
 }
+/* Phone portrait at 360x640 gives the grid about 190px. Five rows at 44px are 236px,
+   so the bottom row is clipped until you scroll. The rows scale down to the box,
+   the way they did before the 44px minimum. Half-columns stay flexible too: a 22px
+   minimum collapses the gutter and shifts the white scale notes. */
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
+  height: 100%; max-height: 100%; overflow-y: hidden;
+  grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(14, minmax(0, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
+  grid-template-rows: [b-start g-start] minmax(0, 1fr) [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1.1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important;
+}
 html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off),
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
 /* Day: the same hues, dark enough to read on the cream grid. */
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor,
 html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor { border-color: #31408F !important; color: #31408F !important; }

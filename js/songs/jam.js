@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.28.2";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.28.2";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.28.2";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.28.2";
+import { keyRootSpell } from "../keys.js?v=2026.11.28.3";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.28.3";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.28.3";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.28.3";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -209,6 +209,22 @@ export function songRowTemplate(extra) {
     if (i + 1 < names.length) out += " ";
   }
   return out;
+}
+
+// Gutters beside the white scale row. A root past the first or last scale note
+// sits at hc 0 or hc 14 and opens that column. Song buttons are placed on the
+// seven note columns, so those placed cells alone would close the gutter and the
+// notes would shift. The strip's own chips and the song's natural half-columns
+// both count.
+export function scaleRowGutters(chips, steps) {
+  var gutl = false, gutr = false;
+  var list = (chips || []).concat(steps || []);
+  for (var i = 0; i < list.length; i++) {
+    var hc = list[i] && list[i].hc;
+    if (hc === 0) gutl = true;
+    if (hc === 14) gutr = true;
+  }
+  return { gutl: gutl, gutr: gutr };
 }
 
 export function placeSongChords(want, claimed) {
