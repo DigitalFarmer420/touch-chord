@@ -147,7 +147,7 @@ export function progDecorate(el, model) {
     kv: document.documentElement.classList.contains("kv"),
     style: state.style,
     song: !!(p && p.up)
-  });
+  }) && !state.simple;
   var occ, groups;
   if (songMode) {
     // Unplayed style chords do not reserve a cell. Every played chord gets its own.

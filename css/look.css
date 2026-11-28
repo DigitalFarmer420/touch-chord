@@ -316,11 +316,10 @@ html.simple:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed {
 }
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed,
 html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed { border-color: #A34B1C !important; }
-/* Song mode: every played chord is its own button, at least 44px on a tall grid. A song with more
-   chords than the seven note columns scrolls sideways inside the grid. Phone landscape keeps the
-   short panel's own row size so the buttons stay above the piano. */
-html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss,
-html.simple.s-src-song:where(:not(.kv)) #suggest.ss {
+/* Expert song mode: every played chord is its own button, at least 44px on a tall grid. A song with
+   more chords than the seven note columns scrolls sideways inside the grid. Phone landscape keeps the
+   short panel's own row size so the buttons stay above the piano. Simple keeps the grid it already has. */
+html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
   min-height: 0; overflow-x: auto; overflow-y: auto; align-content: start; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(var(--song-halves, 14), minmax(22px, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
   grid-template-rows: [b-start g-start] minmax(44px, 1fr) [b-end h-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
@@ -329,8 +328,7 @@ html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
   height: 100%; max-height: 100%;
   grid-template-rows: [b-start g-start] minmax(0, 1fr) [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important;
 }
-html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off),
-html.simple.s-src-song:where(:not(.kv)) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
+html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
 html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
 /* Day: the same hues, dark enough to read on the cream grid. */
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor,
