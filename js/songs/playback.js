@@ -19,8 +19,8 @@ import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, ref
 import { paintProg } from "../ui/progbar.js?v=2026.11.28.3";
 import { fxStepPulse } from "../ui/pulse.js?v=2026.11.28.3";
 import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.28.3";
-import { songGridOn, scaleRowGutters } from "./jam.js?v=2026.11.28.3";
-import { layoutSongGrid, decorateSongGrid } from "../ui/songgrid.js?v=2026.11.28.3";
+import { songGridOn, scaleRowGutters, songRowsThatFit } from "./jam.js?v=2026.11.28.3";
+import { layoutSongGrid, decorateSongGrid, songChordRows } from "../ui/songgrid.js?v=2026.11.28.3";
 import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.28.3";
 import { sustainPool } from "../ui/sustain.js?v=2026.11.28.3";
 import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.28.3";
@@ -151,7 +151,12 @@ export function progDecorate(el, model) {
   var occ, groups;
   if (songMode) {
     // Unplayed style chords do not reserve a cell. Every played chord gets its own.
-    var songPlace = decorateSongGrid(el, chipEls, noteEls);
+    // A short portrait grid cannot hold five 44px rows, so the extra chords go to
+    // columns that scroll sideways instead of a row that would be clipped.
+    var fit = songChordRows(el);
+    el.classList.remove("song-rows-2", "song-rows-3", "song-rows-4");
+    if (fit) el.classList.add("song-rows-" + fit.fit);
+    var songPlace = decorateSongGrid(el, chipEls, noteEls, fit && fit.rows);
     groups = songPlace.groups;
     occ = songPlace.occ;
   } else {
@@ -206,7 +211,29 @@ export function progDecorate(el, model) {
     prog.targets[i] = tgt;
   });
   }
-  if (!songMode) el.style.removeProperty("--song-halves");
+  if (!songMode) {
+    el.style.removeProperty("--song-halves");
+    el.classList.remove("song-notes", "song-more", "song-rows-2", "song-rows-3", "song-rows-4");
+  } else if (el.scrollWidth > el.clientWidth + 8) el.classList.add("song-more");
+  else el.classList.remove("song-more");
+  if (!el._tcSongFit && typeof ResizeObserver !== "undefined") {
+    el._tcSongFit = new ResizeObserver(function () {
+      if (!prog.model || el._tcSongLock) return;
+      var root = document.documentElement;
+      if (!root.classList.contains("expert") || root.classList.contains("simple") || !el.classList.contains("ss")) return;
+      var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+      var next = songRowsThatFit(el.clientHeight, 44, gap);
+      if (next === el._tcSongRows) return;
+      el._tcSongLock = true;
+      try { progDecorate(el, prog.model); }
+      finally { el._tcSongLock = false; }
+    });
+    el._tcSongFit.observe(el);
+  }
+  el._tcSongRows = (function () {
+    var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+    return songRowsThatFit(el.clientHeight, 44, gap);
+  })();
   // Phone portrait: song buttons sit on the note columns, so the placed cells
   // would close a gutter a song root still belongs in (hc 0 or 14). That shifts
   // the white scale notes left and widens them. Landscape gutters do not follow

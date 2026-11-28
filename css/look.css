@@ -335,18 +335,33 @@ html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
   height: 100%; max-height: 100%;
   grid-template-rows: [b-start g-start] minmax(0, 1fr) [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important;
 }
-/* Phone portrait at 360x640 gives the grid about 190px. Five rows at 44px are 236px,
-   so the bottom row is clipped until you scroll. The rows scale down to the box,
-   the way they did before the 44px minimum. Half-columns stay flexible too: a 22px
-   minimum collapses the gutter and shifts the white scale notes. */
+/* Phone portrait keeps every song chip at least 44px. Five rows at 44px are 236px
+   and a 360x640 grid is about 190px, so the bottom row used to clip. .song-rows-N
+   opens only the rows that fit; the chords that lose a row continue in extra
+   columns and the grid scrolls sideways. A fade on the right edge shows there
+   is more. .song-notes (no extra columns) keeps the flexible half-columns, so
+   the white scale row stays where it was. */
 html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
-  height: 100%; max-height: 100%; overflow-y: hidden;
+  height: 100%; max-height: 100%; overflow-x: auto; overflow-y: hidden;
+}
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-4 {
+  grid-template-rows: [b-start h-start g-start] minmax(44px, 1fr) [b-end h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
+}
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-3 {
+  grid-template-rows: [b-start h-start g-start] minmax(44px, 1fr) [b-end h-end n-start] minmax(44px, 1fr) [n-end s-start t-start] minmax(44px, 1fr) [s-end t-end g-end] !important;
+}
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-2 {
+  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end b-start h-start s-start t-start] minmax(44px, 1fr) [b-end h-end s-end t-end g-end] !important;
+}
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-notes {
   grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(14, minmax(0, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
-  grid-template-rows: [b-start g-start] minmax(0, 1fr) [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1.1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important;
+}
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-more {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
 }
 html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off),
-html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
 /* Day: the same hues, dark enough to read on the cream grid. */
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor,
 html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor { border-color: #31408F !important; color: #31408F !important; }
