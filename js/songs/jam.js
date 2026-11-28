@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.27.24";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.27.24";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.27.24";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.27.24";
+import { keyRootSpell } from "../keys.js?v=2026.11.28.2";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.28.2";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.28.2";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.28.2";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -178,6 +178,79 @@ export function songGridOn(ctx) {
   ctx = ctx || {};
   if (ctx.kids || ctx.kv || ctx.style === "kids") return false;
   return !!ctx.song;
+}
+
+// Mood of a song chord, the same fills as the key's own buttons.
+// Major (and maj7 / add9) is mint, minor is periwinkle, and dominant 7, sus and dim are taupe.
+export function songMood(item) {
+  if (!item) return "major";
+  var t = item.type, e = item.extensions || {};
+  if (t === "minor") return "minor";
+  if (t === "dim" || t === "sus4" || t === "sus2" || e.sus2 || e.flat9 || e.sharp9) return "tension";
+  if (t === "major" && e.min7 && !e.maj7) return "tension";
+  return "major";
+}
+
+// One cell per song chord. The seven odd half-columns are the note columns; a chip
+// on an even half-column sits across a note boundary and covers the buttons beside it.
+// Unplayed strip chords are not in `claimed`, so their cells are free. When the four
+// chord rows are full, extra rows (e0, e1, ...) open inside the grid.
+var SONG_ROWS = ["bright", "happy", "sad", "tension"];
+var SONG_SLOTS = [1, 3, 5, 7, 9, 11, 13];
+var SONG_LINE = { bright: "b", happy: "h", sad: "s", tension: "t" };
+
+export function songRowTemplate(extra) {
+  var names = ["b", "h", "n", "s", "t"].concat(extra || []);
+  var out = "";
+  for (var i = 0; i < names.length; i++) {
+    if (i === 0) out += "[b-start g-start] ";
+    var next = i + 1 < names.length ? names[i + 1] + "-start" : "g-end";
+    out += "minmax(44px, 1fr) [" + names[i] + "-end " + next + "]";
+    if (i + 1 < names.length) out += " ";
+  }
+  return out;
+}
+
+export function placeSongChords(want, claimed) {
+  // Extra chords extend the half-columns (15, 17, ...) so the new buttons sit beside
+  // the scale, in a row the grid can scroll sideways. They never share a cell.
+  var slots = SONG_SLOTS.slice();
+  var occ = (claimed || []).map(function (c) { return { row: c.row, hc: c.hc }; });
+  function taken(row, hc) {
+    for (var i = 0; i < occ.length; i++) if (occ[i].row === row && Math.abs(occ[i].hc - hc) < 2) return true;
+    return false;
+  }
+  function nearest(row, hc) {
+    var best = null, bd = 99;
+    for (var i = 0; i < slots.length; i++) {
+      var h = slots[i];
+      if (taken(row, h)) continue;
+      var d = Math.abs(h - hc);
+      if (d < bd) { bd = d; best = h; }
+    }
+    return best;
+  }
+  var cells = (want || []).map(function (c) {
+    var order = [];
+    if (SONG_ROWS.indexOf(c.row) >= 0) order.push(c.row);
+    for (var r = 0; r < SONG_ROWS.length; r++) if (order.indexOf(SONG_ROWS[r]) < 0) order.push(SONG_ROWS[r]);
+    var row = null, hc = null;
+    for (var i = 0; i < order.length; i++) {
+      var h = nearest(order[i], c.hc);
+      if (h != null) { row = order[i]; hc = h; break; }
+    }
+    if (row == null) {
+      slots.push(slots[slots.length - 1] + 2);
+      row = order[0] || "happy";
+      hc = nearest(row, c.hc);
+    }
+    occ.push({ row: row, hc: hc });
+    return { row: row, hc: hc, line: SONG_LINE[row] || row };
+  });
+  var maxHc = 13;
+  for (var i = 0; i < cells.length; i++) if (cells[i].hc > maxHc) maxHc = cells[i].hc;
+  for (var k = 0; k < occ.length; k++) if (occ[k].hc > maxHc) maxHc = occ[k].hc;
+  return { cells: cells, halves: Math.max(14, maxHc + 1) };
 }
 
 export function jamExtras(key, song, limit) {

@@ -182,8 +182,26 @@ html.expert.lay-phone-land:where(:not(.kv)) #app { --x-row: 40px !important; --x
 html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest.ss { grid-template-rows: [b-start g-start] 0px [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important; --ss-fs: 16px; --ss-note: 16px; }
 html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest .ss-chip.color:not(.tmp) { grid-row: h-start / h-end !important; }   /* the strip's borrowed chord joins the major row. A progression chip keeps the row it was given. */
 html.expert.lay-phone-land:where(:not(.kv)) .x-b, html.expert.lay-phone-land:where(:not(.kv)) .x-pbar { min-height: 40px; }
-html.expert.lay-phone-land:where(:not(.kv)) .now-card #symbol { font-size: 30px !important; }
-html.expert.lay-phone-land:where(:not(.kv)) .now-card { align-items: center !important; gap: 6px; }
+html.expert.lay-phone-land:where(:not(.kv)) .now-card #symbol { font-size: 18px !important; }
+html.expert.lay-phone-land:where(:not(.kv)) .now-card { align-items: center !important; flex-direction: column !important; gap: 0 !important; justify-content: center !important; }
+/* Landscape: the names sit under the chord and wrap inside the card.
+   Portrait: the same wrap, only when a long spelling does not fit one line. */
+html.expert.lay-phone-port:where(:not(.kv)) .now-card #tones {
+  align-self: stretch;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.05;
+}
+html.expert.lay-phone-land:where(:not(.kv)) .now-card #tones {
+  align-self: stretch;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  font-size: 11px !important;
+}
 html.expert.lay-phone-land:where(:not(.kv)) .x-pbar .x-pn { font-size: 18px !important; }
 html.expert.lay-phone-land:where(:not(.kv)) .x-kchip { border-radius: 16px !important; height: auto !important; align-self: stretch; }
 html.expert.lay-phone-land:where(:not(.kv)) #xTop { align-items: stretch !important; height: 40px !important; }
@@ -289,16 +307,29 @@ html.expert:where(:not(.kv)) #suggest .ss-chip.ss-jam.color,
 html.expert:where(:not(.kv)) #suggest .ss-chip.ss-jam.borrowed,
 html.simple:where(:not(.kv)) #suggest .ss-chip.ss-jam.color,
 html.simple:where(:not(.kv)) #suggest .ss-chip.ss-jam.borrowed { border-color: #F2A48A !important; color: #F2A48A !important; }
+/* A song chord outside the key keeps its quality fill (mint / periwinkle / taupe) and adds a dashed coral edge.
+   Night uses #F2A48A. Day uses #A34B1C, which is 5.1:1 on the cream page (#F6EFE3). The quality ink stays, so the
+   name stays at least 4.5:1 on the fill. Jam outline chips and progression chips are not these buttons. */
 html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed,
 html.simple:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed {
-  background: #E8957E !important; border: none !important; color: #2a1a14 !important; box-shadow: none !important;
+  border: 2px dashed #F2A48A !important; box-shadow: none !important;
 }
-html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed .r,
-html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed .q,
-html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed .rn,
-html.simple:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed .r,
-html.simple:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed .q,
-html.simple:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed .rn { color: #2a1a14 !important; }
+html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed,
+html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed { border-color: #A34B1C !important; }
+/* Expert song mode: every played chord is its own button, at least 44px on a tall grid. A song with
+   more chords than the seven note columns scrolls sideways inside the grid. Phone landscape keeps the
+   short panel's own row size so the buttons stay above the piano. Simple keeps the grid it already has. */
+html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
+  min-height: 0; overflow-x: auto; overflow-y: auto; align-content: start; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(var(--song-halves, 14), minmax(22px, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
+  grid-template-rows: [b-start g-start] minmax(44px, 1fr) [b-end h-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
+}
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
+  height: 100%; max-height: 100%;
+  grid-template-rows: [b-start g-start] minmax(0, 1fr) [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important;
+}
+html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
 /* Day: the same hues, dark enough to read on the cream grid. */
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor,
 html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor { border-color: #31408F !important; color: #31408F !important; }

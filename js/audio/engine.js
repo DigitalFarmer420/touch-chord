@@ -1,5 +1,5 @@
 // ChordAudio: AudioContext, master chain, mix / cutoff / reverb / delay / warmth, play / morph / stop chords, voice limit.
-import { makeWarmCurve, makeSoftClip, makeImpulse, makePulse, clamp01 } from "./effects.js?v=2026.11.27.24";
+import { makeWarmCurve, makeSoftClip, makeImpulse, makePulse, clamp01 } from "./effects.js?v=2026.11.28.2";
 var VOICE_CAP = 28;
 var VOICE_HARD_CAP = 72;
 
@@ -344,7 +344,7 @@ ChordAudio.prototype.setWarmth = function (norm) {
 };
 
 ChordAudio.prototype.applyWarmth = function (immediate) {
-  if (!this.ctx) return;
+  if (!this.ctx || !this.warmLow) return;
   var w = clamp01(this.warmth);
   // Shaper input is x/4 (curve spans x in [-4, 4]); k is the drive into tanh.
   // Makeup 1/k keeps small signals at unity so loudness barely moves.
@@ -377,7 +377,9 @@ ChordAudio.prototype.cutoffHz = function () {
 };
 
 ChordAudio.prototype.applyMix = function (immediate) {
-  if (!this.ctx) return;
+  // A style change can arrive before the first note builds the mix nodes. The mix value is kept
+  // and applied when the graph is created.
+  if (!this.ctx || !this.dry) return;
   var now = this.ctx.currentTime;
   var angle = clamp01(this.reverbMix) * Math.PI * 0.5;
   var dryV = Math.cos(angle);
@@ -395,7 +397,7 @@ ChordAudio.prototype.applyMix = function (immediate) {
 };
 
 ChordAudio.prototype.applyDelayTime = function (immediate) {
-  if (!this.ctx) return;
+  if (!this.ctx || !this.delay) return;
   var dottedEighth = (60 / this.bpm) * 0.75;
   var t = Math.min(1.4, Math.max(0.05, dottedEighth));
   if (immediate) {

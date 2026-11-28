@@ -1,16 +1,16 @@
 // Upload: AI prompt text, schema, answer parsing and validation, load flow.
-import { keyDegrees, SPELL_LI } from "../keys.js?v=2026.11.27.24";
-import { upSave, LIB_MAX, libKey, libFind, libId, libWrite, paintLib } from "./library.js?v=2026.11.27.24";
-import { progStop, progSet } from "./playback.js?v=2026.11.27.24";
-import { upSelected, upKeyApply, upSelect, upStoreCopy, upLoadOne } from "./song.js?v=2026.11.27.24";
-import { state, shared } from "../state.js?v=2026.11.27.24";
-import { Theory } from "../theory/index.js?v=2026.11.27.24";
-import { wrap12 } from "../theory/quality.js?v=2026.11.27.24";
-import { repairJson, tidyChord, is13, from13 } from "./normalize.js?v=2026.11.27.24";
-import { normalizeAiPaste, normalizeAiVersion } from "./aipaste.js?v=2026.11.27.24";
-import { upFullSecs } from "./fullchart.js?v=2026.11.27.24";
-import { computeSpec } from "../ui/pads.js?v=2026.11.27.24";
-import { paintSuggestions } from "../ui/strip.js?v=2026.11.27.24";
+import { keyDegrees, SPELL_LI } from "../keys.js?v=2026.11.28.2";
+import { upSave, LIB_MAX, libKey, libFind, libId, libWrite, paintLib } from "./library.js?v=2026.11.28.2";
+import { progStop, progSet } from "./playback.js?v=2026.11.28.2";
+import { upSelected, upKeyApply, upSelect, upStoreCopy, upLoadOne } from "./song.js?v=2026.11.28.2";
+import { state, shared } from "../state.js?v=2026.11.28.2";
+import { Theory } from "../theory/index.js?v=2026.11.28.2";
+import { wrap12 } from "../theory/quality.js?v=2026.11.28.2";
+import { repairJson, tidyChord, is13, from13 } from "./normalize.js?v=2026.11.28.2";
+import { normalizeAiPaste, normalizeAiVersion } from "./aipaste.js?v=2026.11.28.2";
+import { upFullSecs } from "./fullchart.js?v=2026.11.28.2";
+import { computeSpec } from "../ui/pads.js?v=2026.11.28.2";
+import { paintSuggestions } from "../ui/strip.js?v=2026.11.28.2";
 
 // ===== Song Upload (full mode only) =====
 // Contract: contract/song-contract.schema.json (embedded below as #songSchemaJson, copied to the
@@ -115,7 +115,7 @@ export function upStep(key, sym, bars, ei, fb) {
     : (c.type === "dim" || c.type === "sus4" || c.ext.flat9 || c.ext.sharp9 || c.ext.over) ? "tension"
     : (diatonic && ni >= 0) ? "happy" : "bright";
   return {
-    bars: bars, roman: roman, rn: rn, hc: hc, row: row, ei: ei,
+    bars: bars, roman: roman, rn: rn, hc: hc, row: row, ei: ei, outside: !diatonic,
     item: { rootPc: c.pc, rootName: Theory.noteName(c.rs), rootSpell: c.rs,
       degree: (!acc && diatonic && c.type === d.type && !c.ext.over) ? d.degree : null,
       type: c.type, extensions: c.ext, qualityLabel: c.label, chipLabel: c.label, keepSpell: true }

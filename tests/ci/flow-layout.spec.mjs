@@ -24,6 +24,25 @@ const AUDIT = process.env.AUDIT === '1';
 const VPS = [[360, 640], [384, 700], [412, 760], [412, 915], [780, 360], [820, 1180], [1180, 820], [390, 844], [360, 780]];
 const ANH = readFileSync(join(ROOT, 'tests/fixtures/upload/anh-v13.json'), 'utf8');
 const LONG = readFileSync(join(ROOT, 'tests/fixtures/songs/all-i-ask.json'), 'utf8');
+const DENSE_CHORDS = ['C7', 'E/D', 'F', 'G#', 'Gm', 'B7', 'C#7', 'D7', 'F#m7', 'G#/D#', 'C#m', 'E/G#', 'G#m7', 'B/A', 'B/D#', 'C/E', 'C#/E#', 'D7/F#', 'E/B', 'F/A', 'F#/B', 'G#/B#', 'A/B', 'Dm', 'Bb/C', 'E', 'A', 'B', 'G#m', 'F#m', 'C', 'Bb', 'Eb'];
+const SONG_STYLES = ['pop', 'jazz', 'rnb', 'ballad', 'reggae', 'funk', 'yogaDeep', 'country', 'lofi'];
+const DENSE = JSON.stringify({
+  contractVersion: '1.3',
+  songs: [{
+    song: {
+      title: 'All I Ask', artist: 'Adele', year: 2015,
+      key: { tonic: 'E', mode: 'major', display: 'E major', confidence: 0.95, source: 'akor' },
+      capo: 0,
+      sources: [{ id: 'akor', url: 'https://example.com/all-i-ask', title: 'chart', kind: 'chord-chart' }]
+    },
+    timing: { bpm: 71, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 120, timingSource: 'from-source' },
+    form: ['verse1'],
+    sections: [{
+      id: 'verse1', type: 'verse',
+      bars: DENSE_CHORDS.map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] }))
+    }]
+  }]
+});
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml',
@@ -840,6 +859,45 @@ async function expertPass(page, vp) {
   await guard(page, vp, 'expert-mode-sheet', async () => {
     if (await clickIf(page, '#xModeChip')) { await measure(page, vp, 'expert-mode-sheet'); await closeSheets(page); }
   });
+  await guard(page, vp, 'now note row', async () => {
+    const issues = await page.evaluate(async () => {
+      const styles = [...document.querySelectorAll('#styles button[data-style]')].map(b => b.dataset.style).filter(s => s && s !== 'kids');
+      const bad = [];
+      for (const s of styles) {
+        const btn = document.querySelector('#styles button[data-style="' + s + '"]');
+        if (btn) btn.click();
+        const chips = [...document.querySelectorAll('#suggest .ss-chip')];
+        let bestChip = null, bestN = -1;
+        for (const c of chips) {
+          c.click();
+          const n = (document.getElementById('tones').textContent || '').trim().split(/\s+/).filter(Boolean).length;
+          if (n > bestN) { bestN = n; bestChip = c; }
+        }
+        if (!bestChip) continue;
+        bestChip.click();
+        const card = document.querySelector('.now-card');
+        const tones = document.getElementById('tones');
+        const text = (tones.textContent || '').trim();
+        const symbol = document.getElementById('symbol').textContent || '';
+        const rg = document.createRange();
+        rg.selectNodeContents(tones);
+        const ink = rg.getBoundingClientRect();
+        const cr = card.getBoundingClientRect();
+        const fs = parseFloat(getComputedStyle(tones).fontSize) || 0;
+        if (ink.width < 1) continue;
+        if (ink.right > cr.right + 1 || ink.left < cr.left - 1 || ink.bottom > cr.bottom + 1 || ink.top < cr.top - 1) {
+          bad.push(s + ' ' + symbol + ' "' + text + '" spills the Now card');
+        }
+        if (fs < 11) bad.push(s + ' note row is ' + fs.toFixed(1) + 'px');
+        const root = symbol.match(/^[A-G][#b♯♭]?/);
+        if (root && text.indexOf(root[0]) < 0) bad.push(s + ' ' + symbol + ' dropped the root from "' + text + '"');
+      }
+      return bad;
+    });
+    const tagged = issues.map(detail => ({ kind: 'clip', el: 'now note row', detail }));
+    add(vp, 'now note row', tagged);
+    if (tagged.length) await shot(page, vp + ' now note row');
+  });
 }
 
 async function simplePass(page, vp) {
@@ -918,6 +976,66 @@ async function ipadGrid(browser, port) {
   console.log(vp + '  ' + hits.filter(x => x.vp === vp).length + ' hits');
 }
 
+async function songStress(page, vp) {
+  await boot(page, 'test=1&hour=21&expert=1');
+  for (const style of SONG_STYLES) {
+    await page.evaluate(s => {
+      const b = document.querySelector('#styles button[data-style="' + s + '"]');
+      if (b) b.click();
+    }, style);
+    if (!(await loadSong(page, DENSE))) {
+      add(vp, 'song-stress', [{ kind: 'load', el: style, detail: 'upload failed' }]);
+      continue;
+    }
+    await showSong(page);
+    for (const panel of ['piano', 'guitar']) {
+      await clickIf(page, '#gtrTabs [data-gtr="' + panel + '"]');
+      const bad = await page.evaluate(checkMood => {
+        const shown = e => {
+          const s = getComputedStyle(e);
+          if (s.display === 'none' || s.visibility === 'hidden') return false;
+          const r = e.getBoundingClientRect();
+          return r.width >= 1 && r.height >= 1;
+        };
+        const buttons = [...document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note')].filter(shown);
+        const bad = [];
+        buttons.forEach(e => {
+          if (e.classList.contains('ss-off')) bad.push('visible unplayed ' + (e.innerText || '').replace(/\s+/g, ' ').trim());
+          if (e.classList.contains('ss-chip') && !e.classList.contains('ss-song')) bad.push('chip is not a song chord');
+        });
+        const distinct = new Set((window.__upload.steps() || []).map(s => s.sym)).size;
+        if (buttons.length < distinct) bad.push(buttons.length + ' buttons for ' + distinct + ' chords');
+        let overlap = 0;
+        const rects = buttons.map(e => e.getBoundingClientRect());
+        for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+          const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
+          const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
+          if (w > 1 && h > 1) overlap++;
+        }
+        if (overlap) bad.push(overlap + ' overlaps');
+        buttons.filter(e => e.classList.contains('ss-chip')).forEach(e => {
+          const r = e.getBoundingClientRect();
+          if (r.width + 0.5 < 44 || r.height + 0.5 < 44) bad.push((e.innerText || '').replace(/\s+/g, ' ').trim() + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
+        });
+        if (checkMood) {
+          const minor = buttons.find(e => e.classList.contains('minor') && e.classList.contains('borrowed'));
+          const major = buttons.find(e => e.classList.contains('major') && !e.classList.contains('borrowed'));
+          if (!minor) bad.push('no borrowed minor');
+          else {
+            const s = getComputedStyle(minor);
+            if (s.backgroundColor !== 'rgb(163, 180, 242)') bad.push('minor fill ' + s.backgroundColor);
+            if (s.borderTopStyle !== 'dashed' || s.borderTopColor !== 'rgb(242, 164, 138)') bad.push('minor outline ' + s.borderTopStyle + ' ' + s.borderTopColor);
+          }
+          if (!major) bad.push('no in-key major');
+          else if (getComputedStyle(major).backgroundColor !== 'rgb(126, 217, 191)') bad.push('major fill ' + getComputedStyle(major).backgroundColor);
+        }
+        return bad.slice(0, 8);
+      }, style === 'rnb' && panel === 'guitar');
+      if (bad.length) add(vp, 'song-stress ' + style + ' ' + panel, bad.map(d => ({ kind: 'song', el: '#suggest', detail: d })));
+    }
+  }
+}
+
 const known = existsSync(KNOWN_PATH) ? JSON.parse(readFileSync(KNOWN_PATH, 'utf8')) : [];
 
 let srv;
@@ -944,6 +1062,12 @@ try {
       catch (err) {
         add(vp, pass.name, [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
         await shot(page, vp + ' ' + pass.name);
+      }
+    }
+    if (vp === '412x915' || vp === '360x640') {
+      try { await songStress(page, vp); }
+      catch (err) {
+        add(vp, 'song-stress', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
     await ctx.close();
