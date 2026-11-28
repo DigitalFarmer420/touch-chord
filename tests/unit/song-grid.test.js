@@ -90,6 +90,13 @@ test('N49 a short portrait grid keeps 44px rows and scrolls the rest sideways', 
   assert.match(port[0], /overflow-y:\s*hidden/);
   assert.match(port[0], /overflow-x:\s*auto/);
   assert.match(LOOK, /#suggest\.ss\.song-rows-4 \{[\s\S]*?minmax\(44px,\s*1fr\)/);
+  const row4 = LOOK.match(/song-rows-4 \{[\s\S]*?\n\}/)[0];
+  const row3 = LOOK.match(/song-rows-3 \{[\s\S]*?\n\}/)[0];
+  const row2 = LOOK.match(/song-rows-2 \{[\s\S]*?\n\}/)[0];
+  assert.doesNotMatch(row4, /b-start/, 'bright is not painted on the happy track');
+  assert.match(row4, /\[h-start g-start\][\s\S]*\[n-end s-start\][\s\S]*\[s-end t-start\]/);
+  assert.doesNotMatch(row3, /b-start|t-start/);
+  assert.doesNotMatch(row2, /b-start|s-start|t-start/);
   assert.match(LOOK, /#suggest\.ss\.song-more \{[\s\S]*?mask-image:\s*linear-gradient\(90deg/);
   assert.doesNotMatch(LOOK, /lay-phone-port:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest \.ss-chip:not\(\.ss-off\) \{ min-height:\s*0/);
 });
@@ -99,6 +106,7 @@ test('N52 portrait song columns stay flexible so the white row keeps its gutter'
   assert.ok(port, 'song-notes column override');
   assert.match(port[0], /repeat\(14,\s*minmax\(0,\s*1fr\)\)/);
   assert.doesNotMatch(port[0], /minmax\(22px/);
+  assert.match(LOOK, /:is\(\.lay-phone-port, \.lay-pad-port\):where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest\.ss\.song-notes/);
   const gut = scaleRowGutters([{ hc: 5 }], [{ hc: 0 }, { hc: 3 }]);
   assert.deepEqual(gut, { gutl: true, gutr: false });
   assert.deepEqual(scaleRowGutters([{ hc: 14 }], []), { gutl: false, gutr: true });

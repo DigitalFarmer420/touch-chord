@@ -26,6 +26,25 @@ const ANH = readFileSync(join(ROOT, 'tests/fixtures/upload/anh-v13.json'), 'utf8
 const LONG = readFileSync(join(ROOT, 'tests/fixtures/songs/all-i-ask.json'), 'utf8');
 const DENSE_CHORDS = ['C7', 'E/D', 'F', 'G#', 'Gm', 'B7', 'C#7', 'D7', 'F#m7', 'G#/D#', 'C#m', 'E/G#', 'G#m7', 'B/A', 'B/D#', 'C/E', 'C#/E#', 'D7/F#', 'E/B', 'F/A', 'F#/B', 'G#/B#', 'A/B', 'Dm', 'Bb/C', 'E', 'A', 'B', 'G#m', 'F#m', 'C', 'Bb', 'Eb'];
 const SONG_STYLES = ['pop', 'jazz', 'rnb', 'ballad', 'reggae', 'funk', 'yogaDeep', 'country', 'lofi'];
+const DENSE35_CHORDS = ['Bb', 'G7', 'A7', 'C', 'F', 'G', 'Am', 'Dm', 'Em', 'D7', 'E7', 'C7', 'Fmaj7', 'Gm', 'Bdim', 'Ab', 'Eb', 'Fm', 'Cm', 'Bb7', 'A', 'D', 'E', 'Bm', 'F#m', 'C#dim', 'Gsus4', 'Dsus4', 'Asus4', 'C/E', 'G/B', 'F/A', 'Bb/D', 'Dm7', 'Am7'];
+const DENSE35 = JSON.stringify({
+  contractVersion: '1.3',
+  songs: [{
+    song: {
+      title: 'Dense upload', artist: 'QA', year: 2026,
+      key: { tonic: 'C', mode: 'major', display: 'C major', confidence: 0.95, source: 'akor' },
+      capo: 0,
+      sources: [{ id: 'akor', url: 'https://example.com/dense', title: 'chart', kind: 'chord-chart' }]
+    },
+    timing: { bpm: 90, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 140, timingSource: 'from-source' },
+    form: ['verse1'],
+    sections: [{
+      id: 'verse1', type: 'verse',
+      bars: DENSE35_CHORDS.map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] }))
+    }]
+  }]
+});
+const DENSE_VPS = new Set(['360x640', '384x700', '412x760', '412x915', '780x360', '820x1180', '1180x820']);
 const DENSE = JSON.stringify({
   contractVersion: '1.3',
   songs: [{
@@ -1036,6 +1055,55 @@ async function songStress(page, vp) {
   }
 }
 
+async function denseUpload(page, vp) {
+  await boot(page, 'test=1&hour=21&expert=1');
+  await page.evaluate(() => {
+    const b = document.querySelector('#styles button[data-style="pop"]');
+    if (b) b.click();
+  });
+  if (!(await loadSong(page, DENSE35))) {
+    add(vp, 'dense-upload', [{ kind: 'load', el: 'upload', detail: '35-chord upload failed' }]);
+    return;
+  }
+  await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+  await page.waitForTimeout(250);
+  await showSong(page);
+  const bad = await page.evaluate(() => {
+    const g = document.getElementById('suggest');
+    const shown = e => {
+      const s = getComputedStyle(e);
+      if (s.display === 'none' || s.visibility === 'hidden') return false;
+      const r = e.getBoundingClientRect();
+      return r.width >= 1 && r.height >= 1;
+    };
+    const chips = [...g.querySelectorAll('.ss-chip')].filter(shown);
+    const bad = [];
+    if (chips.length < 20) bad.push(chips.length + ' song chips');
+    const rects = chips.map(e => e.getBoundingClientRect());
+    let overlap = 0;
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
+      const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
+      if (w > 1 && h > 1) overlap++;
+    }
+    if (overlap) bad.push(overlap + ' chip overlaps');
+    const land = document.documentElement.classList.contains('lay-phone-land');
+    if (!land) {
+      const short = chips.filter(e => {
+        const r = e.getBoundingClientRect();
+        return r.width + 0.5 < 44 || r.height + 0.5 < 44;
+      });
+      if (short.length) bad.push(short.length + ' chips under 44px');
+      const box = g.getBoundingClientRect();
+      const clipped = chips.filter(e => e.getBoundingClientRect().bottom > box.bottom + 1).length;
+      if (clipped) bad.push(clipped + ' chips below the grid');
+      if (g.scrollHeight > g.clientHeight + 1) bad.push('grid scrolls vertically ' + g.scrollHeight + '/' + g.clientHeight);
+    }
+    return bad;
+  });
+  if (bad.length) add(vp, 'dense-upload', bad.map(d => ({ kind: 'song', el: '#suggest', detail: d })));
+}
+
 const known = existsSync(KNOWN_PATH) ? JSON.parse(readFileSync(KNOWN_PATH, 'utf8')) : [];
 
 let srv;
@@ -1068,6 +1136,12 @@ try {
       try { await songStress(page, vp); }
       catch (err) {
         add(vp, 'song-stress', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
+    }
+    if (DENSE_VPS.has(vp)) {
+      try { await denseUpload(page, vp); }
+      catch (err) {
+        add(vp, 'dense-upload', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
     await ctx.close();

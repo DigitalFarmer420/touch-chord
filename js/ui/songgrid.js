@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.28.3";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.28.3";
-import { sameChord } from "../songs/presets.js?v=2026.11.28.3";
-import { upSelected } from "../songs/song.js?v=2026.11.28.3";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.28.3";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.28.3";
+import { prog } from "../songs/playback.js?v=2026.11.28.4";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.28.4";
+import { sameChord } from "../songs/presets.js?v=2026.11.28.4";
+import { upSelected } from "../songs/song.js?v=2026.11.28.4";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.28.4";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.28.4";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -161,6 +161,15 @@ export function decorateSongGrid(el, chipEls, noteEls, rows) {
       if (sameSongChord(chipItem(noteEls[n]), s.item)) tgt = noteEls[n];
     }
     if (tgt) {
+      // A short grid drops a chord row. A strip button that still sits on that
+      // row would share a track with the row above it (bright on top of happy).
+      // Move it to a free cell on a row that has its own track.
+      if (rows && rows.length && tgt._tc && !tgt.classList.contains("ss-note") && rows.indexOf(tgt._tc.row) < 0) {
+        var moved = { el: tgt, item: s.item, steps: [i], step: s };
+        groups.push(moved);
+        pending.push(moved);
+        return;
+      }
       if (tgt._tc) claimed.push({ row: tgt._tc.row, hc: tgt._tc.hc });
       groups.push({ el: tgt, item: s.item, steps: [i] });
       prog.targets[i] = tgt;
@@ -173,6 +182,16 @@ export function decorateSongGrid(el, chipEls, noteEls, rows) {
   var placed = placeSongChords(pending.map(function (g) { return { row: g.step.row, hc: g.step.hc }; }), claimed, rows);
   pending.forEach(function (g, i) {
     var cell = placed.cells[i];
+    if (g.el) {
+      var have = g.el;
+      have.style.gridRow = cell.line;
+      have.style.gridColumn = (2 + cell.hc) + " / span 2";
+      have.classList.remove("r-b", "r-h", "r-s", "r-t");
+      have.classList.add("r-" + (cell.line || "h"));
+      if (have._tc) { have._tc.hc = cell.hc; have._tc.row = cell.row; }
+      g.steps.forEach(function (si) { prog.targets[si] = have; });
+      return;
+    }
     var s = g.step;
     var mood = songMood(s.item);
     var b = document.createElement("button");
@@ -202,7 +221,8 @@ export function decorateSongGrid(el, chipEls, noteEls, rows) {
     // No extra columns: the half-columns stay flexible so the white scale row
     // keeps the gutter it had before song placement.
     var root = document.documentElement;
-    if (root.classList.contains("lay-phone-port") && !root.classList.contains("kv")) el.classList.add("song-notes");
+    var portrait = (root.classList.contains("lay-phone-port") || root.classList.contains("lay-pad-port")) && !root.classList.contains("kv");
+    if (portrait) el.classList.add("song-notes");
     else el.classList.remove("song-notes");
   }
   return { groups: groups, occ: claimed.concat(placed.cells) };
