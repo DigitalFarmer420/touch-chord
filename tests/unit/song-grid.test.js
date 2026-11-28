@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const V = readFileSync(new URL('../../js/version.js', import.meta.url), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
-const { songMood, placeSongChords, songRowTemplate } = await import(`../../js/songs/jam.js?v=${V}`);
+const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit } = await import(`../../js/songs/jam.js?v=${V}`);
 const LOOK = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
 
 const ext = (over) => ({ six: false, min7: false, maj7: false, nine: false, sus2: false, flat9: false, sharp9: false, over: over || 0 });
@@ -63,4 +63,44 @@ test('a borrowed song chord keeps the quality fill and a dashed coral outline', 
   assert.ok(contrast('#A34B1C', '#F6EFE3') >= 3, 'day coral on cream');
   assert.match(LOOK, /ss-chip\.ss-jam\.borrowed[\s\S]{0,240}border-color:\s*#F2A48A/, 'jam outline chips stay as they were');
   assert.doesNotMatch(LOOK, /\.ss-note\.ss-off/, 'the scale-row buttons stay visible');
+  // N51: Simple keeps the dashed borrowed edge along with the mood fill.
+  assert.match(LOOK, /html\.simple:where\(:not\(\.kv\)\) #suggest \.ss-chip\.ss-song\.borrowed/);
+  assert.match(LOOK, /\.ss \.ss-chip\.tension \{[^}]*background:\s*var\(--tc-tension\) !important/);
+});
+
+test('N50 expert song tension chips keep the taupe fill at 4.5:1', () => {
+  assert.match(LOOK, /#suggest \.ss-chip\.ss-song\.tension,\s*html\.expert:where\(:not\(\.kv\)\) #suggest \.ss-chip\.ss-song\.dim \{\s*background:\s*var\(--x-tension\) !important;\s*color:\s*#F4EAD9 !important;/);
+  assert.ok(contrast('#F4EAD9', '#6E5C4C') >= 4.5, 'taupe ink');
+});
+
+test('N49 a short portrait grid keeps 44px rows and scrolls the rest sideways', () => {
+  assert.equal(songRowsThatFit(190, 44, 4), 4);
+  assert.equal(songRowsThatFit(236, 44, 4), 5);
+  assert.equal(songRowsThatFit(150, 44, 0), 3);
+  const placed = placeSongChords(
+    Array.from({ length: 33 }, (_, n) => ({ row: ['happy', 'sad', 'tension', 'bright'][n % 4], hc: 1 + (n % 7) * 2 })),
+    [],
+    ['happy', 'sad', 'tension']
+  );
+  assert.equal(placed.cells.length, 33);
+  assert.ok(placed.halves > 14, 'chords that lose a row open extra columns');
+  for (const cell of placed.cells) assert.ok(['happy', 'sad', 'tension'].includes(cell.row), cell.row);
+  const port = LOOK.match(/html\.expert\.lay-phone-port:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest\.ss \{[\s\S]*?\n\}/);
+  assert.ok(port, 'portrait song grid override');
+  assert.match(port[0], /overflow-y:\s*hidden/);
+  assert.match(port[0], /overflow-x:\s*auto/);
+  assert.match(LOOK, /#suggest\.ss\.song-rows-4 \{[\s\S]*?minmax\(44px,\s*1fr\)/);
+  assert.match(LOOK, /#suggest\.ss\.song-more \{[\s\S]*?mask-image:\s*linear-gradient\(90deg/);
+  assert.doesNotMatch(LOOK, /lay-phone-port:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest \.ss-chip:not\(\.ss-off\) \{ min-height:\s*0/);
+});
+
+test('N52 portrait song columns stay flexible so the white row keeps its gutter', () => {
+  const port = LOOK.match(/#suggest\.ss\.song-notes \{[\s\S]*?\n\}/);
+  assert.ok(port, 'song-notes column override');
+  assert.match(port[0], /repeat\(14,\s*minmax\(0,\s*1fr\)\)/);
+  assert.doesNotMatch(port[0], /minmax\(22px/);
+  const gut = scaleRowGutters([{ hc: 5 }], [{ hc: 0 }, { hc: 3 }]);
+  assert.deepEqual(gut, { gutl: true, gutr: false });
+  assert.deepEqual(scaleRowGutters([{ hc: 14 }], []), { gutl: false, gutr: true });
+  assert.deepEqual(scaleRowGutters([{ hc: 1 }, { hc: 13 }], [{ hc: 7 }]), { gutl: false, gutr: false });
 });

@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.28.2";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, placeSongChords } from "../songs/jam.js?v=2026.11.28.2";
-import { sameChord } from "../songs/presets.js?v=2026.11.28.2";
-import { upSelected } from "../songs/song.js?v=2026.11.28.2";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.28.2";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.28.2";
+import { prog } from "../songs/playback.js?v=2026.11.28.3";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.28.3";
+import { sameChord } from "../songs/presets.js?v=2026.11.28.3";
+import { upSelected } from "../songs/song.js?v=2026.11.28.3";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.28.3";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.28.3";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -126,7 +126,22 @@ function paintSongMood(chip) {
 // Song mode: one button per chord the song plays. Chords the style offers but the song
 // never plays are not targets here, so they do not keep a cell. Each played chord that is
 // not already a strip button gets the next free note-column. Extra rows scroll inside the grid.
-export function decorateSongGrid(el, chipEls, noteEls) {
+var CHORD_ROWS = ["happy", "sad", "tension", "bright"];
+
+// Phone portrait: five 44px rows do not fit in a short grid (190px at 360x640).
+// Open only as many chord rows as fit beside the scale row. The rest of the
+// song goes to extra columns and scrolls sideways. Returns null on a tall grid.
+export function songChordRows(el) {
+  if (!el || !el.clientHeight) return null;
+  var root = document.documentElement;
+  if (!root.classList.contains("lay-phone-port") || root.classList.contains("kv") || root.classList.contains("simple")) return null;
+  var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+  var fit = songRowsThatFit(el.clientHeight, 44, gap);
+  if (fit >= 5) return null;
+  return { fit: fit, rows: CHORD_ROWS.slice(0, Math.max(1, fit - 1)) };
+}
+
+export function decorateSongGrid(el, chipEls, noteEls, rows) {
   var groups = [];
   var claimed = [];
   var pending = [];
@@ -155,7 +170,7 @@ export function decorateSongGrid(el, chipEls, noteEls) {
     groups.push(fresh);
     pending.push(fresh);
   });
-  var placed = placeSongChords(pending.map(function (g) { return { row: g.step.row, hc: g.step.hc }; }), claimed);
+  var placed = placeSongChords(pending.map(function (g) { return { row: g.step.row, hc: g.step.hc }; }), claimed, rows);
   pending.forEach(function (g, i) {
     var cell = placed.cells[i];
     var s = g.step;
@@ -179,8 +194,17 @@ export function decorateSongGrid(el, chipEls, noteEls) {
     g.steps.forEach(function (si) { prog.targets[si] = b; });
     prog.tmp++;
   });
-  if (placed.halves > 14) el.style.setProperty("--song-halves", String(placed.halves));
-  else el.style.removeProperty("--song-halves");
+  if (placed.halves > 14) {
+    el.style.setProperty("--song-halves", String(placed.halves));
+    el.classList.remove("song-notes");
+  } else {
+    el.style.removeProperty("--song-halves");
+    // No extra columns: the half-columns stay flexible so the white scale row
+    // keeps the gutter it had before song placement.
+    var root = document.documentElement;
+    if (root.classList.contains("lay-phone-port") && !root.classList.contains("kv")) el.classList.add("song-notes");
+    else el.classList.remove("song-notes");
+  }
   return { groups: groups, occ: claimed.concat(placed.cells) };
 }
 

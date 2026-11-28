@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.28.2";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.28.2";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.28.2";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.28.2";
+import { keyRootSpell } from "../keys.js?v=2026.11.28.3";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.28.3";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.28.3";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.28.3";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -211,9 +211,40 @@ export function songRowTemplate(extra) {
   return out;
 }
 
-export function placeSongChords(want, claimed) {
+// Gutters beside the white scale row. A root past the first or last scale note
+// sits at hc 0 or hc 14 and opens that column. Song buttons are placed on the
+// seven note columns, so those placed cells alone would close the gutter and the
+// notes would shift. The strip's own chips and the song's natural half-columns
+// both count.
+export function scaleRowGutters(chips, steps) {
+  var gutl = false, gutr = false;
+  var list = (chips || []).concat(steps || []);
+  for (var i = 0; i < list.length; i++) {
+    var hc = list[i] && list[i].hc;
+    if (hc === 0) gutl = true;
+    if (hc === 14) gutr = true;
+  }
+  return { gutl: gutl, gutr: gutr };
+}
+
+// How many grid rows (the scale row plus chord rows) fit in `boxH` at `row` px
+// with `gap` between them. Five is the full strip. A shorter box uses fewer rows
+// so each one stays at least `row` px; the chords that lose a row go sideways.
+export function songRowsThatFit(boxH, row, gap) {
+  row = row || 44;
+  gap = gap || 0;
+  if (!(boxH >= row)) return 5;
+  var n = 1;
+  while (n < 5 && (n + 1) * row + n * gap <= boxH + 0.5) n++;
+  return n;
+}
+
+export function placeSongChords(want, claimed, rows) {
   // Extra chords extend the half-columns (15, 17, ...) so the new buttons sit beside
   // the scale, in a row the grid can scroll sideways. They never share a cell.
+  // `rows` is the chord rows that are actually open. A short portrait grid drops
+  // one, and those chords continue in the extra columns instead of a fifth row.
+  var useRows = rows && rows.length ? rows : SONG_ROWS;
   var slots = SONG_SLOTS.slice();
   var occ = (claimed || []).map(function (c) { return { row: c.row, hc: c.hc }; });
   function taken(row, hc) {
@@ -232,8 +263,8 @@ export function placeSongChords(want, claimed) {
   }
   var cells = (want || []).map(function (c) {
     var order = [];
-    if (SONG_ROWS.indexOf(c.row) >= 0) order.push(c.row);
-    for (var r = 0; r < SONG_ROWS.length; r++) if (order.indexOf(SONG_ROWS[r]) < 0) order.push(SONG_ROWS[r]);
+    if (useRows.indexOf(c.row) >= 0) order.push(c.row);
+    for (var r = 0; r < useRows.length; r++) if (order.indexOf(useRows[r]) < 0) order.push(useRows[r]);
     var row = null, hc = null;
     for (var i = 0; i < order.length; i++) {
       var h = nearest(order[i], c.hc);
