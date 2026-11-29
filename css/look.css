@@ -180,8 +180,8 @@ html.expert.lay-phone-land:where(:not(.kv)) #app { --x-row: 40px !important; --x
   html.expert.lay-phone-land:where(:not(.kv)) #app { --x-kb-h: clamp(72px, calc(calc(100 * var(--tc-dvh)) - 255px), 92px) !important; }
   html.expert.lay-phone-land.x-types-open:where(:not(.kv)) #app { --x-kb-h: clamp(72px, calc(calc(100 * var(--tc-dvh)) - 255px), 84px) !important; }
 }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest.ss { grid-template-rows: [b-start g-start] 0px [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important; --ss-fs: 16px; --ss-note: 16px; }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest .ss-chip.color:not(.tmp) { grid-row: h-start / h-end !important; }   /* the strip's borrowed chord joins the major row. A progression chip keeps the row it was given. */
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest.ss:not(.song-rows-2):not(.song-rows-3):not(.song-rows-4) { grid-template-rows: [b-start g-start] 0px [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important; --ss-fs: 16px; --ss-note: 16px; }
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest.ss:not(.song-rows-2):not(.song-rows-3):not(.song-rows-4) .ss-chip.color:not(.tmp) { grid-row: h-start / h-end !important; }   /* the strip's borrowed chord joins the major row, only while that row is collapsed. A short grid gives every open row its own track instead. */
 html.expert.lay-phone-land:where(:not(.kv)) .x-b, html.expert.lay-phone-land:where(:not(.kv)) .x-pbar { min-height: 40px; }
 html.expert.lay-phone-land:where(:not(.kv)) .now-card #symbol { font-size: 18px !important; }
 html.expert.lay-phone-land:where(:not(.kv)) .now-card { align-items: center !important; flex-direction: column !important; gap: 0 !important; justify-content: center !important; }
@@ -333,7 +333,7 @@ html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
   grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(var(--song-halves, 14), minmax(22px, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
   grid-template-rows: [b-start g-start] minmax(44px, 1fr) [b-end h-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
 }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss:not(.song-rows-2):not(.song-rows-3):not(.song-rows-4) {
   height: 100%; max-height: 100%;
   grid-template-rows: [b-start g-start] minmax(0, 1fr) [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important;
 }
@@ -360,12 +360,35 @@ html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.s
 html.expert:is(.lay-phone-port, .lay-pad-port):where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-notes {
   grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(14, minmax(0, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
 }
-html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-more {
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-more,
+html.expert.lay-phone-land:where(:not(.kv)) #suggest.ss.song-more {
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
   mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
 }
+/* Phone landscape is about 150px tall in the grid (780x310 with the browser
+   chrome). Five rows cannot be 44px, and a 0px bright row painted C7 / E♭ / A♭
+   as slivers under G7. .song-rows-N opens only the rows that fit, each on its
+   own track. Chords from a closed row continue in extra columns. */
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2,
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-3,
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-4 {
+  height: 100%; max-height: 100%; min-height: 0; overflow-x: auto; overflow-y: hidden;
+  grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(var(--song-halves, 14), minmax(22px, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
+}
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-4 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
+}
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-3 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end g-end] !important;
+}
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2 {
+  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
+}
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2 .ss-chip:not(.ss-off),
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-3 .ss-chip:not(.ss-off),
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-4 .ss-chip:not(.ss-off) { min-height: 44px; }
 html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss:not(.song-rows-2):not(.song-rows-3):not(.song-rows-4) .ss-chip:not(.ss-off) { min-height: 0; }
 /* Day: the same hues, dark enough to read on the cream grid. */
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor,
 html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor { border-color: #31408F !important; color: #31408F !important; }

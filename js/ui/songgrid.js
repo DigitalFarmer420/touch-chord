@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.29.1";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.29.1";
-import { sameChord } from "../songs/presets.js?v=2026.11.29.1";
-import { upSelected } from "../songs/song.js?v=2026.11.29.1";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.1";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.1";
+import { prog } from "../songs/playback.js?v=2026.11.29.2";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.29.2";
+import { sameChord } from "../songs/presets.js?v=2026.11.29.2";
+import { upSelected } from "../songs/song.js?v=2026.11.29.2";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.2";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.2";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -128,16 +128,18 @@ function paintSongMood(chip) {
 // not already a strip button gets the next free note-column. Extra rows scroll inside the grid.
 var CHORD_ROWS = ["happy", "sad", "tension", "bright"];
 
-// Phone portrait: five 44px rows do not fit in a short grid (190px at 360x640).
-// Open only as many chord rows as fit beside the scale row. The rest of the
-// song goes to extra columns and scrolls sideways. Returns null on a tall grid.
+// Phone portrait and phone landscape: five 44px rows do not fit in a short grid
+// (190px at 360x640, about 150px at 780x310). Open only as many chord rows as
+// fit beside the scale row. The rest goes to extra columns and scrolls sideways.
+// Returns null on a tall grid, and on a grid too short for two 44px rows.
 export function songChordRows(el) {
   if (!el || !el.clientHeight) return null;
   var root = document.documentElement;
-  if (!root.classList.contains("lay-phone-port") || root.classList.contains("kv") || root.classList.contains("simple")) return null;
+  if (root.classList.contains("kv") || root.classList.contains("simple")) return null;
+  if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land")) return null;
   var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
   var fit = songRowsThatFit(el.clientHeight, 44, gap);
-  if (fit >= 5) return null;
+  if (fit >= 5 || fit < 2) return null;
   return { fit: fit, rows: CHORD_ROWS.slice(0, Math.max(1, fit - 1)) };
 }
 

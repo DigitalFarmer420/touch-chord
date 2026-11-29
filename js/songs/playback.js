@@ -1,29 +1,29 @@
 // The progression player: walk, Play song, step state, song key, progSet.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.1";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.1";
-import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.29.1";
-import { stopPlayback } from "../loop.js?v=2026.11.29.1";
-import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.29.1";
-import { upSave } from "./library.js?v=2026.11.29.1";
-import { magicReset, progBadge } from "./magic.js?v=2026.11.29.1";
-import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.29.1";
-import { progHold, progLockPick } from "./proghold.js?v=2026.11.29.1";
-import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.29.1";
-import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.29.1";
-import { wrap12 } from "../theory/quality.js?v=2026.11.29.1";
-import { paHintHide } from "../ui/hints.js?v=2026.11.29.1";
-import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.29.1";
-import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.29.1";
-import { updateSymbol } from "../ui/nowbox.js?v=2026.11.29.1";
-import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.29.1";
-import { paintProg } from "../ui/progbar.js?v=2026.11.29.1";
-import { fxStepPulse } from "../ui/pulse.js?v=2026.11.29.1";
-import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.29.1";
-import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace } from "./jam.js?v=2026.11.29.1";
-import { layoutSongGrid, decorateSongGrid, songChordRows } from "../ui/songgrid.js?v=2026.11.29.1";
-import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.29.1";
-import { sustainPool } from "../ui/sustain.js?v=2026.11.29.1";
-import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.29.1";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.2";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.2";
+import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.29.2";
+import { stopPlayback } from "../loop.js?v=2026.11.29.2";
+import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.29.2";
+import { upSave } from "./library.js?v=2026.11.29.2";
+import { magicReset, progBadge } from "./magic.js?v=2026.11.29.2";
+import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.29.2";
+import { progHold, progLockPick } from "./proghold.js?v=2026.11.29.2";
+import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.29.2";
+import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.29.2";
+import { wrap12 } from "../theory/quality.js?v=2026.11.29.2";
+import { paHintHide } from "../ui/hints.js?v=2026.11.29.2";
+import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.29.2";
+import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.29.2";
+import { updateSymbol } from "../ui/nowbox.js?v=2026.11.29.2";
+import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.29.2";
+import { paintProg } from "../ui/progbar.js?v=2026.11.29.2";
+import { fxStepPulse } from "../ui/pulse.js?v=2026.11.29.2";
+import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.29.2";
+import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords } from "./jam.js?v=2026.11.29.2";
+import { layoutSongGrid, decorateSongGrid, songChordRows } from "../ui/songgrid.js?v=2026.11.29.2";
+import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.29.2";
+import { sustainPool } from "../ui/sustain.js?v=2026.11.29.2";
+import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.29.2";
 
 export const prog = { style: null, mode: null, keySig: null, key: null, idx: 0, list: [], steps: [], targets: [], badges: [], badgeOverflow: [], badgeReport: null,
   cur: -1, playing: false, paused: false, pauseSnap: null, walkHome: null, playTapAt: 0, timer: 0, si: 0, nextT: 0, groups: [], gid: 0, uiT: [], flashT: 0, log: [], tmp: 0, unplaced: 0, model: null,
@@ -137,11 +137,12 @@ export function progDecorate(el, model) {
   var PARTNER = { bright: "happy", happy: "bright", sad: "tension", tension: "sad" };
   var chipEls = Array.prototype.slice.call(el.querySelectorAll(".ss-chip"));
   var noteEls = Array.prototype.slice.call(el.querySelectorAll(".ss-note"));
-  // Phone landscape progression collapses the bright row to nothing and moves
-  // the strip's borrowed chip onto the major row. A temporary chord placed on
-  // that bright row (E♭maj7 under E♭maj9) was an 8px sliver and could not be
-  // tapped. Treat the bright row as gone, and the moved chip as occupying major.
+  // Phone landscape used to collapse the bright row to 0px. A chord left on that
+  // row (C7, E♭, A♭ while the bar still said DooWop) drew as an 8px sliver under
+  // the major row. A short landscape grid now opens only the 44px rows that fit;
+  // the chords that lose a row continue in extra columns.
   var phoneLand = document.documentElement.classList.contains("lay-phone-land") && !document.documentElement.classList.contains("kv");
+  var landFit = null;
   var songMode = songGridOn({
     kids: state.style === "kids",
     kv: document.documentElement.classList.contains("kv"),
@@ -160,11 +161,44 @@ export function progDecorate(el, model) {
     groups = songPlace.groups;
     occ = songPlace.occ;
   } else {
-  occ = model.chips.map(function (c) {
-    return { row: (phoneLand && c.row === "bright") ? "happy" : c.row, hc: c.hc };
+  landFit = phoneLand && !state.simple ? songChordRows(el) : null;
+  var openRows = landFit && landFit.rows;
+  var halves = 14;
+  function rowOpen(row) {
+    if (openRows) return openRows.indexOf(row) >= 0;
+    if (phoneLand && row === "bright") return false;
+    return true;
+  }
+  function seat(chip, cell) {
+    chip.style.gridRow = cell.line;
+    chip.style.gridColumn = (2 + cell.hc) + " / span 2";
+    chip.classList.remove("r-b", "r-h", "r-s", "r-t", "half");
+    chip.classList.add("r-" + (cell.line || "h"));
+    if (cell.hc % 2 === 0) chip.classList.add("half");
+    if (chip._tc) { chip._tc.row = cell.row; chip._tc.hc = cell.hc; }
+  }
+  if (openRows) {
+    var parked = chipEls.filter(function (c) { return c._tc && c._tc.row !== "scale" && openRows.indexOf(c._tc.row) < 0; });
+    var claimed = [];
+    chipEls.forEach(function (c) {
+      if (!c._tc || c._tc.row === "scale" || parked.indexOf(c) >= 0) return;
+      claimed.push({ row: c._tc.row, hc: c._tc.hc });
+    });
+    if (parked.length) {
+      var moved = placeSongChords(parked.map(function (c) { return { row: c._tc.row, hc: c._tc.hc }; }), claimed, openRows);
+      parked.forEach(function (c, i) { seat(c, moved.cells[i]); });
+      if (moved.halves > halves) halves = moved.halves;
+    }
+  }
+  occ = [];
+  chipEls.forEach(function (c) {
+    if (!c._tc || c._tc.row === "scale") return;
+    var row = c._tc.row;
+    if (!openRows && phoneLand && row === "bright") row = "happy";
+    occ.push({ row: row, hc: c._tc.hc });
   });
   function free(row, hc) {
-    if (phoneLand && row === "bright") return false;
+    if (!rowOpen(row)) return false;
     return !occ.some(function (o) { return o.row === row && Math.abs(o.hc - hc) < 2; });
   }
   groups = [];   // { el, steps: [i...] }
@@ -186,7 +220,12 @@ export function progDecorate(el, model) {
           for (var o2 = 0; o2 < order.length; o2++) if (free(order[o2], h2)) { row = order[o2]; hc = h2; break; }
         }
       }
-      if (!row) { row = s.row; prog.unplaced++; }
+      if (!row && openRows) {
+        var one = placeSongChords([{ row: s.row, hc: s.hc }], occ, openRows);
+        row = one.cells[0].row;
+        hc = one.cells[0].hc;
+        if (one.halves > halves) halves = one.halves;
+      } else if (!row) { row = s.row; prog.unplaced++; }
       occ.push({ row: row, hc: hc });
       var songFace = (p && p.up) ? songChipFace(s) : null;
       var cls = songFace ? songFace.mood : (s.row === "bright" ? "color" : s.row === "happy" ? "major" : s.row === "sad" ? "minor" : "tension");
@@ -211,10 +250,20 @@ export function progDecorate(el, model) {
     groups.push({ el: tgt, item: s.item, steps: [i] });
     prog.targets[i] = tgt;
   });
+  if (landFit) {
+    el.classList.remove("song-rows-2", "song-rows-3", "song-rows-4");
+    el.classList.add("song-rows-" + landFit.fit);
+    if (halves > 14) el.style.setProperty("--song-halves", String(halves));
+    else el.style.removeProperty("--song-halves");
+  }
   }
   if (!songMode) {
-    el.style.removeProperty("--song-halves");
-    el.classList.remove("song-notes", "song-more", "song-rows-2", "song-rows-3", "song-rows-4");
+    el.classList.remove("song-notes");
+    if (!landFit) {
+      el.style.removeProperty("--song-halves");
+      el.classList.remove("song-more", "song-rows-2", "song-rows-3", "song-rows-4");
+    } else if (el.scrollWidth > el.clientWidth + 8) el.classList.add("song-more");
+    else el.classList.remove("song-more");
   } else if (el.scrollWidth > el.clientWidth + 8) el.classList.add("song-more");
   else el.classList.remove("song-more");
   if (!el._tcSongFit && typeof ResizeObserver !== "undefined") {
