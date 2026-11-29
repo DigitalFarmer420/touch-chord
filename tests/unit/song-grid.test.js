@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 
 const V = readFileSync(new URL('../../js/version.js', import.meta.url), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
 const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn } = await import(`../../js/songs/jam.js?v=${V}`);
+const { scaleDegrees } = await import(`../../js/theory/keys.js?v=${V}`);
 const LOOK = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
 
 const ext = (over) => ({ six: false, min7: false, maj7: false, nine: false, sus2: false, flat9: false, sharp9: false, over: over || 0 });
@@ -113,7 +114,7 @@ test('chord columns share the root key, including duplicates and out-of-key root
   assert.equal(rootColumn(7, D_MAJOR), 9, 'G');
   assert.equal(rootColumn(9, D_MAJOR), 11, 'A');
   assert.equal(rootColumn(11, D_MAJOR), 13, 'B');
-  assert.equal(rootColumn(0, D_MAJOR), 1, 'C sits on C#, not in the gutter and not on D');
+  assert.equal(rootColumn(0, D_MAJOR), 0, 'C is left of C#, the first scale note');
   assert.notEqual(rootColumn(0, D_MAJOR), 3);
   assert.equal(rootColumn(5, D_MAJOR), 6, 'F sits between E and F#');
   const E = rootColumn(4, D_MAJOR), A = rootColumn(9, D_MAJOR), F = rootColumn(5, D_MAJOR);
@@ -145,6 +146,31 @@ test('chord columns share the root key, including duplicates and out-of-key root
   assert.deepEqual({ row: moved.cells[0].row, hc: moved.cells[0].hc }, { row: 'sad', hc: A }, 'a closed row keeps the root column on the next open row');
   const alone = placeSongChords([{ row: 'bright', hc: F }], []);
   assert.equal(alone.cells[0].hc, F, 'F stays between E and F# when those columns are empty');
+});
+
+const C_MINOR = [0, 2, 3, 5, 7, 8, 10]; // C D Eb F G Ab Bb
+
+test('out-of-key roots follow pitch order, including every key', () => {
+  assert.equal(rootColumn(11, C_MINOR), 14, 'Bm is right of Bb');
+  assert.ok(rootColumn(11, C_MINOR) > rootColumn(10, C_MINOR));
+  assert.equal(rootColumn(9, C_MINOR), 12, 'A is between Ab and Bb');
+  assert.ok(rootColumn(9, C_MINOR) > rootColumn(8, C_MINOR) && rootColumn(9, C_MINOR) < rootColumn(10, C_MINOR));
+  for (const mode of ['major', 'minor']) {
+    for (let tonic = 0; tonic < 12; tonic++) {
+      const pcs = scaleDegrees(tonic, mode).map(d => d.pc).sort((a, b) => a - b);
+      let prev = -1;
+      for (let pc = 0; pc < 12; pc++) {
+        const hc = rootColumn(pc, pcs);
+        assert.ok(hc >= prev, mode + ' ' + tonic + ' pc ' + pc + ' hc ' + hc + ' is left of pc ' + (pc - 1));
+        prev = hc;
+        if (pcs.indexOf(pc) >= 0) continue;
+        const below = pcs.filter(x => x < pc).length;
+        assert.equal(hc, 2 * below, mode + ' ' + tonic + ' pc ' + pc);
+        if (pc < pcs[0]) assert.equal(hc, 0);
+        if (pc > pcs[pcs.length - 1]) assert.equal(hc, pcs.length * 2);
+      }
+    }
+  }
 });
 
 test('N57 phone landscape gives each open row its own 44px track', () => {
