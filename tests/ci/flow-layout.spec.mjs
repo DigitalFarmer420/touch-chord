@@ -1101,7 +1101,7 @@ async function padFlow(page, vp) {
         }
         if (grid.b > kb.t + 1) bad.push('grid covers the instrument');
         if (Math.abs(grid.r - kb.r) > 2) bad.push('grid and instrument widths differ');
-        if (lr != null && src.b - lr > 16) bad.push('lyric gap ' + Math.round(src.b - lr));
+        if (lr != null && lr > src.b + 4) bad.push('lyric sits ' + Math.round(lr - src.b) + 'px outside the song card');
         if (guitar && gtr) {
           if (gtr.t < kb.t - 1 || gtr.b > kb.b + 1 || gtr.r > kb.r + 1) bad.push('guitar dock is outside the instrument row');
           if (kb.r - gtr.r > 16) bad.push('guitar dock leaves ' + Math.round(kb.r - gtr.r) + 'px');
