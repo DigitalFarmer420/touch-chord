@@ -22,17 +22,19 @@ test('song mood is mint, periwinkle, or taupe by quality', () => {
   assert.equal(songMood({ type: 'dim', extensions: ext() }), 'tension');
 });
 
-test('a 33-chord song gives every chord its own cell and scrolls sideways when the seven columns are full', () => {
+test('a 33-chord song keeps each chord in its root column and shares that cell', () => {
   const claimed = [{ row: 'sad', hc: 9 }];
   const want = [];
   for (let n = 0; n < 33; n++) want.push({ row: ['happy', 'sad', 'tension', 'bright'][n % 4], hc: 1 + (n % 7) * 2 });
   const placed = placeSongChords(want, claimed);
-  const cells = claimed.concat(placed.cells);
   assert.equal(placed.cells.length, 33);
-  assert.ok(placed.halves > 14, 'extra half-columns open instead of stacking');
+  assert.equal(placed.halves, 14, 'a full column scrolls inside the cell');
+  placed.cells.forEach((cell, n) => assert.equal(cell.hc, want[n].hc, 'chord ' + n + ' left its column'));
+  assert.ok(placed.cells.some(c => c.stack > 0));
+  const cells = claimed.concat(placed.cells);
   for (let i = 0; i < cells.length; i++) {
     for (let j = i + 1; j < cells.length; j++) {
-      if (cells[i].row !== cells[j].row) continue;
+      if (cells[i].row !== cells[j].row || cells[i].hc === cells[j].hc) continue;
       assert.ok(Math.abs(cells[i].hc - cells[j].hc) >= 2, cells[i].row + ' ' + cells[i].hc + ' overlaps ' + cells[j].hc);
     }
   }
@@ -87,8 +89,12 @@ test('N49 a short portrait grid keeps 44px rows and scrolls the rest sideways', 
     ['happy', 'sad', 'tension']
   );
   assert.equal(placed.cells.length, 33);
-  assert.ok(placed.halves > 14, 'chords that lose a row open extra columns');
-  for (const cell of placed.cells) assert.ok(['happy', 'sad', 'tension'].includes(cell.row), cell.row);
+  assert.equal(placed.halves, 14, 'a crowded column scrolls inside itself');
+  assert.ok(placed.cells.some(c => c.stack > 0), 'extras share their root column');
+  for (const cell of placed.cells) {
+    assert.ok(['happy', 'sad', 'tension'].includes(cell.row), cell.row);
+    assert.equal(cell.hc, 1 + ((placed.cells.indexOf(cell)) % 7) * 2);
+  }
   const port = LOOK.match(/html\.expert\.lay-phone-port:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest\.ss \{[\s\S]*?\n\}/);
   assert.ok(port, 'portrait song grid override');
   assert.match(port[0], /overflow-y:\s*hidden/);
@@ -136,10 +142,11 @@ test('chord columns share the root key, including duplicates and out-of-key root
     { row: 'sad', hc: A }
   ], [{ row: 'bright', hc: A }, { row: 'happy', hc: A }, { row: 'tension', hc: A }]);
   assert.equal(crowded.cells[0].hc, A);
-  assert.equal(Math.abs(crowded.cells[1].hc - A), 2, 'a duplicate uses the nearest free column when every row is taken');
+  assert.equal(crowded.cells[1].hc, A, 'a duplicate stays on A when every row is taken');
+  assert.ok(crowded.cells[1].stack > 0, 'the extra A shares the A cell');
   for (const cells of [both.cells, crowded.cells]) {
     for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) {
-      if (cells[i].row === cells[j].row) assert.ok(Math.abs(cells[i].hc - cells[j].hc) >= 2);
+      if (cells[i].row === cells[j].row && cells[i].hc !== cells[j].hc) assert.ok(Math.abs(cells[i].hc - cells[j].hc) >= 2);
     }
   }
   const moved = placeSongChords([{ row: 'tension', hc: A }], [{ row: 'happy', hc: A }], ['happy', 'sad']);
