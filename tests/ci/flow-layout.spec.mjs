@@ -1207,6 +1207,54 @@ async function columnAlign(page, vp) {
   if (bad.length) add(vp, 'columns', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
 }
 
+async function n58Prog(page, vp) {
+  await boot(page, 'test=1&hour=21&expert=1');
+  await page.evaluate(() => {
+    const b = document.querySelector('#styles button[data-style="pop"]');
+    if (b) b.click();
+    if (window.__setKey) window.__setKey(0, 'major');
+    const list = (window.__prog && window.__prog.list) || [];
+    const i = list.findIndex(p => p.name === 'Pop Four-Chord' && !p.up);
+    if (i >= 0 && window.__progApi) window.__progApi.set(i);
+    const prog = document.querySelector('#xTog button[data-v="prog"]');
+    if (prog) prog.click();
+  });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const bar = document.querySelector('#xSrc .x-pbar');
+    if (bar && bar.getAttribute('aria-expanded') === 'true') bar.click();
+    const list = document.getElementById('xPList');
+    if (list) list.hidden = true;
+  });
+  await page.waitForTimeout(200);
+  const bad = await page.evaluate(() => {
+    const g = document.getElementById('suggest');
+    const box = g.getBoundingClientRect();
+    const piano = document.querySelector('.kb-wrap');
+    const pr = piano ? piano.getBoundingClientRect() : null;
+    const heights = [...getComputedStyle(g).gridTemplateRows.matchAll(/([\d.]+)px/g)].map(m => parseFloat(m[1]));
+    let y = box.top;
+    const bands = heights.map(h => { const b = { top: y, bot: y + h, mid: y + h / 2 }; y += h; return b; });
+    const chips = [...g.querySelectorAll('.ss-chip')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.getBoundingClientRect());
+    const notes = [...g.querySelectorAll('.ss-note')].map(e => e.getBoundingClientRect());
+    const badges = [...g.querySelectorAll('.pg-badge')].map(e => ({ n: e.textContent, r: e.getBoundingClientRect() }));
+    const bad = [];
+    if (document.getElementById('xSrc') && !document.getElementById('xSrc').classList.contains('x-mode-prog')) bad.push('not progressions');
+    bands.forEach((b, i) => {
+      const hit = r => r.top + r.height / 2 >= b.top - 1 && r.top + r.height / 2 < b.bot + 1;
+      if (!notes.some(hit) && !chips.some(hit)) bad.push('empty track ' + i);
+    });
+    chips.forEach(r => { if (r.height + 0.5 < 44) bad.push('chip ' + Math.round(r.height) + 'px'); });
+    badges.forEach(b => {
+      if (b.r.top < box.top - 0.5 || b.r.bottom > box.bottom + 0.5 || b.r.left < box.left - 0.5 || b.r.right > box.right + 0.5) bad.push('badge ' + b.n + ' clipped');
+    });
+    if (!badges.length) bad.push('no step badges');
+    if (pr && box.bottom > pr.top + 1) bad.push('grid covers the piano');
+    return bad;
+  });
+  if (bad.length) add(vp, 'n58', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
+}
+
 async function dooWopLand(page, vp) {
   await boot(page, 'test=1&hour=21&expert=1');
   await page.evaluate(() => {
@@ -1355,6 +1403,10 @@ try {
       }
     }
     if (vp === '780x360') {
+      try { await n58Prog(page, vp); }
+      catch (err) {
+        add(vp, 'n58', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
       try { await dooWopLand(page, vp); }
       catch (err) {
         add(vp, 'doowop-land', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
@@ -1379,6 +1431,19 @@ try {
     try { await dooWopLand(page, vp); }
     catch (err) {
       add(vp, 'doowop-land', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+    }
+    await ctx.close();
+  }
+  for (const [w, h] of [[780, 310], [780, 320], [844, 390], [915, 412]]) {
+    const vp = w + 'x' + h;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    ctx._flowPort = port;
+    await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
+    const page = await ctx.newPage();
+    page.context()._flowPort = port;
+    try { await n58Prog(page, vp); }
+    catch (err) {
+      add(vp, 'n58', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
     }
     await ctx.close();
   }

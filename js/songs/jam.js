@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.29.4";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.4";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.4";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.4";
+import { keyRootSpell } from "../keys.js?v=2026.11.29.5";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.5";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.5";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.5";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -255,6 +255,22 @@ export function scaleRowGutters(chips, steps) {
 // How many grid rows (the scale row plus chord rows) fit in `boxH` at `row` px
 // with `gap` between them. Five is the full strip. A shorter box uses fewer rows
 // so each one stays at least `row` px; the chords that lose a row go sideways.
+// Which chord rows a short landscape progression actually opens. Only rows
+// that contain a chord, portrait order bright / happy / sad / tension, and
+// no more than `slots` of them. A tie keeps the earlier portrait row so an
+// empty tension track is not opened in place of the borrowed row.
+var PROG_ROW_ORDER = ["bright", "happy", "sad", "tension"];
+export function progressionRows(counts, slots) {
+  var occupied = PROG_ROW_ORDER.filter(function (r) { return counts && counts[r]; });
+  if (!(slots > 0)) return occupied;
+  var ranked = occupied.slice().sort(function (a, b) {
+    return (counts[b] - counts[a]) || (PROG_ROW_ORDER.indexOf(a) - PROG_ROW_ORDER.indexOf(b));
+  });
+  var chosen = ranked.slice(0, slots);
+  chosen.sort(function (a, b) { return PROG_ROW_ORDER.indexOf(a) - PROG_ROW_ORDER.indexOf(b); });
+  return chosen;
+}
+
 export function songRowsThatFit(boxH, row, gap) {
   row = row || 44;
   gap = gap || 0;

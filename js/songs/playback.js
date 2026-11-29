@@ -1,29 +1,29 @@
 // The progression player: walk, Play song, step state, song key, progSet.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.4";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.4";
-import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.29.4";
-import { stopPlayback } from "../loop.js?v=2026.11.29.4";
-import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.29.4";
-import { upSave } from "./library.js?v=2026.11.29.4";
-import { magicReset, progBadge } from "./magic.js?v=2026.11.29.4";
-import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.29.4";
-import { progHold, progLockPick } from "./proghold.js?v=2026.11.29.4";
-import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.29.4";
-import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.29.4";
-import { wrap12 } from "../theory/quality.js?v=2026.11.29.4";
-import { paHintHide } from "../ui/hints.js?v=2026.11.29.4";
-import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.29.4";
-import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.29.4";
-import { updateSymbol } from "../ui/nowbox.js?v=2026.11.29.4";
-import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.29.4";
-import { paintProg } from "../ui/progbar.js?v=2026.11.29.4";
-import { fxStepPulse } from "../ui/pulse.js?v=2026.11.29.4";
-import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.29.4";
-import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords } from "./jam.js?v=2026.11.29.4";
-import { layoutSongGrid, decorateSongGrid, songChordRows } from "../ui/songgrid.js?v=2026.11.29.4";
-import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.29.4";
-import { sustainPool } from "../ui/sustain.js?v=2026.11.29.4";
-import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.29.4";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.5";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.5";
+import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.29.5";
+import { stopPlayback } from "../loop.js?v=2026.11.29.5";
+import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.29.5";
+import { upSave } from "./library.js?v=2026.11.29.5";
+import { magicReset, progBadge } from "./magic.js?v=2026.11.29.5";
+import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.29.5";
+import { progHold, progLockPick } from "./proghold.js?v=2026.11.29.5";
+import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.29.5";
+import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.29.5";
+import { wrap12 } from "../theory/quality.js?v=2026.11.29.5";
+import { paHintHide } from "../ui/hints.js?v=2026.11.29.5";
+import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.29.5";
+import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.29.5";
+import { updateSymbol } from "../ui/nowbox.js?v=2026.11.29.5";
+import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.29.5";
+import { paintProg } from "../ui/progbar.js?v=2026.11.29.5";
+import { fxStepPulse } from "../ui/pulse.js?v=2026.11.29.5";
+import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.29.5";
+import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords, progressionRows } from "./jam.js?v=2026.11.29.5";
+import { layoutSongGrid, decorateSongGrid, songChordRows } from "../ui/songgrid.js?v=2026.11.29.5";
+import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.29.5";
+import { sustainPool } from "../ui/sustain.js?v=2026.11.29.5";
+import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.29.5";
 
 export const prog = { style: null, mode: null, keySig: null, key: null, idx: 0, list: [], steps: [], targets: [], badges: [], badgeOverflow: [], badgeReport: null,
   cur: -1, playing: false, paused: false, pauseSnap: null, walkHome: null, playTapAt: 0, timer: 0, si: 0, nextT: 0, groups: [], gid: 0, uiT: [], flashT: 0, log: [], tmp: 0, unplaced: 0, model: null,
@@ -151,6 +151,7 @@ export function progDecorate(el, model) {
   }) && !state.simple;
   var occ, groups;
   if (songMode) {
+    el.style.removeProperty("grid-template-rows");
     // Unplayed style chords do not reserve a cell. Every played chord gets its own.
     // A short portrait grid cannot hold five 44px rows, so the extra chords go to
     // columns that scroll sideways instead of a row that would be clipped.
@@ -162,7 +163,17 @@ export function progDecorate(el, model) {
     occ = songPlace.occ;
   } else {
   landFit = phoneLand && !state.simple ? songChordRows(el) : null;
-  var openRows = landFit && landFit.rows;
+  var openRows = null;
+  if (landFit) {
+    var rowCounts = {};
+    chipEls.forEach(function (c) {
+      var row = c._tc && c._tc.row;
+      if (!row || row === "scale") return;
+      rowCounts[row] = (rowCounts[row] || 0) + 1;
+    });
+    openRows = progressionRows(rowCounts, landFit.fit - 1);
+    if (!openRows.length) openRows = ["happy"];
+  }
   var halves = 14;
   function rowOpen(row) {
     if (openRows) return openRows.indexOf(row) >= 0;
@@ -252,15 +263,32 @@ export function progDecorate(el, model) {
   });
   if (landFit) {
     el.classList.remove("song-rows-2", "song-rows-3", "song-rows-4");
-    el.classList.add("song-rows-" + landFit.fit);
+    el.classList.add("song-rows-" + Math.min(4, Math.max(2, openRows.length + 1)));
     if (halves > 14) el.style.setProperty("--song-halves", String(halves));
     else el.style.removeProperty("--song-halves");
+    // Only the rows that have a chord, in portrait order, plus the scale row.
+    // An empty sad or tension track is not opened.
+    var seq = [];
+    ["bright", "happy"].forEach(function (r) { if (openRows.indexOf(r) >= 0) seq.push(r); });
+    seq.push("scale");
+    ["sad", "tension"].forEach(function (r) { if (openRows.indexOf(r) >= 0) seq.push(r); });
+    var LINE = { bright: "b", happy: "h", scale: "n", sad: "s", tension: "t" };
+    var parts = "";
+    for (var si = 0; si < seq.length; si++) {
+      var name = LINE[seq[si]];
+      if (si === 0) parts += "[" + name + "-start g-start] ";
+      else parts += "[" + LINE[seq[si - 1]] + "-end " + name + "-start] ";
+      parts += "minmax(44px, 1fr) ";
+    }
+    parts += "[" + LINE[seq[seq.length - 1]] + "-end g-end]";
+    el.style.setProperty("grid-template-rows", parts, "important");
   }
   }
   if (!songMode) {
     el.classList.remove("song-notes");
     if (!landFit) {
       el.style.removeProperty("--song-halves");
+      el.style.removeProperty("grid-template-rows");
       el.classList.remove("song-more", "song-rows-2", "song-rows-3", "song-rows-4");
     } else if (el.scrollWidth > el.clientWidth + 8) el.classList.add("song-more");
     else el.classList.remove("song-more");
@@ -358,6 +386,18 @@ export function placeBadges() {
   }
   layout();   // second pass uses the badge's real width (a double-digit step is wider than the first measure)
   layout();
+  // The top-row number sits on the chip's top edge. Pull it inside the grid so
+  // overflow:hidden does not clip steps 1, 2 and 4.
+  prog.badges.forEach(function (b) {
+    var q = b.el.getBoundingClientRect();
+    var dx = 0, dy = 0;
+    if (q.top < sr.top + 1) dy = sr.top + 1 - q.top;
+    else if (q.bottom > sr.bottom - 1) dy = sr.bottom - 1 - q.bottom;
+    if (q.left < sr.left + 1) dx = sr.left + 1 - q.left;
+    else if (q.right > sr.right - 1) dx = sr.right - 1 - q.right;
+    if (dx) b.el.style.left = ((parseFloat(b.el.style.left) || 0) + dx) + "px";
+    if (dy) b.el.style.top = ((parseFloat(b.el.style.top) || 0) + dy) + "px";
+  });
   // Rounding can leave a 1px graze. Nudge the outer badge toward its own chip, never the label.
   if (document.documentElement.classList.contains("expert")) {
     var namesNow = [];
