@@ -59,7 +59,9 @@ jobs:
   smoke:
     name: smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # The overlap, touch-scroll, and tablet-height checks sit on top of the
+    # existing smoke and flow suites. Together they need more than 12 minutes.
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
