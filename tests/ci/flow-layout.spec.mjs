@@ -1150,6 +1150,71 @@ async function denseUpload(page, vp) {
   if (bad.length) add(vp, 'dense-upload', bad.map(d => ({ kind: 'song', el: '#suggest', detail: d })));
 }
 
+async function columnAlign(page, vp) {
+  await boot(page, 'test=1&hour=21&expert=1');
+  await page.evaluate(() => {
+    const b = document.querySelector('#styles button[data-style="rnb"]');
+    if (b) b.click();
+    if (window.__setKey) window.__setKey(2, 'major');
+  });
+  await page.waitForTimeout(300);
+  const read = () => page.evaluate(() => {
+    const g = document.getElementById('suggest');
+    const notes = [...g.querySelectorAll('.ss-note')].map(e => {
+      const r = e.getBoundingClientRect();
+      return { name: e.querySelector('.nn').textContent, pc: e._tc.item.rootPc, mid: r.left + r.width / 2, w: r.width };
+    }).sort((a, b) => a.pc - b.pc);
+    const pcs = notes.map(n => n.pc);
+    function column(pc) {
+      const at = pcs.indexOf(pc);
+      if (at >= 0) return 1 + 2 * at;
+      let below = 0;
+      pcs.forEach(x => { if (x < pc) below++; });
+      if (below > 0 && below < pcs.length) {
+        const dlo = (pc - pcs[below - 1] + 12) % 12, dhi = (pcs[below] - pc + 12) % 12;
+        if (dlo === dhi) return 2 * below;
+        return 1 + 2 * (dlo < dhi ? below - 1 : below);
+      }
+      let best = 0, bd = 99;
+      pcs.forEach((x, n) => {
+        const d = Math.min((pc - x + 12) % 12, (x - pc + 12) % 12);
+        if (d < bd) { bd = d; best = n; }
+      });
+      return 1 + 2 * best;
+    }
+    function midOf(hc) {
+      if (hc % 2 === 1) return notes[(hc - 1) / 2].mid;
+      const i = hc / 2;
+      return (notes[i - 1].mid + notes[i].mid) / 2;
+    }
+    const tol = notes[0].w * 0.35;
+    const bad = [];
+    [...g.querySelectorAll('.ss-chip')].forEach(e => {
+      if (getComputedStyle(e).display === 'none') return;
+      const r = e.getBoundingClientRect();
+      if (r.height < 1) return;
+      const pc = e._tc && e._tc.item && e._tc.item.rootPc;
+      const name = ((e.querySelector('.r') && e.querySelector('.r').textContent) || '') + ((e.querySelector('.q') && e.querySelector('.q').textContent) || '');
+      const want = midOf(column(pc));
+      if (Math.abs((r.left + r.width / 2) - want) > tol) bad.push(name + ' is off its root column');
+      if (r.height + 0.5 < 44) bad.push(name + ' is ' + Math.round(r.height) + 'px');
+    });
+    return bad;
+  });
+  const bad = await read();
+  if (vp === '412x915') {
+    await toSimple(page);
+    await page.evaluate(() => {
+      const b = document.querySelector('#styles button[data-style="rnb"]');
+      if (b) b.click();
+      if (window.__setKey) window.__setKey(2, 'major');
+    });
+    await page.waitForTimeout(300);
+    bad.push(...(await read()).map(d => 'simple ' + d));
+  }
+  if (bad.length) add(vp, 'columns', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
+}
+
 async function dooWopLand(page, vp) {
   await boot(page, 'test=1&hour=21&expert=1');
   await page.evaluate(() => {
@@ -1289,6 +1354,12 @@ try {
       try { await denseUpload(page, vp); }
       catch (err) {
         add(vp, 'dense-upload', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
+    }
+    if (vp === '412x915' || vp === '780x360') {
+      try { await columnAlign(page, vp); }
+      catch (err) {
+        add(vp, 'columns', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
     if (vp === '780x360') {

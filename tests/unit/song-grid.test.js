@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const V = readFileSync(new URL('../../js/version.js', import.meta.url), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
-const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit } = await import(`../../js/songs/jam.js?v=${V}`);
+const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn } = await import(`../../js/songs/jam.js?v=${V}`);
 const LOOK = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
 
 const ext = (over) => ({ six: false, min7: false, maj7: false, nine: false, sus2: false, flat9: false, sharp9: false, over: over || 0 });
@@ -102,6 +102,49 @@ test('N49 a short portrait grid keeps 44px rows and scrolls the rest sideways', 
   assert.doesNotMatch(row2, /b-start|s-start|t-start/);
   assert.match(LOOK, /#suggest\.ss\.song-more \{[\s\S]*?mask-image:\s*linear-gradient\(90deg/);
   assert.doesNotMatch(LOOK, /lay-phone-port:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest \.ss-chip:not\(\.ss-off\) \{ min-height:\s*0/);
+});
+
+const D_MAJOR = [1, 2, 4, 6, 7, 9, 11]; // C# D E F# G A B
+
+test('chord columns share the root key, including duplicates and out-of-key roots', () => {
+  assert.equal(rootColumn(2, D_MAJOR), 3, 'D');
+  assert.equal(rootColumn(4, D_MAJOR), 5, 'E');
+  assert.equal(rootColumn(6, D_MAJOR), 7, 'F#');
+  assert.equal(rootColumn(7, D_MAJOR), 9, 'G');
+  assert.equal(rootColumn(9, D_MAJOR), 11, 'A');
+  assert.equal(rootColumn(11, D_MAJOR), 13, 'B');
+  assert.equal(rootColumn(0, D_MAJOR), 1, 'C sits on C#, not in the gutter and not on D');
+  assert.notEqual(rootColumn(0, D_MAJOR), 3);
+  assert.equal(rootColumn(5, D_MAJOR), 6, 'F sits between E and F#');
+  const E = rootColumn(4, D_MAJOR), A = rootColumn(9, D_MAJOR), F = rootColumn(5, D_MAJOR);
+  const both = placeSongChords([
+    { row: 'sad', hc: E },
+    { row: 'sad', hc: F },
+    { row: 'sad', hc: A },
+    { row: 'sad', hc: A }
+  ], []);
+  assert.equal(both.cells[0].hc, E, 'Em keeps E');
+  assert.equal(both.cells[0].row, 'sad');
+  assert.equal(both.cells[1].hc, F, 'F stays between E and F#');
+  assert.notEqual(both.cells[1].row, 'sad', 'F moves to another row rather than covering E');
+  assert.equal(both.cells[2].hc, A, 'the first A stays on A');
+  assert.equal(both.cells[3].hc, A, 'the second A keeps A on another row');
+  assert.notEqual(both.cells[2].row, both.cells[3].row);
+  const crowded = placeSongChords([
+    { row: 'sad', hc: A },
+    { row: 'sad', hc: A }
+  ], [{ row: 'bright', hc: A }, { row: 'happy', hc: A }, { row: 'tension', hc: A }]);
+  assert.equal(crowded.cells[0].hc, A);
+  assert.equal(Math.abs(crowded.cells[1].hc - A), 2, 'a duplicate uses the nearest free column when every row is taken');
+  for (const cells of [both.cells, crowded.cells]) {
+    for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) {
+      if (cells[i].row === cells[j].row) assert.ok(Math.abs(cells[i].hc - cells[j].hc) >= 2);
+    }
+  }
+  const moved = placeSongChords([{ row: 'tension', hc: A }], [{ row: 'happy', hc: A }], ['happy', 'sad']);
+  assert.deepEqual({ row: moved.cells[0].row, hc: moved.cells[0].hc }, { row: 'sad', hc: A }, 'a closed row keeps the root column on the next open row');
+  const alone = placeSongChords([{ row: 'bright', hc: F }], []);
+  assert.equal(alone.cells[0].hc, F, 'F stays between E and F# when those columns are empty');
 });
 
 test('N57 phone landscape gives each open row its own 44px track', () => {

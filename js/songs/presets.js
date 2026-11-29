@@ -1,12 +1,13 @@
 // Built-in progressions (PROGRESSIONS: every style + Kids songs) and their parsing.
-import { keyDegrees } from "../keys.js?v=2026.11.29.2";
-import { upInList, upSteps } from "./song.js?v=2026.11.29.2";
-import { upProgObj } from "./upload.js?v=2026.11.29.2";
-import { state, shared } from "../state.js?v=2026.11.29.2";
-import { Theory } from "../theory/index.js?v=2026.11.29.2";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.2";
-import { accSym } from "../theory/spelling.js?v=2026.11.29.2";
-import { STRIP_QUAL, plainRootSpell } from "../ui/strip.js?v=2026.11.29.2";
+import { keyDegrees } from "../keys.js?v=2026.11.29.3";
+import { upInList, upSteps } from "./song.js?v=2026.11.29.3";
+import { upProgObj } from "./upload.js?v=2026.11.29.3";
+import { state, shared } from "../state.js?v=2026.11.29.3";
+import { Theory } from "../theory/index.js?v=2026.11.29.3";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.3";
+import { accSym } from "../theory/spelling.js?v=2026.11.29.3";
+import { rootColumn } from "./jam.js?v=2026.11.29.3";
+import { STRIP_QUAL, plainRootSpell } from "../ui/strip.js?v=2026.11.29.3";
 const PROG_BPM = 80;
 export var PROG_BAR;
 function P(name, s) { return { name: name, steps: s.split("|") }; }
@@ -327,12 +328,12 @@ function progStep(key, str) {
   var tonePcs = Theory.chordIntervals(q.type, ext).map(function (iv) { return wrap12(pc + iv); });
   if (ext.over) tonePcs.push(wrap12(pc + ext.over));
   var diatonic = tonePcs.every(function (x) { return inKey[x]; });
-  var ni = rowPcs.indexOf(pc), hc, rs;
-  if (ni >= 0) { rs = kdegs[dorder[ni] - 1].rootSpell; hc = 1 + 2 * ni; }
-  else {
-    rs = plainRootSpell(pc, st.low ? { li: d.rootSpell.li, acc: d.rootSpell.acc - 1 } : d.rootSpell);
-    hc = 2 * rowPcs.filter(function (x) { return x < pc; }).length;
-  }
+  var ni = rowPcs.indexOf(pc), rs;
+  if (ni >= 0) rs = kdegs[dorder[ni] - 1].rootSpell;
+  else rs = plainRootSpell(pc, st.low ? { li: d.rootSpell.li, acc: d.rootSpell.acc - 1 } : d.rootSpell);
+  var hc = state.style === "kids"
+    ? (ni >= 0 ? 1 + 2 * ni : 2 * rowPcs.filter(function (x) { return x < pc; }).length)
+    : rootColumn(pc, rowPcs);
   var lab = q.label;
   if (ext.over) lab = (q.type === "minor" ? "m" : "") + "/" + accSym(Theory.spellInterval(rs, ext.over).name);
   var base = String(d.roman).replace(/[^ivIV]/g, "").toUpperCase();

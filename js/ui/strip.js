@@ -1,22 +1,23 @@
 // The chord table / scale strip: model, chips, taps, preview, fitting.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.2";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.2";
-import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.2";
-import { paintKidChip } from "../kids.js?v=2026.11.29.2";
-import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.2";
-import { setItemState, progSync, progDecorate, placeBadges } from "../songs/playback.js?v=2026.11.29.2";
-import { state, fingers, shared } from "../state.js?v=2026.11.29.2";
-import { Theory } from "../theory/index.js?v=2026.11.29.2";
-import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.2";
-import { accSym } from "../theory/spelling.js?v=2026.11.29.2";
-import { paHintMiss } from "./hints.js?v=2026.11.29.2";
-import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.2";
-import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.2";
-import { updateSymbol } from "./nowbox.js?v=2026.11.29.2";
-import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.2";
-import { paintProg } from "./progbar.js?v=2026.11.29.2";
-import { fxTapPulse } from "./pulse.js?v=2026.11.29.2";
-import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.2";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.3";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.3";
+import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.3";
+import { paintKidChip } from "../kids.js?v=2026.11.29.3";
+import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.3";
+import { rootColumn } from "../songs/jam.js?v=2026.11.29.3";
+import { setItemState, progSync, progDecorate, placeBadges } from "../songs/playback.js?v=2026.11.29.3";
+import { state, fingers, shared } from "../state.js?v=2026.11.29.3";
+import { Theory } from "../theory/index.js?v=2026.11.29.3";
+import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.3";
+import { accSym } from "../theory/spelling.js?v=2026.11.29.3";
+import { paHintMiss } from "./hints.js?v=2026.11.29.3";
+import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.3";
+import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.3";
+import { updateSymbol } from "./nowbox.js?v=2026.11.29.3";
+import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.3";
+import { paintProg } from "./progbar.js?v=2026.11.29.3";
+import { fxTapPulse } from "./pulse.js?v=2026.11.29.3";
+import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.3";
 const suggestTapAt = 0;   // last touch/pen tap on a Next chip (click de-dupe)
 var suggestSeq;
 
@@ -361,14 +362,12 @@ function stripModel(key) {
     // plain letter (B, E, F, C), and sits half a column off, centred between its piano
     // neighbours like a black key (half-column 2 + 2j; 0 or 14 = the end gutters).
     var ni = rowPcs.indexOf(pc), hc, rs;
-    if (ni >= 0) {
-      rs = kdegs[dorder[ni] - 1].rootSpell;
-      hc = 1 + 2 * ni;
-    } else {
-      rs = plainRootSpell(pc, low ? { li: d.rootSpell.li, acc: d.rootSpell.acc - 1 } : d.rootSpell);
-      var below = rowPcs.filter(function (x) { return x < pc; }).length;
-      hc = 2 * below;
-    }
+    if (ni >= 0) rs = kdegs[dorder[ni] - 1].rootSpell;
+    else rs = plainRootSpell(pc, low ? { li: d.rootSpell.li, acc: d.rootSpell.acc - 1 } : d.rootSpell);
+    // Kids keeps the gutter column it already had. Everyone else shares the
+    // nearest key's vertical line, or the boundary between two neighbors.
+    if (state.style === "kids") hc = ni >= 0 ? 1 + 2 * ni : 2 * rowPcs.filter(function (x) { return x < pc; }).length;
+    else hc = rootColumn(pc, rowPcs);
     var lab = q.label;
     if (ext.over) lab = (q.type === "minor" ? "m" : "") + "/" + accSym(Theory.spellInterval(rs, ext.over).name);
     var row = c[2];
