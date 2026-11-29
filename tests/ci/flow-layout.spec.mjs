@@ -1150,6 +1150,53 @@ async function denseUpload(page, vp) {
   if (bad.length) add(vp, 'dense-upload', bad.map(d => ({ kind: 'song', el: '#suggest', detail: d })));
 }
 
+async function dooWopLand(page, vp) {
+  await boot(page, 'test=1&hour=21&expert=1');
+  await page.evaluate(() => {
+    if (window.__setKey) window.__setKey(0, 'major');
+    const b = document.querySelector('#styles button[data-style="rnb"]');
+    if (b) b.click();
+  });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => {
+    const list = (window.__prog && window.__prog.list) || [];
+    const i = list.findIndex(p => /DooWop/.test(p.name) && !(p.up));
+    if (i >= 0 && window.__progApi) window.__progApi.set(i);
+    const bar = document.querySelector('#xSrc .x-pbar');
+    if (bar && bar.getAttribute('aria-expanded') === 'true') bar.click();
+  });
+  await page.waitForTimeout(250);
+  const bad = await page.evaluate(() => {
+    const g = document.getElementById('suggest');
+    const box = g.getBoundingClientRect();
+    const shown = e => {
+      const s = getComputedStyle(e);
+      if (s.display === 'none' || s.visibility === 'hidden') return false;
+      const r = e.getBoundingClientRect();
+      return r.width >= 1 && r.height >= 1;
+    };
+    const chips = [...g.querySelectorAll('.ss-chip')].filter(shown);
+    const bad = [];
+    if (!chips.length) bad.push('no chips');
+    const rects = chips.map(e => e.getBoundingClientRect());
+    rects.forEach((r, i) => {
+      const name = (chips[i].innerText || '').replace(/\s+/g, ' ').trim();
+      if (r.height + 0.5 < 44) bad.push(name + ' is ' + Math.round(r.height) + 'px tall');
+      if (r.top < box.top - 1 || r.bottom > box.bottom + 1) bad.push(name + ' is clipped vertically');
+    });
+    let overlap = 0;
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
+      const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
+      if (w > 1 && h > 1) overlap++;
+    }
+    if (overlap) bad.push(overlap + ' chip overlaps');
+    if (g.scrollHeight > g.clientHeight + 1) bad.push('grid scrolls vertically');
+    return bad;
+  });
+  if (bad.length) add(vp, 'doowop-land', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
+}
+
 async function toSimple(page) {
   await page.evaluate(() => document.querySelector('.mode-chip').click());
   await page.waitForFunction(() => { const s = document.getElementById('modeSheet'); return s && !s.hidden; });
@@ -1244,6 +1291,12 @@ try {
         add(vp, 'dense-upload', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
+    if (vp === '780x360') {
+      try { await dooWopLand(page, vp); }
+      catch (err) {
+        add(vp, 'doowop-land', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
+    }
     if (vp === '412x915') {
       try { await compareSongFaces(page, vp); }
       catch (err) {
@@ -1252,6 +1305,19 @@ try {
     }
     await ctx.close();
     console.log(vp + '  ' + hits.filter(x => x.vp === vp).length + ' hits');
+  }
+  {
+    const vp = '780x310';
+    const ctx = await browser.newContext({ viewport: { width: 780, height: 310 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    ctx._flowPort = port;
+    await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
+    const page = await ctx.newPage();
+    page.context()._flowPort = port;
+    try { await dooWopLand(page, vp); }
+    catch (err) {
+      add(vp, 'doowop-land', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+    }
+    await ctx.close();
   }
   await ipadGrid(browser, port);
 } finally {

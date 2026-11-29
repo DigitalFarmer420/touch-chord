@@ -104,6 +104,23 @@ test('N49 a short portrait grid keeps 44px rows and scrolls the rest sideways', 
   assert.doesNotMatch(LOOK, /lay-phone-port:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest \.ss-chip:not\(\.ss-off\) \{ min-height:\s*0/);
 });
 
+test('N57 phone landscape gives each open row its own 44px track', () => {
+  assert.equal(songRowsThatFit(148, 44, 0), 3);
+  assert.equal(songRowsThatFit(159, 44, 0), 3);
+  assert.equal(songRowsThatFit(181, 44, 0), 4);
+  const land4 = LOOK.match(/#suggest\.ss\.song-rows-4 \{\s*grid-template-rows:[\s\S]*?\n\}/g).pop();
+  const land3 = LOOK.match(/#suggest\.ss\.song-rows-3 \{\s*grid-template-rows:[\s\S]*?\n\}/g).pop();
+  const land2 = LOOK.match(/#suggest\.ss\.song-rows-2 \{\s*grid-template-rows:[\s\S]*?\n\}/g).pop();
+  assert.match(land4, /minmax\(44px,\s*1fr\)/);
+  assert.doesNotMatch(land4, /b-start/);
+  assert.doesNotMatch(land3, /b-start|t-start/);
+  assert.doesNotMatch(land2, /b-start|s-start|t-start/);
+  assert.match(LOOK, /lay-phone-land:where\(:not\(\.kv\)\):is\(:has\(#xSrc\.x-mode-song\), :has\(#xSrc\.x-mode-prog\)\) #suggest\.ss\.song-rows-3,[\s\S]*overflow-y:\s*hidden/);
+  assert.match(LOOK, /lay-phone-land:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest \.ss-chip:not\(\.ss-off\) \{ min-height:\s*0/);
+  const grid = readFileSync(new URL('../../js/ui/songgrid.js', import.meta.url), 'utf8');
+  assert.match(grid, /lay-phone-port[\s\S]{0,80}lay-phone-land/);
+});
+
 test('N52 portrait song columns stay flexible so the white row keeps its gutter', () => {
   const port = LOOK.match(/#suggest\.ss\.song-notes \{[\s\S]*?\n\}/);
   assert.ok(port, 'song-notes column override');
