@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.29.10";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.11.29.10";
-import { sameChord } from "../songs/presets.js?v=2026.11.29.10";
-import { upSelected } from "../songs/song.js?v=2026.11.29.10";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.10";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.10";
+import { prog } from "../songs/playback.js?v=2026.11.29.11";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.11.29.11";
+import { sameChord } from "../songs/presets.js?v=2026.11.29.11";
+import { upSelected } from "../songs/song.js?v=2026.11.29.11";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.11";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.11";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -175,7 +175,7 @@ export function groupShares(el) {
     share.classList.toggle("ss-more", list.length > 1);
     if (!share._tcCue) {
       share._tcCue = true;
-      share.addEventListener("scroll", function () { cueShare(share); }, { passive: true });
+      share.addEventListener("scroll", function () { cueShare(share); shareScrollHook(); }, { passive: true });
     }
   });
 }
@@ -204,6 +204,9 @@ export function sizePitchColumns(el) {
   else el.style.removeProperty("overflow-x");
 }
 
+var shareScrollHook = function () {};
+export function setShareScrollHook(fn) { shareScrollHook = fn || function () {}; }
+
 export function cueShare(share) {
   if (!share) return;
   var over = share.scrollWidth > share.clientWidth + 4;
@@ -221,21 +224,52 @@ export function syncScrollCues(el) {
   Array.prototype.forEach.call(el.querySelectorAll(".ss-share"), cueShare);
 }
 
-// Keep the highlighted chord inside the grid, and inside its shared cell.
+function outsideBox(scroller, node) {
+  if (!scroller || !node) return false;
+  var s = scroller.getBoundingClientRect();
+  var r = node.getBoundingClientRect();
+  return r.width >= 1 && (r.left < s.left - 1 || r.right > s.right + 1);
+}
+function scrollNode(scroller, node) {
+  if (!scroller || !node) return;
+  var s = scroller.getBoundingClientRect();
+  var r = node.getBoundingClientRect();
+  if (r.width < 1) return;
+  if (r.left < s.left + 1) scroller.scrollLeft -= s.left + 1 - r.left;
+  else if (r.right > s.right - 1) scroller.scrollLeft += r.right - (s.right - 1);
+}
+// Bring a chip fully into its shared cell and the grid.
 export function revealChip(chip) {
   if (!chip || !chip.getBoundingClientRect) return;
   var grid = chip.closest ? chip.closest("#suggest") : null;
   var share = chip.closest ? chip.closest(".ss-share") : null;
-  function into(scroller, node) {
-    if (!scroller || !node) return;
-    var s = scroller.getBoundingClientRect();
-    var r = node.getBoundingClientRect();
-    if (r.width < 1) return;
-    if (r.left < s.left + 2) scroller.scrollLeft -= s.left + 2 - r.left;
-    else if (r.right > s.right - 2) scroller.scrollLeft += r.right - (s.right - 2);
+  scrollNode(share, chip);
+  scrollNode(grid, share || chip);
+  if (grid) syncScrollCues(grid);
+}
+// primary is the chip that must stay fully visible (the Next dot). secondary
+// (the chord that is playing) is shown too when both fit.
+export function revealFocus(primary, secondary) {
+  var grid = document.getElementById("suggest");
+  function place(node) {
+    if (!node) return;
+    var share = node.closest && node.closest(".ss-share");
+    scrollNode(share, node);
+    scrollNode(grid, node);
   }
-  into(share, chip);
-  into(grid, share || chip);
+  if (primary) place(primary);
+  if (secondary && secondary !== primary) {
+    var g0 = grid ? grid.scrollLeft : 0;
+    var share = secondary.closest && secondary.closest(".ss-share");
+    var s0 = share ? share.scrollLeft : 0;
+    place(secondary);
+    var shareP = primary && primary.closest && primary.closest(".ss-share");
+    if (primary && (outsideBox(grid, primary) || outsideBox(shareP, primary))) {
+      if (grid) grid.scrollLeft = g0;
+      if (share && share !== shareP) share.scrollLeft = s0;
+      place(primary);
+    }
+  }
   if (grid) syncScrollCues(grid);
 }
 
