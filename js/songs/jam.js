@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.29.6";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.6";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.6";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.6";
+import { keyRootSpell } from "../keys.js?v=2026.11.29.7";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.7";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.7";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.7";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -282,10 +282,10 @@ export function songRowsThatFit(boxH, row, gap) {
 
 export function placeSongChords(want, claimed, rows) {
   // A chord stays in its own root column, or its pitch-order boundary column.
-  // Another open row in that column comes first. When every open row is taken,
-  // the extra chip shares that same cell and scrolls sideways inside it.
-  // It never moves into a neighbor key's column. In-key chords are seated
-  // before a between-note chord, so Em keeps E and F uses another row.
+  // The five-row grid gives it another row in that column first. Sharing the
+  // cell is only for a root that still does not fit, and it never moves under
+  // a neighbor key. In-key chords are seated before a between-note chord, so
+  // Em keeps E and F uses another row.
   var useRows = rows && rows.length ? rows : SONG_ROWS;
   var occ = (claimed || []).map(function (c) { return { row: c.row, hc: c.hc }; });
   function taken(row, hc) {
