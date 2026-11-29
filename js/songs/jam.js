@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.29.8";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.8";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.8";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.8";
+import { keyRootSpell } from "../keys.js?v=2026.11.29.9";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.9";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.9";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.9";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -222,6 +222,24 @@ export function rootColumn(pc, scalePcs) {
   var below = 0;
   for (var k = 0; k < pcs.length; k++) if (pcs[k] < pc) below++;
   return 2 * below;
+}
+
+// Each used pitch slot gets its own pair of tracks, so an out-of-key chord
+// between two notes does not share a track with either neighbour. The seven
+// scale columns are always present. `start` is the grid-column index (the
+// label is column 1, the left gutter is column 2).
+export function pitchColumns(hcs) {
+  var seen = {};
+  for (var n = 0; n < 7; n++) seen[1 + 2 * n] = true;
+  for (var i = 0; i < (hcs || []).length; i++) {
+    var hc = hcs[i];
+    if (typeof hc === "number" && hc >= 0) seen[hc] = true;
+  }
+  var slots = Object.keys(seen).map(function (k) { return +k; });
+  slots.sort(function (a, b) { return a - b; });
+  var start = {};
+  for (var s = 0; s < slots.length; s++) start[slots[s]] = 3 + 2 * s;
+  return { slots: slots, start: start, halves: slots.length * 2 };
 }
 
 export function songRowTemplate(extra) {

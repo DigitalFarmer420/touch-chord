@@ -44,6 +44,24 @@ const DENSE35 = JSON.stringify({
     }]
   }]
 });
+const CMIN_CHORDS = ['Cm', 'Fm', 'Gm', 'Ab', 'Bb', 'Bm', 'Am', 'A', 'G7'];
+const CMIN = JSON.stringify({
+  contractVersion: '1.3',
+  songs: [{
+    song: {
+      title: 'C minor', artist: 'QA', year: 2026,
+      key: { tonic: 'C', mode: 'minor', display: 'C minor', confidence: 0.95, source: 'akor' },
+      capo: 0,
+      sources: [{ id: 'akor', url: 'https://example.com/cmin', title: 'chart', kind: 'chord-chart' }]
+    },
+    timing: { bpm: 80, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 40, timingSource: 'from-source' },
+    form: ['verse1'],
+    sections: [{
+      id: 'verse1', type: 'verse',
+      bars: CMIN_CHORDS.map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] }))
+    }]
+  }]
+});
 const DENSE_VPS = new Set(['360x640', '384x700', '412x760', '412x915', '780x360', '820x1180', '1180x820']);
 const DENSE = JSON.stringify({
   contractVersion: '1.3',
@@ -176,7 +194,6 @@ const MEASURE = () => {
       };
       if (offShare(a.e) || offShare(b.e)) continue;
       const ah = a.e._tc && a.e._tc.hc, bh = b.e._tc && b.e._tc.hc;
-      if (typeof ah === 'number' && typeof bh === 'number' && Math.abs(ah - bh) === 1) continue;
       const keys = e => !!(e.closest && e.closest('.kb-wrap, .kv-piano, #pads, .x-mini'));
       if (keys(a.e) && keys(b.e)) continue;
       // The Lock sits inside the progression bar and inside the song bar on purpose.
@@ -223,7 +240,6 @@ const MEASURE = () => {
         };
         if (offShare(chips[i]) || offShare(chips[j])) continue;
         const ah = chips[i]._tc && chips[i]._tc.hc, bh = chips[j]._tc && chips[j]._tc.hc;
-        if (typeof ah === 'number' && typeof bh === 'number' && Math.abs(ah - bh) === 1) continue;
         const a = chips[i].getBoundingClientRect(), b = chips[j].getBoundingClientRect();
         const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -1191,7 +1207,6 @@ async function songStress(page, vp) {
           };
           if (offShare(buttons[i]) || offShare(buttons[j])) continue;
           const ah = buttons[i]._tc && buttons[i]._tc.hc, bh = buttons[j]._tc && buttons[j]._tc.hc;
-          if (typeof ah === 'number' && typeof bh === 'number' && Math.abs(ah - bh) === 1) continue;
           const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
           const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
           if (w > 1 && h > 1) overlap++;
@@ -1260,7 +1275,6 @@ async function denseUpload(page, vp) {
       };
       if (offShare(chips[i]) || offShare(chips[j])) continue;
       const ah = chips[i]._tc && chips[i]._tc.hc, bh = chips[j]._tc && chips[j]._tc.hc;
-      if (typeof ah === 'number' && typeof bh === 'number' && Math.abs(ah - bh) === 1) continue;
       const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
       const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
       if (w > 1 && h > 1) overlap++;
@@ -1297,7 +1311,7 @@ async function columnAlign(page, vp) {
     const g = document.getElementById('suggest');
     const notes = [...g.querySelectorAll('.ss-note')].map(e => {
       const r = e.getBoundingClientRect();
-      return { name: e.querySelector('.nn').textContent, pc: e._tc.item.rootPc, mid: r.left + r.width / 2, w: r.width };
+      return { name: e.querySelector('.nn').textContent, pc: e._tc.item.rootPc, mid: r.left + r.width / 2, left: r.left, right: r.right, w: r.width };
     }).sort((a, b) => a.pc - b.pc);
     const pcs = notes.map(n => n.pc);
     function column(pc) {
@@ -1307,14 +1321,13 @@ async function columnAlign(page, vp) {
       pcs.forEach(x => { if (x < pc) below++; });
       return 2 * below;
     }
-    function midOf(hc) {
-      if (hc <= 0) return notes[0].mid - notes[0].w / 2;
-      if (hc >= 14) return notes[notes.length - 1].mid + notes[notes.length - 1].w / 2;
-      if (hc % 2 === 1) return notes[(hc - 1) / 2].mid;
+    function offColumn(hc, box) {
+      if (hc <= 0) return box.right > notes[0].left + 1;
+      if (hc >= 14) return box.left < notes[notes.length - 1].right - 1;
+      if (hc % 2 === 1) return Math.abs((box.left + box.width / 2) - notes[(hc - 1) / 2].mid) > notes[0].w * 0.35;
       const i = hc / 2;
-      return (notes[i - 1].mid + notes[i].mid) / 2;
+      return box.left < notes[i - 1].right - 1 || box.right > notes[i].left + 1;
     }
-    const tol = notes[0].w * 0.35;
     const bad = [];
     [...g.querySelectorAll('.ss-chip')].forEach(e => {
       if (getComputedStyle(e).display === 'none') return;
@@ -1322,8 +1335,8 @@ async function columnAlign(page, vp) {
       if (r.height < 1) return;
       const pc = e._tc && e._tc.item && e._tc.item.rootPc;
       const name = ((e.querySelector('.r') && e.querySelector('.r').textContent) || '') + ((e.querySelector('.q') && e.querySelector('.q').textContent) || '');
-      const want = midOf(column(pc));
-      if (Math.abs((r.left + r.width / 2) - want) > tol) bad.push(name + ' is off its root column');
+      const item = e.closest('.ss-share') || e;
+      if (offColumn(column(pc), item.getBoundingClientRect())) bad.push(name + ' is off its root column');
       if (r.height + 0.5 < 44) bad.push(name + ' is ' + Math.round(r.height) + 'px');
     });
     return bad;
@@ -1347,7 +1360,7 @@ async function columnBad(page) {
     const g = document.getElementById('suggest');
     const notes = [...g.querySelectorAll('.ss-note')].map(e => {
       const r = e.getBoundingClientRect();
-      return { pc: e._tc.item.rootPc, mid: r.left + r.width / 2, w: r.width };
+      return { pc: e._tc.item.rootPc, mid: r.left + r.width / 2, left: r.left, right: r.right, w: r.width };
     }).sort((a, b) => a.pc - b.pc);
     if (notes.length < 7) return ['scale row missing'];
     const pcs = notes.map(n => n.pc);
@@ -1358,14 +1371,13 @@ async function columnBad(page) {
       pcs.forEach(x => { if (x < pc) below++; });
       return 2 * below;
     }
-    function midOf(hc) {
-      if (hc <= 0) return notes[0].mid - notes[0].w / 2;
-      if (hc >= 14) return notes[notes.length - 1].mid + notes[notes.length - 1].w / 2;
-      if (hc % 2 === 1) return notes[(hc - 1) / 2].mid;
+    function offColumn(hc, box) {
+      if (hc <= 0) return box.right > notes[0].left + 1;
+      if (hc >= 14) return box.left < notes[notes.length - 1].right - 1;
+      if (hc % 2 === 1) return Math.abs((box.left + box.width / 2) - notes[(hc - 1) / 2].mid) > notes[0].w * 0.35;
       const i = hc / 2;
-      return (notes[i - 1].mid + notes[i].mid) / 2;
+      return box.left < notes[i - 1].right - 1 || box.right > notes[i].left + 1;
     }
-    const tol = notes[0].w * 0.35;
     const bad = [];
     [...g.querySelectorAll('.ss-chip')].forEach(e => {
       if (getComputedStyle(e).display === 'none' || e.classList.contains('ss-off')) return;
@@ -1376,8 +1388,7 @@ async function columnBad(page) {
       const want = column(pc);
       if (e._tc.hc !== want) bad.push(name + ' hc ' + e._tc.hc + ' want ' + want);
       const item = e.closest('.ss-share') || e;
-      const ir = item.getBoundingClientRect();
-      if (Math.abs((ir.left + ir.width / 2) - midOf(want)) > tol) bad.push(name + ' is off its root column');
+      if (offColumn(want, item.getBoundingClientRect())) bad.push(name + ' is off its root column');
       if (r.height + 0.5 < 20) bad.push(name + ' is ' + Math.round(r.height) + 'px');
     });
     return bad;
@@ -1596,7 +1607,6 @@ async function dooWopLand(page, vp) {
       };
       if (offShare(chips[i]) || offShare(chips[j])) continue;
       const ah = chips[i]._tc && chips[i]._tc.hc, bh = chips[j]._tc && chips[j]._tc.hc;
-      if (typeof ah === 'number' && typeof bh === 'number' && Math.abs(ah - bh) === 1) continue;
       const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
       const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
       if (w > 1 && h > 1) overlap++;
@@ -1606,6 +1616,145 @@ async function dooWopLand(page, vp) {
     return bad;
   });
   if (bad.length) add(vp, 'doowop-land', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
+}
+
+async function paintedOverlaps(page) {
+  return page.evaluate(() => {
+    const g = document.getElementById('suggest');
+    function painted(e) {
+      let r = e.getBoundingClientRect();
+      let n = e.parentElement;
+      while (n && n !== document.body) {
+        const s = getComputedStyle(n);
+        if (/(auto|scroll|hidden)/.test(s.overflowX) || /(auto|scroll|hidden)/.test(s.overflowY)) {
+          const b = n.getBoundingClientRect();
+          const left = Math.max(r.left, b.left), top = Math.max(r.top, b.top);
+          const right = Math.min(r.right, b.right), bottom = Math.min(r.bottom, b.bottom);
+          r = { left: left, top: top, right: right, bottom: bottom, width: right - left, height: bottom - top };
+        }
+        n = n.parentElement;
+      }
+      return r;
+    }
+    const shown = e => {
+      const s = getComputedStyle(e);
+      if (s.display === 'none' || s.visibility === 'hidden') return false;
+      const r = painted(e);
+      return r.width >= 1 && r.height >= 1;
+    };
+    const chips = [...g.querySelectorAll('.ss-chip')].filter(shown);
+    const names = chips.map(e => ((e.querySelector('.r') && e.querySelector('.r').textContent) || '') + ((e.querySelector('.q') && e.querySelector('.q').textContent) || ''));
+    const rects = chips.map(painted);
+    const hit = [];
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
+      const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
+      if (w > 1 && h > 1) hit.push(names[i] + ' covers ' + names[j]);
+    }
+    const badges = [...g.querySelectorAll('.pg-badge')].filter(shown).map(painted);
+    for (let i = 0; i < badges.length; i++) for (let j = i + 1; j < badges.length; j++) {
+      const w = Math.min(badges[i].right, badges[j].right) - Math.max(badges[i].left, badges[j].left);
+      const h = Math.min(badges[i].bottom, badges[j].bottom) - Math.max(badges[i].top, badges[j].top);
+      if (w > 1 && h > 1) hit.push('badge overlap');
+    }
+    return hit.slice(0, 8);
+  });
+}
+
+async function gapOverlap(page, vp) {
+  await boot(page, 'test=1&hour=21&expert=1');
+  await page.evaluate(() => {
+    const b = document.querySelector('#styles button[data-style="rnb"]');
+    if (b) b.click();
+  });
+  const bad = [];
+  if (!(await loadSong(page, CMIN))) bad.push('C minor did not load');
+  else {
+    await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'minor'); });
+    await page.waitForTimeout(250);
+    await showSong(page);
+    (await paintedOverlaps(page)).forEach(d => bad.push('C minor ' + d));
+  }
+  if (!(await loadSong(page, LONG))) bad.push('All I Ask did not load');
+  else {
+    await page.evaluate(() => { if (window.__setKey) window.__setKey(4, 'major'); });
+    await page.waitForTimeout(250);
+    await showSong(page);
+    (await paintedOverlaps(page)).forEach(d => bad.push('All I Ask ' + d));
+  }
+  await page.evaluate(() => {
+    const b = document.querySelector('#styles button[data-style="jazz"]');
+    if (b) b.click();
+    if (window.__setKey) window.__setKey(0, 'major');
+  });
+  await page.waitForTimeout(200);
+  const picked = await page.evaluate(() => {
+    const list = (window.__prog && window.__prog.list) || [];
+    const i = list.findIndex(p => p.name === 'Jazz Bossa' && !p.up);
+    if (i >= 0 && window.__progApi) { window.__progApi.set(i); return true; }
+    return false;
+  });
+  if (!picked) bad.push('Jazz Bossa was not in the list');
+  else {
+    await page.locator('#xTog button[data-v="prog"]').click();
+    await page.waitForTimeout(300);
+    (await paintedOverlaps(page)).forEach(d => bad.push('Jazz Bossa ' + d));
+  }
+  if (vp === '780x320') {
+    if (!(await loadSong(page, DENSE35))) bad.push('35-chord upload did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(250);
+      await showSong(page);
+      const box = await page.evaluate(() => {
+        const shares = [...document.querySelectorAll('#suggest .ss-share')];
+        const share = shares.find(s => s.scrollWidth > s.clientWidth + 8);
+        if (!share) return null;
+        share.scrollLeft = 0;
+        const r = share.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2, before: share.scrollLeft, wide: share.scrollWidth - share.clientWidth };
+      });
+      if (!box) bad.push('no shared cell overflows');
+      else {
+        const client = await page.context().newCDPSession(page);
+        await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y, id: 1 }] });
+        for (let step = 1; step <= 5; step++) {
+          await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x - step * 16, y: box.y, id: 1 }] });
+        }
+        await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await page.waitForTimeout(120);
+        const after = await page.evaluate(() => {
+          const share = [...document.querySelectorAll('#suggest .ss-share')].find(s => s.scrollWidth > s.clientWidth + 8);
+          return share ? share.scrollLeft : 0;
+        });
+        if (after < 8) bad.push('touch drag did not scroll the shared cell (' + after + ')');
+      }
+    }
+  }
+  if (vp === '768x1024') {
+    await toSimple(page);
+    if (!(await loadSong(page, DENSE35))) bad.push('simple upload did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(250);
+      await showSong(page);
+      const squat = await page.evaluate(() => {
+        const chips = [...document.querySelectorAll('#suggest .ss-chip')].filter(e => {
+          const s = getComputedStyle(e);
+          if (s.display === 'none') return false;
+          const r = e.getBoundingClientRect();
+          return r.width >= 1 && r.height >= 1;
+        });
+        const hs = chips.map(e => e.getBoundingClientRect().height);
+        const min = Math.min.apply(null, hs);
+        const max = Math.max.apply(null, hs);
+        return { min: min, max: max, n: chips.length };
+      });
+      if (squat.n < 20) bad.push('simple shows ' + squat.n + ' chips');
+      if (squat.min < 44 || squat.min < squat.max * 0.7) bad.push('simple chip ' + Math.round(squat.min) + 'px next to ' + Math.round(squat.max) + 'px');
+    }
+  }
+  if (bad.length) add(vp, 'gap-overlap', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
 }
 
 async function toSimple(page) {
@@ -1725,6 +1874,10 @@ try {
       }
     }
     if (vp === '412x915' || vp === '780x360') {
+      try { await gapOverlap(page, vp); }
+      catch (err) {
+        add(vp, 'gap-overlap', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
       try { await columnAlign(page, vp); }
       catch (err) {
         add(vp, 'columns', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
@@ -1783,6 +1936,12 @@ try {
         add(vp, 'octave', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
+    if (vp === '780x320' || vp === '844x390') {
+      try { await gapOverlap(page, vp); }
+      catch (err) {
+        add(vp, 'gap-overlap', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
+    }
     if (vp === '780x320') {
       try { await allIAskCols(page, vp); }
       catch (err) {
@@ -1801,6 +1960,20 @@ try {
     try { await padFlow(page, vp); }
     catch (err) {
       add(vp, 'pad-flow', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+    }
+    await ctx.close();
+    console.log(vp + '  ' + hits.filter(x => x.vp === vp).length + ' hits');
+  }
+  {
+    const vp = '768x1024';
+    const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    ctx._flowPort = port;
+    await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
+    const page = await ctx.newPage();
+    page.context()._flowPort = port;
+    try { await gapOverlap(page, vp); }
+    catch (err) {
+      add(vp, 'gap-overlap', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
     }
     await ctx.close();
     console.log(vp + '  ' + hits.filter(x => x.vp === vp).length + ' hits');

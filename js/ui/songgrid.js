@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.29.8";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.29.8";
-import { sameChord } from "../songs/presets.js?v=2026.11.29.8";
-import { upSelected } from "../songs/song.js?v=2026.11.29.8";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.8";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.8";
+import { prog } from "../songs/playback.js?v=2026.11.29.9";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.11.29.9";
+import { sameChord } from "../songs/presets.js?v=2026.11.29.9";
+import { upSelected } from "../songs/song.js?v=2026.11.29.9";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.9";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.9";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -172,7 +172,50 @@ export function groupShares(el) {
       chip.style.gridColumn = "";
       share.appendChild(chip);
     });
+    share.classList.toggle("ss-more", list.length > 1);
   });
+}
+
+// Give every pitch slot its own column. An out-of-key chord between two notes
+// opens a column there, and the notes to its right move over, so the boxes
+// do not cover each other. The grid squeezes to make room.
+export function applyPitchGrid(el) {
+  if (!el || !el.querySelectorAll) return;
+  var hcs = [];
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-note, .ss-chip"), function (n) {
+    if (!n._tc || typeof n._tc.hc !== "number" || n.classList.contains("ss-off")) return;
+    hcs.push(n._tc.hc);
+  });
+  var plan = pitchColumns(hcs);
+  function col(hc) {
+    var at = plan.start[hc];
+    return at == null ? "" : (at + " / span 2");
+  }
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-note, .ss-chip"), function (n) {
+    if (!n._tc || n.closest(".ss-share")) return;
+    var c = col(n._tc.hc);
+    if (c) n.style.gridColumn = c;
+  });
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-share"), function (share) {
+    var c = col(+share.dataset.hc);
+    if (c) share.style.gridColumn = c;
+  });
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-gc"), function (g, i) {
+    var c = col(1 + 2 * i);
+    if (c) g.style.gridColumn = c;
+  });
+  if (plan.halves > 14) {
+    el.style.setProperty("--song-halves", String(plan.halves));
+    el.style.setProperty("grid-template-columns", "var(--ss-lbl) minmax(0, 1fr) repeat(" + plan.halves + ", minmax(22px, 1fr)) minmax(0, 1fr)", "important");
+    el.style.setProperty("overflow-x", "auto");
+  } else {
+    el.style.removeProperty("grid-template-columns");
+    el.style.removeProperty("overflow-x");
+  }
+  // The end column is the out-of-key root. A second gutter beside it only
+  // steals width the squeezed notes need.
+  if (plan.start[0] != null) el.classList.remove("gutl");
+  if (plan.start[14] != null) el.classList.remove("gutr");
 }
 
 function clearGrid(el) {

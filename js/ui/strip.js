@@ -1,23 +1,23 @@
 // The chord table / scale strip: model, chips, taps, preview, fitting.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.8";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.8";
-import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.8";
-import { paintKidChip } from "../kids.js?v=2026.11.29.8";
-import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.8";
-import { rootColumn } from "../songs/jam.js?v=2026.11.29.8";
-import { setItemState, progSync, progDecorate, placeBadges } from "../songs/playback.js?v=2026.11.29.8";
-import { state, fingers, shared } from "../state.js?v=2026.11.29.8";
-import { Theory } from "../theory/index.js?v=2026.11.29.8";
-import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.8";
-import { accSym } from "../theory/spelling.js?v=2026.11.29.8";
-import { paHintMiss } from "./hints.js?v=2026.11.29.8";
-import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.8";
-import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.8";
-import { updateSymbol } from "./nowbox.js?v=2026.11.29.8";
-import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.8";
-import { paintProg } from "./progbar.js?v=2026.11.29.8";
-import { fxTapPulse } from "./pulse.js?v=2026.11.29.8";
-import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.8";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.9";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.9";
+import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.9";
+import { paintKidChip } from "../kids.js?v=2026.11.29.9";
+import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.9";
+import { rootColumn } from "../songs/jam.js?v=2026.11.29.9";
+import { setItemState, progSync, progDecorate, placeBadges } from "../songs/playback.js?v=2026.11.29.9";
+import { state, fingers, shared } from "../state.js?v=2026.11.29.9";
+import { Theory } from "../theory/index.js?v=2026.11.29.9";
+import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.9";
+import { accSym } from "../theory/spelling.js?v=2026.11.29.9";
+import { paHintMiss } from "./hints.js?v=2026.11.29.9";
+import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.9";
+import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.9";
+import { updateSymbol } from "./nowbox.js?v=2026.11.29.9";
+import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.9";
+import { paintProg } from "./progbar.js?v=2026.11.29.9";
+import { fxTapPulse } from "./pulse.js?v=2026.11.29.9";
+import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.9";
 const suggestTapAt = 0;   // last touch/pen tap on a Next chip (click de-dupe)
 var suggestSeq;
 
@@ -418,19 +418,45 @@ export function wireStripTap(b, item) {
   // v53: hold like a key (see stripDown / stripUp). Pressed look lasts the whole hold.
   var pressT = 0, upAt = 0;
   function unpress() { clearTimeout(pressT); pressT = setTimeout(function () { b.classList.remove("press"); }, 120); }
+  function inShare() { return b.closest && b.closest(".ss-share"); }
   b.addEventListener("pointerdown", function (e) {
     if (e.button != null && e.button !== 0) return;
     clearTimeout(pressT);
     b.classList.add("press");
+    // A shared cell scrolls by touch. The chip owns the gesture and moves the
+    // cell itself, so a drag is a pan and a tap that does not move still plays.
+    var share = inShare();
+    if (share) {
+      b._tcDrag = { x: e.clientX, y: e.clientY, moved: false, left: share.scrollLeft, share: share };
+      try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      return;
+    }
     try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     stripPress(b, item, e);
   });
+  b.addEventListener("pointermove", function (e) {
+    var d = b._tcDrag;
+    if (!d) return;
+    if (Math.abs(e.clientX - d.x) > 8 || Math.abs(e.clientY - d.y) > 8) d.moved = true;
+    if (d.moved && d.share) d.share.scrollLeft = d.left - (e.clientX - d.x);
+  });
+  b.addEventListener("touchmove", function (e) {
+    var d = b._tcDrag;
+    if (!d || !d.share || !e.touches || !e.touches[0]) return;
+    var dx = e.touches[0].clientX - d.x;
+    if (Math.abs(dx) > 8 || Math.abs(e.touches[0].clientY - d.y) > 8) d.moved = true;
+    if (d.moved) { d.share.scrollLeft = d.left - dx; e.preventDefault(); }
+  }, { passive: false });
   function up(e) { upAt = Date.now(); unpress(); stripUp(e.pointerId); }
   b.addEventListener("pointerup", up);
   b.addEventListener("pointercancel", up);
   b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   // Keyboard (Enter / Space) still plays a preview; the click after a pointer release is skipped.
-  b.addEventListener("click", function () {
+  b.addEventListener("click", function (e) {
+    var drag = b._tcDrag;
+    b._tcDrag = null;
+    if (drag && drag.moved) { e.preventDefault(); e.stopPropagation(); return; }
+    if (drag) { stripPress(b, item, e); return; }
     if (upAt && Date.now() - upAt < 700) { upAt = 0; return; }
     if (kidsGoldPad(b)) { kidsGoldGo(b, "pad"); return; }   // v79 (Enter / Space)
     if (playAlongChip(b, item)) { playAlongGo(b, "chip"); return; }   // v108 (Enter / Space)
@@ -661,6 +687,9 @@ export function fitStrip() {
   if (rowH && colW) el.style.setProperty("--ss-nb", Math.floor(Math.min(rowH, colW)) + "px");
   if (rowH) el.style.setProperty("--ss-nh", Math.floor(rowH) + "px");
   el.style.removeProperty("--tx");
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-share"), function (share) {
+    share.classList.toggle("ss-more", share.scrollWidth > share.clientWidth + 4);
+  });
   placeBadges();
 }
 

@@ -1679,6 +1679,114 @@ try {
     for (const mode of ['expert', 'simple', 'kids']) await noteCell(w, h, mode);
   }
 
+  // N62–N64: a gap chord gets its own column, a shared cell pans by touch, and
+  // Simple on a tablet keeps the row height. The full size matrix is in flow-layout.
+  const N62_CMIN = JSON.stringify({ contractVersion: '1.3', songs: [{ song: { title: 'C minor', artist: 'QA', year: 2026, key: { tonic: 'C', mode: 'minor', display: 'C minor', confidence: 0.95, source: 'akor' }, capo: 0, sources: [{ id: 'akor', url: 'https://example.com/cmin', title: 'chart', kind: 'chord-chart' }] }, timing: { bpm: 80, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 40, timingSource: 'from-source' }, form: ['verse1'], sections: [{ id: 'verse1', type: 'verse', bars: ['Cm', 'Fm', 'Gm', 'Ab', 'Bb', 'Bm', 'Am', 'A', 'G7'].map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] })) }] }] });
+  const N62_DENSE = JSON.stringify({ contractVersion: '1.3', songs: [{ song: { title: 'Dense', artist: 'QA', year: 2026, key: { tonic: 'C', mode: 'major', display: 'C major', confidence: 0.95, source: 'akor' }, capo: 0, sources: [{ id: 'akor', url: 'https://example.com/dense', title: 'chart', kind: 'chord-chart' }] }, timing: { bpm: 90, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 140, timingSource: 'from-source' }, form: ['verse1'], sections: [{ id: 'verse1', type: 'verse', bars: ['Bb', 'G7', 'A7', 'C', 'F', 'G', 'Am', 'Dm', 'Em', 'D7', 'E7', 'C7', 'Fmaj7', 'Gm', 'Bdim', 'Ab', 'Eb', 'Fm', 'Cm', 'Bb7', 'A', 'D', 'E', 'Bm', 'F#m', 'C#dim', 'Gsus4', 'Dsus4', 'Asus4', 'C/E', 'G/B', 'F/A', 'Bb/D', 'Dm7', 'Am7'].map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] })) }] }] });
+  async function paintedHits(page) {
+    return page.evaluate(() => {
+      const g = document.getElementById('suggest');
+      function painted(e) {
+        let r = e.getBoundingClientRect();
+        let n = e.parentElement;
+        while (n && n !== document.body) {
+          const s = getComputedStyle(n);
+          if (/(auto|scroll|hidden)/.test(s.overflowX) || /(auto|scroll|hidden)/.test(s.overflowY)) {
+            const b = n.getBoundingClientRect();
+            const left = Math.max(r.left, b.left), top = Math.max(r.top, b.top);
+            const right = Math.min(r.right, b.right), bottom = Math.min(r.bottom, b.bottom);
+            r = { left, top, right, bottom, width: right - left, height: bottom - top };
+          }
+          n = n.parentElement;
+        }
+        return r;
+      }
+      const chips = [...g.querySelectorAll('.ss-chip')].filter(e => getComputedStyle(e).display !== 'none' && painted(e).width > 1 && painted(e).height > 1);
+      const rects = chips.map(painted);
+      const hit = [];
+      for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+        const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
+        const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
+        if (w > 1 && h > 1) hit.push((chips[i].innerText || '').replace(/\s+/g, '') + ' covers ' + (chips[j].innerText || '').replace(/\s+/g, ''));
+      }
+      return hit.slice(0, 6);
+    });
+  }
+  async function n62Gap(w, h) {
+    const size = w + 'x' + h, where = 'N62 ' + size;
+    const { ctx, page } = await n20Fresh(w, h, where);
+    try {
+      await boot(page, 'test=1&hour=21&expert=1');
+      await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="rnb"]'); if (b) b.click(); });
+      await page.evaluate(t => { if (window.__upload) window.__upload.load(t); }, N62_CMIN);
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'minor'); });
+      await page.waitForTimeout(250);
+      const hits = await paintedHits(page);
+      record(where + ' C minor: no chip overlap', !hits.length, hits.join(' | ') || 'clear');
+    } catch (err) {
+      record(where + ' C minor: no chip overlap', false, String(err && err.message || err).split('\n')[0]);
+    } finally { await ctx.close(); }
+  }
+  async function n63Scroll() {
+    const where = 'N63 780x320 touch-scrolls a shared cell';
+    const { ctx, page } = await n20Fresh(780, 320, where);
+    try {
+      await boot(page, 'test=1&hour=21&expert=1');
+      await page.evaluate(t => { if (window.__upload) window.__upload.load(t); }, N62_DENSE);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(250);
+      const box = await page.evaluate(() => {
+        const share = [...document.querySelectorAll('#suggest .ss-share')].find(s => s.scrollWidth > s.clientWidth + 8);
+        if (!share) return null;
+        share.scrollLeft = 0;
+        const r = share.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      if (!box) { record(where, false, 'no shared cell overflows'); return; }
+      const client = await page.context().newCDPSession(page);
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y, id: 1 }] });
+      for (let step = 1; step <= 5; step++) {
+        await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x - step * 16, y: box.y, id: 1 }] });
+      }
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(150);
+      const left = await page.evaluate(() => {
+        const share = [...document.querySelectorAll('#suggest .ss-share')].find(s => s.scrollWidth > s.clientWidth + 8);
+        return share ? share.scrollLeft : 0;
+      });
+      record(where, left >= 8, 'scrollLeft ' + left);
+    } catch (err) {
+      record(where, false, String(err && err.message || err).split('\n')[0]);
+    } finally { await ctx.close(); }
+  }
+  async function n64Simple() {
+    const where = 'N64 768x1024 simple chips keep their height';
+    const { ctx, page } = await n20Fresh(768, 1024, where);
+    try {
+      await boot(page, 'test=1&hour=21');
+      const landed = await landedMode(page);
+      if (landed !== 'simple') await switchTo(page, 'simple');
+      await page.evaluate(t => { if (window.__upload) window.__upload.load(t); }, N62_DENSE);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(300);
+      const squat = await page.evaluate(() => {
+        const chips = [...document.querySelectorAll('#suggest .ss-chip')].filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 1);
+        const hs = chips.map(e => e.getBoundingClientRect().height);
+        return { n: chips.length, min: Math.min.apply(null, hs), max: Math.max.apply(null, hs) };
+      });
+      const ok = squat.n >= 20 && squat.min >= 44 && squat.min >= squat.max * 0.7;
+      record(where, ok, squat.n + ' chips, ' + Math.round(squat.min) + '–' + Math.round(squat.max) + 'px');
+    } catch (err) {
+      record(where, false, String(err && err.message || err).split('\n')[0]);
+    } finally { await ctx.close(); }
+  }
+  await n62Gap(780, 320);
+  await n63Scroll();
+  await n64Simple();
+
   // LOOK v4 (Uiux mockups, Vinh 24 Nov 2026): css/look.css restyles Simple, Expert, Settings and Sound; Kids must not change.
   // Real checks at the compare sizes (S25 360x780 / 780x360, iPad 820x1180 / 1180x820):
   //   Kids: not one rule of look.css matches any element (html.kv guard), at Hello, the song picker and a song.
