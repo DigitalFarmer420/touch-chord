@@ -60,8 +60,8 @@ jobs:
     name: smoke
     runs-on: ubuntu-latest
     # Walking every Next step of a long song, on top of smoke and flow, needs
-    # more than 16 minutes.
-    timeout-minutes: 20
+    # more than 20 minutes. Match deploy-web.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
