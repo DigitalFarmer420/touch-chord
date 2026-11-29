@@ -408,14 +408,27 @@ html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xS
 /* Last resort when one root has more chords than the open rows: they stay in
    that column and scroll sideways. Each one keeps the column's full width and
    the row's height, so a shared cell does not make a skinny button. */
+html:where(:not(.kv)) #suggest.ss > .ss-chip,
+html:where(:not(.kv)) #suggest.ss > .ss-note,
+html:where(:not(.kv)) #suggest.ss > .ss-share {
+  min-width: 0; max-width: 100%;
+}
 html:where(:not(.kv)) #suggest.ss .ss-share {
   display: flex; flex-direction: row; align-items: stretch; justify-content: flex-start;
   min-width: 0; max-width: 100%; min-height: 0; height: 100%;
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  touch-action: pan-x; overscroll-behavior-x: contain;
 }
 html:where(:not(.kv)) #suggest.ss .ss-share::-webkit-scrollbar { height: 0; display: none; }
 html:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
-  flex: 0 0 100%; width: 100%; min-width: 0; max-width: none; height: auto; min-height: 0; margin: 0;
+  flex: 0 0 100%; width: 100%; min-width: 0; max-width: none; height: 100%; min-height: 0;
+  margin: 0; align-self: stretch; touch-action: none;
+}
+html:where(:not(.kv)) #suggest.ss .ss-share.ss-more {
+  box-shadow: inset -14px 0 12px -10px rgba(0, 0, 0, .55);
+}
+html.simple:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
+  height: 100% !important; align-self: stretch !important;
 }
 html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
 html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }

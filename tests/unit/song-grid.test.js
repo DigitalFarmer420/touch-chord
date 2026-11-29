@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const V = readFileSync(new URL('../../js/version.js', import.meta.url), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
-const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn, progressionRows } = await import(`../../js/songs/jam.js?v=${V}`);
+const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn, progressionRows, pitchColumns } = await import(`../../js/songs/jam.js?v=${V}`);
 const { scaleDegrees } = await import(`../../js/theory/keys.js?v=${V}`);
 const LOOK = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
 
@@ -178,6 +178,17 @@ test('out-of-key roots follow pitch order, including every key', () => {
       }
     }
   }
+});
+
+test('an out-of-key column does not share a track with its neighbours', () => {
+  const plan = pitchColumns([0, 12, 14]);
+  const slots = plan.slots;
+  for (let i = 1; i < slots.length; i++) assert.equal(plan.start[slots[i]], plan.start[slots[i - 1]] + 2);
+  assert.ok(plan.start[12] > plan.start[11] && plan.start[12] < plan.start[13], 'A sits between Ab and Bb');
+  assert.ok(plan.start[0] < plan.start[1], 'a root below the first note is the left column');
+  assert.ok(plan.start[14] > plan.start[13], 'a root above the last note is the right column');
+  assert.equal(pitchColumns([]).halves, 14);
+  assert.ok(plan.halves > 14);
 });
 
 test('a root fills the open rows before two chords share a cell', () => {
