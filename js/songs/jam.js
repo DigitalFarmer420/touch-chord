@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.28.4";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.28.4";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.28.4";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.28.4";
+import { keyRootSpell } from "../keys.js?v=2026.11.29.1";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.1";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.1";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.1";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -189,6 +189,13 @@ export function songMood(item) {
   if (t === "dim" || t === "sus4" || t === "sus2" || e.sus2 || e.flat9 || e.sharp9) return "tension";
   if (t === "major" && e.min7 && !e.maj7) return "tension";
   return "major";
+}
+
+// One face for a song chord in both modes. `outside` is upStep's check: every
+// chord tone, including the slash bass, is in the key. A major triad over a
+// diatonic bass (A/B, E/B in E major) is mint and not borrowed.
+export function songChipFace(step) {
+  return { mood: songMood(step && step.item), borrowed: !!(step && step.outside) };
 }
 
 // One cell per song chord. The seven odd half-columns are the note columns; a chip

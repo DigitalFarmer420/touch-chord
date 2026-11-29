@@ -22,7 +22,8 @@
   --tc-major-ink: #10372E;
   --tc-minor: #A3B4F2;     /* minor chords: periwinkle */
   --tc-minor-ink: #1C2552;
-  --tc-tension: #6E5D52;   /* tension: warm taupe */
+  --tc-tension: #6E5C4C;   /* tension: the same taupe in Simple and Expert */
+  --tc-tension-ink: #F4EAD9;
   --tc-borrow: #F2A48A;    /* borrowed chord: dashed coral outline */
   --tc-surface: #2A231C; --tc-surface-2: #342B22; --tc-line: #4A3E31; --tc-ink: #F7EEDF; --tc-muted: #C9B8A0;
   --tc-r-card: 18px; --tc-r-ctl: 14px; --tc-r-chip: 12px;
@@ -61,7 +62,7 @@ html.simple.s-day:where(:not(.kv)) #tones { color: var(--muted); }
 html.simple:where(:not(.kv)) .ss .ss-chip { border-radius: var(--tc-r-chip) !important; font-weight: 600 !important; box-shadow: none !important; }
 html.simple:where(:not(.kv)) .ss .ss-chip.major { background: var(--tc-major) !important; border-color: transparent !important; color: var(--tc-major-ink) !important; }
 html.simple:where(:not(.kv)) .ss .ss-chip.minor { background: var(--tc-minor) !important; border-color: transparent !important; color: var(--tc-minor-ink) !important; }
-html.simple:where(:not(.kv)) .ss .ss-chip.tension { background: var(--tc-tension) !important; border-color: transparent !important; color: #FFF3E6 !important; }
+html.simple:where(:not(.kv)) .ss .ss-chip.tension { background: var(--tc-tension) !important; border-color: transparent !important; color: var(--tc-tension-ink) !important; }
 html.simple:where(:not(.kv)) .ss .ss-chip.color { background: transparent !important; border: 2px dashed var(--tc-borrow) !important; color: var(--tc-borrow) !important; }
 html.simple.lay-phone-port:where(:not(.kv)) .ss .ss-chip, html.simple.lay-phone-land:where(:not(.kv)) .ss .ss-chip { font-size: calc(17px * var(--ss-k, 1)) !important; }
 html.simple.lay-pad-port:where(:not(.kv)) .ss .ss-chip, html.simple.lay-pad-land:where(:not(.kv)) .ss .ss-chip { font-size: calc(26px * var(--ss-k, 1)) !important; }
@@ -319,9 +320,10 @@ html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed { border-c
 /* Expert's borrowed chip is hollow, with coral ink at 4.15:1 on the grid. A song
    tension chord (dominant 7, dim, borrowed 7, #9) keeps the taupe fill. #F4EAD9
    on #6E5C4C (--x-tension) is 5.0:1. Simple already forces this fill. */
+html.expert:where(:not(.kv)) { --x-tension: var(--tc-tension); }
 html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.tension,
 html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.dim {
-  background: var(--x-tension) !important; color: #F4EAD9 !important;
+  background: var(--tc-tension) !important; color: var(--tc-tension-ink) !important;
 }
 /* Expert song mode: every played chord is its own button, at least 44px on a tall grid. A song with
    more chords than the seven note columns scrolls sideways inside the grid. Phone landscape keeps the

@@ -714,8 +714,53 @@ async function pickProgression(page, style, name) {
   return picked;
 }
 
+async function instrumentHeader(page, vp) {
+  const bad = await page.evaluate(() => {
+    const de = document.documentElement;
+    const tabs = document.getElementById('gtrTabs');
+    const kb = document.querySelector('.kb-wrap');
+    const oct = document.getElementById('xKeysChip');
+    const key = document.querySelector('#pads .pad');
+    if (!tabs || !kb || !oct || !key || tabs.hidden) return ['header missing'];
+    const buttons = [...tabs.querySelectorAll('button')];
+    const br = buttons[0].getBoundingClientRect();
+    const tr = tabs.getBoundingClientRect();
+    const kr = kb.getBoundingClientRect();
+    const or = oct.getBoundingClientRect();
+    const keyr = key.getBoundingClientRect();
+    const gap = buttons.length > 1 ? buttons[1].getBoundingClientRect().left - br.right : 0;
+    const near = (n, want) => Math.abs(n - want) <= 1;
+    const bad = [];
+    const pad = de.classList.contains('lay-pad-port') || de.classList.contains('lay-pad-land');
+    const phoneLand = de.classList.contains('lay-phone-land');
+    if (pad && !de.classList.contains('gtr')) {
+      if (!near(br.height, 52)) bad.push('tab ' + br.height.toFixed(1));
+      if (!near(or.height, 52)) bad.push('octave ' + or.height.toFixed(1));
+      if (!near(tr.top - kr.top, 8)) bad.push('tab above ' + (tr.top - kr.top).toFixed(1));
+      if (!near(keyr.top - tr.bottom, 8)) bad.push('tab below ' + (keyr.top - tr.bottom).toFixed(1));
+      if (!near(tr.left - kr.left, 8)) bad.push('tab left ' + (tr.left - kr.left).toFixed(1));
+      if (!near(gap, 6)) bad.push('tab gap ' + gap.toFixed(1));
+      if (!near(or.top - kr.top, 8)) bad.push('octave above ' + (or.top - kr.top).toFixed(1));
+      if (!near(kr.right - or.right, 8)) bad.push('octave right ' + (kr.right - or.right).toFixed(1));
+      if (!near(keyr.top - or.bottom, 8)) bad.push('octave below ' + (keyr.top - or.bottom).toFixed(1));
+    } else if (phoneLand) {
+      if (!near(br.height, 22)) bad.push('phone land tab ' + br.height.toFixed(1));
+      if (!near(or.height, 52)) bad.push('phone land octave ' + or.height.toFixed(1));
+    } else if (de.classList.contains('lay-phone-port')) {
+      if (!near(br.height, 26)) bad.push('phone tab ' + br.height.toFixed(1));
+      if (!near(or.height, 30)) bad.push('phone octave ' + or.height.toFixed(1));
+      if (!near(tr.top - kr.top, 4)) bad.push('phone above ' + (tr.top - kr.top).toFixed(1));
+      if (!near(tr.left - kr.left, 6)) bad.push('phone left ' + (tr.left - kr.left).toFixed(1));
+      if (!near(gap, 3)) bad.push('phone gap ' + gap.toFixed(1));
+    }
+    return bad;
+  });
+  if (bad.length) add(vp, 'instrument header', bad.map(d => ({ kind: 'guitar', el: '#gtrTabs', detail: d })));
+}
+
 async function expertPass(page, vp) {
   await boot(page, 'test=1&hour=12&expert=1');
+  await instrumentHeader(page, vp);
   await guard(page, vp, 'guitar grid matches piano', async () => {
     const piano = await page.evaluate(() => Math.round(document.querySelector('#suggest').getBoundingClientRect().height));
     if (!(await clickIf(page, '#gtrTabs [data-gtr="guitar"]'))) return;
@@ -980,6 +1025,7 @@ async function ipadGrid(browser, port) {
   page.context()._flowPort = port;
   try {
     await boot(page, 'test=1&hour=12&expert=1');
+    await instrumentHeader(page, vp);
     if (await clickIf(page, '#gtrTabs [data-gtr="guitar"]')) {
       await page.waitForTimeout(250);
       const gh = await page.evaluate(() => Math.round(document.querySelector('#suggest').getBoundingClientRect().height));
@@ -1104,6 +1150,60 @@ async function denseUpload(page, vp) {
   if (bad.length) add(vp, 'dense-upload', bad.map(d => ({ kind: 'song', el: '#suggest', detail: d })));
 }
 
+async function toSimple(page) {
+  await page.evaluate(() => document.querySelector('.mode-chip').click());
+  await page.waitForFunction(() => { const s = document.getElementById('modeSheet'); return s && !s.hidden; });
+  await page.evaluate(() => document.querySelector('#msMode button[data-mode="simple"]').click());
+  await page.waitForFunction(() => document.documentElement.classList.contains('simple') && !document.documentElement.classList.contains('expert'));
+  await page.waitForTimeout(200);
+}
+
+async function songFaceMap(page) {
+  return page.evaluate(() => {
+    const moodOf = e => ['major', 'minor', 'tension', 'dim', 'color'].find(c => e.classList.contains(c)) || '';
+    const map = {};
+    [...document.querySelectorAll('#suggest .ss-chip')].forEach(e => {
+      if (getComputedStyle(e).display === 'none' || !e.classList.contains('ss-song')) return;
+      const name = (e.innerText || '').replace(/\s+/g, '');
+      map[name] = moodOf(e) + (e.classList.contains('borrowed') ? ' borrowed' : '');
+    });
+    return map;
+  });
+}
+
+async function compareSongFaces(page, vp) {
+  const songs = [
+    [LONG, 4, 'All I Ask']
+  ];
+  for (const [text, pc, title] of songs) {
+    const read = async simple => {
+      await boot(page, 'test=1&hour=21&expert=1');
+      if (simple) await toSimple(page);
+      await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="rnb"]'); if (b) b.click(); });
+      if (!(await loadSong(page, text))) return null;
+      await page.evaluate(k => { if (window.__setKey) window.__setKey(k, 'major'); }, pc);
+      await page.waitForTimeout(300);
+      await showSong(page);
+      return songFaceMap(page);
+    };
+    const expert = await read(false);
+    const simple = await read(true);
+    const bad = [];
+    if (!expert || !simple) bad.push(title + ' did not load');
+    else {
+      const shared = Object.keys(expert).filter(name => Object.prototype.hasOwnProperty.call(simple, name));
+      if (shared.length < 4) bad.push(title + ' only ' + shared.length + ' shared chords');
+      shared.forEach(name => { if (expert[name] !== simple[name]) bad.push(title + ' ' + name + ' expert ' + expert[name] + ' simple ' + simple[name]); });
+      if (title === 'All I Ask') {
+        ['E/B', 'A/B'].forEach(name => {
+          if (expert[name] !== 'major' || simple[name] !== 'major') bad.push(title + ' ' + name + ' expert ' + expert[name] + ' simple ' + simple[name]);
+        });
+      }
+    }
+    if (bad.length) add(vp, 'song face', bad.map(d => ({ kind: 'song', el: '#suggest', detail: d })));
+  }
+}
+
 const known = existsSync(KNOWN_PATH) ? JSON.parse(readFileSync(KNOWN_PATH, 'utf8')) : [];
 
 let srv;
@@ -1142,6 +1242,12 @@ try {
       try { await denseUpload(page, vp); }
       catch (err) {
         add(vp, 'dense-upload', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
+    }
+    if (vp === '412x915') {
+      try { await compareSongFaces(page, vp); }
+      catch (err) {
+        add(vp, 'song face', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
     await ctx.close();
