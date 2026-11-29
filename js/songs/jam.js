@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.29.5";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.5";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.5";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.5";
+import { keyRootSpell } from "../keys.js?v=2026.11.29.6";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.6";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.6";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.6";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -281,17 +281,21 @@ export function songRowsThatFit(boxH, row, gap) {
 }
 
 export function placeSongChords(want, claimed, rows) {
-  // A chord keeps its root's column. The same column on another open row comes
-  // before a different column. Only a taken column uses the nearest free cell,
-  // and a full grid grows to the right. In-key chords are seated before a
-  // between-note chord, so Em keeps E and F takes the next free neighbor.
+  // A chord stays in its own root column, or its pitch-order boundary column.
+  // Another open row in that column comes first. When every open row is taken,
+  // the extra chip shares that same cell and scrolls sideways inside it.
+  // It never moves into a neighbor key's column. In-key chords are seated
+  // before a between-note chord, so Em keeps E and F uses another row.
   var useRows = rows && rows.length ? rows : SONG_ROWS;
   var occ = (claimed || []).map(function (c) { return { row: c.row, hc: c.hc }; });
-  var home = [];
-  for (var h = 1; h <= 13; h++) home.push(h);
   function taken(row, hc) {
     for (var i = 0; i < occ.length; i++) if (occ[i].row === row && Math.abs(occ[i].hc - hc) < 2) return true;
     return false;
+  }
+  function stackAt(row, hc) {
+    var n = 0;
+    for (var i = 0; i < occ.length; i++) if (occ[i].row === row && occ[i].hc === hc) n++;
+    return n;
   }
   function rowOrder(c) {
     var order = [];
@@ -302,20 +306,9 @@ export function placeSongChords(want, claimed, rows) {
   function choose(c) {
     var order = rowOrder(c);
     var wantHc = typeof c.hc === "number" ? c.hc : 1;
-    for (var i = 0; i < order.length; i++) if (!taken(order[i], wantHc)) return { row: order[i], hc: wantHc };
-    var best = null;
-    for (var i = 0; i < order.length; i++) {
-      for (var k = 0; k < home.length; k++) {
-        var col = home[k];
-        if (taken(order[i], col)) continue;
-        var score = Math.abs(col - wantHc) * 10 + i;
-        if (!best || score < best.score || (score === best.score && col < best.hc)) best = { row: order[i], hc: col, score: score };
-      }
-    }
-    if (best) return { row: best.row, hc: best.hc };
-    var extra = 15;
-    while (taken(order[0], extra)) extra += 2;
-    return { row: order[0], hc: extra };
+    for (var i = 0; i < order.length; i++) if (!taken(order[i], wantHc)) return { row: order[i], hc: wantHc, stack: 0 };
+    var row = order[0];
+    return { row: row, hc: wantHc, stack: stackAt(row, wantHc) };
   }
   var queue = (want || []).map(function (c, i) { return { c: c, i: i }; });
   queue.sort(function (a, b) {
@@ -326,7 +319,7 @@ export function placeSongChords(want, claimed, rows) {
   for (var q = 0; q < queue.length; q++) {
     var picked = choose(queue[q].c);
     occ.push(picked);
-    cells[queue[q].i] = { row: picked.row, hc: picked.hc, line: SONG_LINE[picked.row] || picked.row };
+    cells[queue[q].i] = { row: picked.row, hc: picked.hc, line: SONG_LINE[picked.row] || picked.row, stack: picked.stack || 0 };
   }
   var maxHc = 13;
   for (var i = 0; i < cells.length; i++) if (cells[i].hc > maxHc) maxHc = cells[i].hc;

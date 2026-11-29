@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.29.5";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.29.5";
-import { sameChord } from "../songs/presets.js?v=2026.11.29.5";
-import { upSelected } from "../songs/song.js?v=2026.11.29.5";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.5";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.5";
+import { prog } from "../songs/playback.js?v=2026.11.29.6";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.29.6";
+import { sameChord } from "../songs/presets.js?v=2026.11.29.6";
+import { upSelected } from "../songs/song.js?v=2026.11.29.6";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.6";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.6";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -84,6 +84,97 @@ function addChip(el, extra) {
   return b;
 }
 
+// A short grid used to drop a crowded chord into the nearest free column, so it
+// sat under a different key. Extra chords share their own column and scroll
+// sideways inside that cell instead.
+export function unwrapShares(el) {
+  if (!el || !el.querySelectorAll) return;
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-share"), function (share) {
+    while (share.firstChild) el.insertBefore(share.firstChild, share);
+    if (share.parentNode) share.parentNode.removeChild(share);
+  });
+}
+
+export function seatChip(el, chip, cell) {
+  var line = cell.line || "h";
+  var col = (2 + cell.hc) + " / span 2";
+  chip.classList.remove("r-b", "r-h", "r-s", "r-t", "half");
+  chip.classList.add("r-" + line);
+  if (cell.hc % 2 === 0) chip.classList.add("half");
+  if (chip._tc) {
+    chip._tc.row = cell.row;
+    chip._tc.hc = cell.hc;
+    chip._tc.stack = cell.stack || 0;
+  }
+  var share = null;
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-share"), function (n) {
+    if (n.dataset.row === cell.row && n.dataset.hc === String(cell.hc)) share = n;
+  });
+  if (!share && cell.stack) {
+    share = document.createElement("div");
+    share.className = "ss-share";
+    share.dataset.row = cell.row;
+    share.dataset.hc = String(cell.hc);
+    share.style.gridRow = line;
+    share.style.gridColumn = col;
+    var prev = null;
+    Array.prototype.forEach.call(el.children, function (n) {
+      if (prev || !n._tc || n.classList.contains("ss-note")) return;
+      if (n._tc.row === cell.row && n._tc.hc === cell.hc) prev = n;
+    });
+    el.appendChild(share);
+    if (prev) {
+      prev.style.gridRow = "";
+      prev.style.gridColumn = "";
+      share.appendChild(prev);
+    }
+  }
+  if (share) {
+    chip.style.gridRow = "";
+    chip.style.gridColumn = "";
+    share.appendChild(chip);
+    return;
+  }
+  chip.style.gridRow = line;
+  chip.style.gridColumn = col;
+  if (chip.parentNode !== el) el.appendChild(chip);
+}
+
+var LINE = { bright: "b", happy: "h", sad: "s", tension: "t" };
+
+// Chips that landed in one root column share that cell, even if they were seated
+// in an order that left one of them as its own grid item.
+export function groupShares(el) {
+  if (!el || !el.querySelectorAll) return;
+  var groups = {};
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-chip"), function (chip) {
+    if (!chip._tc || chip.classList.contains("ss-off") || chip.classList.contains("ss-note")) return;
+    var key = chip._tc.row + ":" + chip._tc.hc;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(chip);
+  });
+  Object.keys(groups).forEach(function (key) {
+    var list = groups[key];
+    if (list.length < 2) return;
+    var first = list[0];
+    var share = first.closest(".ss-share");
+    if (!share || share.parentElement !== el) {
+      share = document.createElement("div");
+      share.className = "ss-share";
+      share.dataset.row = first._tc.row;
+      share.dataset.hc = String(first._tc.hc);
+      share.style.gridRow = first.style.gridRow || LINE[first._tc.row] || "h";
+      share.style.gridColumn = first.style.gridColumn || ((2 + first._tc.hc) + " / span 2");
+      el.insertBefore(share, first);
+    }
+    list.forEach(function (chip) {
+      chip.style.gridRow = "";
+      chip.style.gridColumn = "";
+      share.appendChild(chip);
+    });
+  });
+}
+
 function clearGrid(el) {
   Array.prototype.forEach.call(el.querySelectorAll(".ss-jamextra, .jam-toggle, .jam-pill"), function (n) { n.parentNode.removeChild(n); });
   Array.prototype.forEach.call(el.querySelectorAll(".ss-chip"), function (c) {
@@ -144,6 +235,7 @@ export function songChordRows(el) {
 }
 
 export function decorateSongGrid(el, chipEls, noteEls, rows) {
+  unwrapShares(el);
   var groups = [];
   var claimed = [];
   var pending = [];
@@ -186,11 +278,7 @@ export function decorateSongGrid(el, chipEls, noteEls, rows) {
     var cell = placed.cells[i];
     if (g.el) {
       var have = g.el;
-      have.style.gridRow = cell.line;
-      have.style.gridColumn = (2 + cell.hc) + " / span 2";
-      have.classList.remove("r-b", "r-h", "r-s", "r-t");
-      have.classList.add("r-" + (cell.line || "h"));
-      if (have._tc) { have._tc.hc = cell.hc; have._tc.row = cell.row; }
+      seatChip(el, have, cell);
       g.steps.forEach(function (si) { prog.targets[si] = have; });
       return;
     }
@@ -198,9 +286,7 @@ export function decorateSongGrid(el, chipEls, noteEls, rows) {
     var face = songChipFace(s);
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "ss-chip tmp " + face.mood + " r-" + (cell.line || "h") + (face.borrowed ? " borrowed" : "");
-    b.style.gridRow = cell.line;
-    b.style.gridColumn = (2 + cell.hc) + " / span 2";
+    b.className = "ss-chip tmp " + face.mood + (face.borrowed ? " borrowed" : "");
     var lab = stripLabel(s.item), rn = prettyAcc(s.item.rootName);
     b.innerHTML = "<span class=\"nm\"><span class=\"r\"></span><span class=\"q\"></span></span><span class=\"rn\"></span>";
     b.querySelector(".r").textContent = rn;
@@ -208,9 +294,9 @@ export function decorateSongGrid(el, chipEls, noteEls, rows) {
     b.querySelector(".rn").textContent = s.rn;
     if (lab.length - rn.length >= 5) b.classList.add("long");
     b.setAttribute("aria-label", lab + (state.simple ? "" : ", " + s.roman) + " (song chord)");
-    b._tc = { item: s.item, hc: cell.hc, row: cell.row };
+    b._tc = { item: s.item, hc: s.hc, row: s.row, homeRow: s.row, homeHc: s.hc };
     wireStripTap(b, s.item);
-    el.appendChild(b);
+    seatChip(el, b, cell);
     g.el = b;
     g.steps.forEach(function (si) { prog.targets[si] = b; });
     prog.tmp++;
