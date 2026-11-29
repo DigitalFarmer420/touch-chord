@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.29.4";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.29.4";
-import { sameChord } from "../songs/presets.js?v=2026.11.29.4";
-import { upSelected } from "../songs/song.js?v=2026.11.29.4";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.4";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.4";
+import { prog } from "../songs/playback.js?v=2026.11.29.5";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.29.5";
+import { sameChord } from "../songs/presets.js?v=2026.11.29.5";
+import { upSelected } from "../songs/song.js?v=2026.11.29.5";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.5";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.5";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 

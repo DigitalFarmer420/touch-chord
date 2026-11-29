@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const V = readFileSync(new URL('../../js/version.js', import.meta.url), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
-const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn } = await import(`../../js/songs/jam.js?v=${V}`);
+const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn, progressionRows } = await import(`../../js/songs/jam.js?v=${V}`);
 const { scaleDegrees } = await import(`../../js/theory/keys.js?v=${V}`);
 const LOOK = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
 
@@ -171,6 +171,13 @@ test('out-of-key roots follow pitch order, including every key', () => {
       }
     }
   }
+});
+
+test('N58 a short progression opens only rows that have a chord', () => {
+  assert.deepEqual(progressionRows({ happy: 3, sad: 3, tension: 1, bright: 1 }, 2), ['happy', 'sad']);
+  assert.deepEqual(progressionRows({ happy: 3, sad: 3, bright: 2 }, 3), ['bright', 'happy', 'sad']);
+  assert.ok(!progressionRows({ happy: 3, sad: 3, bright: 2 }, 3).includes('tension'));
+  assert.deepEqual(progressionRows({ happy: 4 }, 3), ['happy']);
 });
 
 test('N57 phone landscape gives each open row its own 44px track', () => {
