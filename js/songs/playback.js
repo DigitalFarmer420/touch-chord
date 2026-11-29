@@ -1,29 +1,29 @@
 // The progression player: walk, Play song, step state, song key, progSet.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.12";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.12";
-import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.29.12";
-import { stopPlayback } from "../loop.js?v=2026.11.29.12";
-import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.29.12";
-import { upSave } from "./library.js?v=2026.11.29.12";
-import { magicReset, progBadge } from "./magic.js?v=2026.11.29.12";
-import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.29.12";
-import { progHold, progLockPick } from "./proghold.js?v=2026.11.29.12";
-import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.29.12";
-import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.29.12";
-import { wrap12 } from "../theory/quality.js?v=2026.11.29.12";
-import { paHintHide } from "../ui/hints.js?v=2026.11.29.12";
-import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.29.12";
-import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.29.12";
-import { updateSymbol } from "../ui/nowbox.js?v=2026.11.29.12";
-import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.29.12";
-import { paintProg } from "../ui/progbar.js?v=2026.11.29.12";
-import { fxStepPulse } from "../ui/pulse.js?v=2026.11.29.12";
-import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.29.12";
-import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords, progressionRows } from "./jam.js?v=2026.11.29.12";
-import { layoutSongGrid, decorateSongGrid, songChordRows, unwrapShares, seatChip, groupShares, applyPitchGrid, sizePitchColumns, syncScrollCues, revealFocus, setShareScrollHook } from "../ui/songgrid.js?v=2026.11.29.12";
-import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.29.12";
-import { sustainPool } from "../ui/sustain.js?v=2026.11.29.12";
-import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.29.12";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.13";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.13";
+import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.29.13";
+import { stopPlayback } from "../loop.js?v=2026.11.29.13";
+import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.29.13";
+import { upSave } from "./library.js?v=2026.11.29.13";
+import { magicReset, progBadge } from "./magic.js?v=2026.11.29.13";
+import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.29.13";
+import { progHold, progLockPick } from "./proghold.js?v=2026.11.29.13";
+import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.29.13";
+import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.29.13";
+import { wrap12 } from "../theory/quality.js?v=2026.11.29.13";
+import { paHintHide } from "../ui/hints.js?v=2026.11.29.13";
+import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.29.13";
+import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.29.13";
+import { updateSymbol } from "../ui/nowbox.js?v=2026.11.29.13";
+import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.29.13";
+import { paintProg } from "../ui/progbar.js?v=2026.11.29.13";
+import { fxStepPulse } from "../ui/pulse.js?v=2026.11.29.13";
+import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.29.13";
+import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords, progressionRows } from "./jam.js?v=2026.11.29.13";
+import { layoutSongGrid, decorateSongGrid, songChordRows, unwrapShares, seatChip, groupShares, applyPitchGrid, sizePitchColumns, syncScrollCues, revealFocus, setShareScrollHook } from "../ui/songgrid.js?v=2026.11.29.13";
+import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.29.13";
+import { sustainPool } from "../ui/sustain.js?v=2026.11.29.13";
+import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.29.13";
 
 export const prog = { style: null, mode: null, keySig: null, key: null, idx: 0, list: [], steps: [], targets: [], badges: [], badgeOverflow: [], badgeReport: null,
   cur: -1, playing: false, paused: false, pauseSnap: null, walkHome: null, playTapAt: 0, timer: 0, si: 0, nextT: 0, groups: [], gid: 0, uiT: [], flashT: 0, log: [], tmp: 0, unplaced: 0, model: null,
@@ -128,6 +128,8 @@ var kidsKeyFixT;
 // the strip gets a temporary dashed chip in its root's column (or half column).
 export function progDecorate(el, model) {
   prog.model = model;
+  focusChip = null;
+  focusPlay = null;
   unwrapShares(el);
   Array.prototype.forEach.call(el.querySelectorAll(".pg-badge, .ss-chip.tmp"), function (n) { n.parentNode.removeChild(n); });
   prog.targets = []; prog.badges = []; prog.badgeOverflow = []; prog.badgeReport = null; prog.tmp = 0; prog.unplaced = 0;
@@ -349,8 +351,9 @@ export function progDecorate(el, model) {
   }
   layoutSongGrid(el);
 }
-// After the strip has its real width: fit columns, show scroll cues, and
-// bring the highlighted chord back on screen.
+// The Next dot is scrolled into view only when that chip (or the playing one)
+// changes. A finger pan must not be pulled back.
+var focusChip = null, focusPlay = null;
 export function syncGridFrame() {
   var el = document.getElementById("suggest");
   if (!el || document.documentElement.classList.contains("kv")) return;
@@ -360,9 +363,13 @@ export function syncGridFrame() {
     if (!next && (n.classList.contains("ss-chip") || n.classList.contains("ss-note"))) next = n;
   });
   var playing = el.querySelector(".pg-on");
-  if (next || playing) revealFocus(next || playing, next ? playing : null);
-  else syncScrollCues(el);
-  // A scroll that revealed a shared chord has to show that chord's step number.
+  if (next !== focusChip || playing !== focusPlay) {
+    focusChip = next;
+    focusPlay = playing;
+    if (next || playing) revealFocus(next || playing, next ? playing : null);
+    else syncScrollCues(el);
+  } else syncScrollCues(el);
+  // Badges follow whatever is on screen, including a cell the finger just panned.
   placeBadges();
 }
 // Each step number sits on its own border slot (badgeslots.js). The old "1·5" / "3+4" fold is gone:
