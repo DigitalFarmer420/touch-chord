@@ -287,6 +287,63 @@ html.expert.lay-pad-land:not(.kv):not(.gtr) .gtr-tabs button {
   padding: 0 18px;
   font-size: 20px;
 }
+/* iPad and desktop: Guitar is a row of the keyboard dock, not an overlay.
+   The tab strip and the diagrams share that row and line up with the chord grid. */
+html.expert.lay-pad-land:not(.kv).gtr .kb-wrap {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 8px;
+}
+html.expert.lay-pad-land:not(.kv).gtr .gtr-tabs {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 84px;
+  height: auto;
+  flex: 0 0 84px;
+  min-height: 0;
+  align-self: stretch;
+}
+html.expert.lay-pad-land:not(.kv).gtr .gtr-panel {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  flex: 1 1 auto;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+}
+html.expert.lay-pad-port:not(.kv).gtr .kb-wrap {
+  padding-top: 8px;
+  gap: 8px;
+}
+html.expert.lay-pad-port:not(.kv).gtr .gtr-tabs {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: auto;
+  height: 52px;
+  flex: 0 0 52px;
+}
+html.expert.lay-pad-port:not(.kv).gtr .gtr-panel {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
 html.expert.lay-pad-port:not(.kv) #xKeysChip,
 html.expert.lay-pad-land:not(.kv):not(.gtr) #xKeysChip {
   top: 8px !important;

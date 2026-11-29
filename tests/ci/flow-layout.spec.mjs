@@ -1041,6 +1041,88 @@ async function kidsPass(page, vp) {
   }
 }
 
+async function padFlow(page, vp) {
+  await boot(page, 'test=1&hour=21&expert=1');
+  const song = await page.evaluate(async () => {
+    const r = await fetch('tests/fixtures/upload/anh-v13.json');
+    return r.ok ? r.text() : '';
+  });
+  if (!song) {
+    add(vp, 'pad-flow', [{ kind: 'load', el: 'upload', detail: 'Anh fixture missing' }]);
+    return;
+  }
+  await page.evaluate(t => {
+    const b = document.querySelector('#styles button[data-style="lofi"]');
+    if (b) b.click();
+    if (window.__setKey) window.__setKey(3, 'major');
+    if (window.__upload) window.__upload.load(t);
+  }, song);
+  await page.waitForTimeout(400);
+  await page.evaluate(() => {
+    const up = document.getElementById('uploadPick');
+    if (up) up.hidden = true;
+    const songBtn = document.querySelector('#xTog button[data-v="song"]');
+    const on = songBtn && (songBtn.classList.contains('on') || songBtn.getAttribute('aria-selected') === 'true');
+    if (songBtn && !on) songBtn.click();
+  });
+  await page.waitForTimeout(200);
+  const check = async (guitar) => {
+    if (guitar) await page.evaluate(() => document.querySelector('#gtrTabs [data-gtr="guitar"]')?.click());
+    else await page.evaluate(() => document.querySelector('#gtrTabs [data-gtr="piano"]')?.click());
+    await page.waitForTimeout(200);
+    return page.evaluate(guitar => {
+      const box = sel => {
+        const n = document.querySelector(sel);
+        if (!n) return null;
+        const r = n.getBoundingClientRect();
+        return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height };
+      };
+      const land = document.documentElement.classList.contains('lay-pad-land');
+      const grid = box('.next-card'), sus = box('#sustainBtn'), ctl = box('#xCtl');
+      const src = box('#xSrc'), kb = box('.kb-wrap'), gtr = box('.gtr-panel');
+      const lines = [...document.querySelectorAll('#xSrc .x-stitle, #xSrc .x-lrow, #xSrc .x-lcap')];
+      const lr = lines.length ? Math.max(...lines.map(e => e.getBoundingClientRect().bottom)) : null;
+      const chips = [...document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note')].filter(e => {
+        const s = getComputedStyle(e);
+        return s.display !== 'none' && e.getBoundingClientRect().height > 1;
+      }).map(e => e.getBoundingClientRect().height);
+      const bad = [];
+      if (!grid || !sus || !src || !kb) bad.push('missing layout boxes');
+      else {
+        const gap = parseFloat(getComputedStyle(document.getElementById('app')).rowGap) || 0;
+        if (land) {
+          if (Math.abs(sus.t - grid.t) > 2) bad.push('sustain top ' + Math.round(sus.t) + ' grid ' + Math.round(grid.t));
+          if (ctl && Math.abs(ctl.b - grid.b) > 2) bad.push('controls bottom ' + Math.round(ctl.b) + ' grid ' + Math.round(grid.b));
+          if (Math.abs(grid.l - sus.r - gap) > 3) bad.push('rail gap ' + Math.round(grid.l - sus.r));
+          if (Math.abs(src.l - grid.l) > 2) bad.push('song bar is not on the grid');
+        } else {
+          if (Math.abs(grid.l - sus.l) > 2) bad.push('sustain is not under the grid');
+          if (Math.abs(sus.t - grid.b - gap) > 3) bad.push('control row gap ' + Math.round(sus.t - grid.b));
+        }
+        if (grid.b > kb.t + 1) bad.push('grid covers the instrument');
+        if (Math.abs(grid.r - kb.r) > 2) bad.push('grid and instrument widths differ');
+        if (lr != null && src.b - lr > 16) bad.push('lyric gap ' + Math.round(src.b - lr));
+        if (guitar && gtr) {
+          if (gtr.t < kb.t - 1 || gtr.b > kb.b + 1 || gtr.r > kb.r + 1) bad.push('guitar dock is outside the instrument row');
+          if (kb.r - gtr.r > 16) bad.push('guitar dock leaves ' + Math.round(kb.r - gtr.r) + 'px');
+        }
+      }
+      if (chips.length) {
+        const lo = Math.min(...chips), hi = Math.max(...chips);
+        if (hi - lo > 2) bad.push('chip heights ' + Math.round(lo) + ' to ' + Math.round(hi));
+        if (lo + 0.5 < 44) bad.push('chip ' + Math.round(lo) + 'px');
+      }
+      return bad;
+    }, guitar);
+  };
+  const bad = [];
+  for (const guitar of [false, true]) {
+    const hit = await check(guitar);
+    hit.forEach(d => bad.push((guitar ? 'guitar ' : 'piano ') + d));
+  }
+  if (bad.length) add(vp, 'pad-flow', bad.map(d => ({ kind: 'chip', el: '#app', detail: d })));
+}
+
 async function ipadGrid(browser, port) {
   const vp = '768x1024';
   const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
@@ -1630,6 +1712,12 @@ try {
         add(vp, 'columns', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
+    if (vp === '820x1180' || vp === '1180x820') {
+      try { await padFlow(page, vp); }
+      catch (err) {
+        add(vp, 'pad-flow', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
+    }
     if (vp === '360x640' || vp === '384x700' || vp === '412x760' || vp === '412x915' || vp === '780x360' || vp === '820x1180' || vp === '1180x820') {
       try { await octaveGrid(page, vp); }
       catch (err) {
@@ -1702,6 +1790,20 @@ try {
       }
     }
     await ctx.close();
+  }
+  for (const [w, h] of [[1280, 800], [1440, 900]]) {
+    const vp = w + 'x' + h;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    ctx._flowPort = port;
+    await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
+    const page = await ctx.newPage();
+    page.context()._flowPort = port;
+    try { await padFlow(page, vp); }
+    catch (err) {
+      add(vp, 'pad-flow', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+    }
+    await ctx.close();
+    console.log(vp + '  ' + hits.filter(x => x.vp === vp).length + ' hits');
   }
   await ipadGrid(browser, port);
 } finally {

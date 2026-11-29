@@ -218,6 +218,22 @@ html.expert.lay-pad-land:where(:not(.kv)) #xTop > .x-b, html.expert.lay-pad-land
 html.expert.lay-pad-land:where(:not(.kv)) #xTop > #xHelp.x-help { width: 64px !important; min-width: 64px !important; max-width: 64px !important; flex: 0 0 64px !important; aspect-ratio: auto !important; }
 html.expert.lay-pad-land:where(:not(.kv)) #xTog button { height: 100% !important; min-height: 0 !important; }
 html.expert.lay-pad-land:where(:not(.kv)) #xSrc .x-pbar { height: 90px !important; min-height: 90px !important; box-sizing: border-box !important; }
+/* iPad and desktop: the left rail, the song bar and the chord grid share one grid.
+   Each stretches to its cell, so the rail meets the grid and the grid fills its panel. */
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) #sustainBtn,
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) #xCtl,
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) .next-card,
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) #xSrc {
+  align-self: stretch;
+  justify-self: stretch;
+  min-height: 0;
+  height: auto;
+}
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) #suggest.ss {
+  height: 100% !important;
+  min-height: 0 !important;
+  align-content: stretch;
+}
 
 /* ===== 5. Settings sheet (Simple and Expert; the Kids grown-up sheet is untouched) ===== */
 :where(html:not(.kv)) .ms-sheet { border-radius: 24px 24px 0 0 !important; }
