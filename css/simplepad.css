@@ -55,15 +55,14 @@ html.simple.lay-pad-land #suggest .nxd, html.simple.lay-pad-port #suggest .nxd {
    Expert's Lock: white, 1.5-px #E2D6C4 border, 12-px radius, 72 x 78, padlock over "Lock". upPlaceLock() still places it. */
 html.simple.lay-pad-land #sbLock:not([hidden]), html.simple.lay-pad-port #sbLock:not([hidden]) {
   display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-  width: 72px; margin-top: 0; padding: 0; box-sizing: border-box; overflow: hidden;
+  width: 72px; min-height: 44px; margin-top: 0; padding: 2px 0; box-sizing: border-box; overflow: visible;
   background: #FFFFFF !important; border: 1.5px solid #E2D6C4 !important; color: #2B2118 !important; border-radius: 12px;
   font: 700 13px Nunito, system-ui, sans-serif; box-shadow: none; }
 /* Lamp (PR #5, Uiux): the Day white tile stood out on the dark lyric card; Lamp uses Simple's dark card, line and ink. */
 html.simple:not(.s-day).lay-pad-land #sbLock:not([hidden]), html.simple:not(.s-day).lay-pad-port #sbLock:not([hidden]) {
   background: var(--x-card) !important; border-color: var(--line) !important; color: var(--x-ink) !important; }
-html.simple.lay-pad-land #sbLock svg, html.simple.lay-pad-port #sbLock svg { display: none; }
-html.simple.lay-pad-land #sbLock::before, html.simple.lay-pad-port #sbLock::before { content: "\1F513"; font-size: 15px; line-height: 1.1; }
-html.simple.lay-pad-land #sbLock[aria-pressed="true"]::before, html.simple.lay-pad-port #sbLock[aria-pressed="true"]::before { content: "\1F512"; }
+html.simple.lay-pad-land #sbLock svg, html.simple.lay-pad-port #sbLock svg { display: block; width: 18px; height: 18px; flex: 0 0 auto; }
+html.simple.lay-pad-land #sbLock::before, html.simple.lay-pad-port #sbLock::before { content: none; }
 
 /* ▶| play-next: Expert's skip-next glyph, teal fill (#2A8075, Expert's --x-next since #10), white icon. */
 html.simple.lay-pad-land #prog .pg-step, html.simple.lay-pad-port #prog .pg-step { background: #2A8075; border-color: #2A8075; color: #FFFFFF; }

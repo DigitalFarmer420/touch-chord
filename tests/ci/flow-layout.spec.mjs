@@ -1903,6 +1903,122 @@ async function n71(page, vp) {
   if (bad.length) add(vp, 'next-dot', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
 }
 
+async function n75(page, vp) {
+  const bad = [];
+  if (vp === '360x780') {
+    for (const mode of ['expert', 'simple']) {
+      await boot(page, mode === 'expert' ? 'test=1&hour=21&expert=1' : 'test=1&hour=21');
+      if (mode === 'simple') await toSimple(page);
+      await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="rnb"]'); if (b) b.click(); });
+      if (!(await loadSong(page, LONG))) { bad.push(mode + ' All I Ask did not load'); continue; }
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(4, 'major'); });
+      await page.waitForTimeout(200);
+      await showSong(page);
+      await page.evaluate(() => { if (window.__progApi) window.__progApi.next(); });
+      await page.waitForTimeout(80);
+      await page.evaluate(() => { if (window.__progApi) window.__progApi.next(); });
+      await page.waitForTimeout(150);
+      const stayed = await page.evaluate(() => {
+        const g = document.getElementById('suggest');
+        if (g.scrollWidth <= g.clientWidth + 8) return { skip: true };
+        g.scrollLeft = 0;
+        g.dispatchEvent(new Event('scroll'));
+        return { skip: false };
+      });
+      if (!stayed.skip) {
+        await page.waitForTimeout(250);
+        const left = await page.evaluate(() => document.getElementById('suggest').scrollLeft);
+        if (left > 8) bad.push(mode + ' grid snapped back to ' + Math.round(left));
+        const played = await page.evaluate(() => {
+          const g = document.getElementById('suggest');
+          const chip = [...g.querySelectorAll('.ss-chip, .ss-note')].find(e => {
+            if (getComputedStyle(e).display === 'none') return false;
+            const r = e.getBoundingClientRect();
+            const gr = g.getBoundingClientRect();
+            return r.width > 8 && r.left >= gr.left - 1 && r.right <= gr.left + gr.width * 0.45;
+          });
+          if (!chip) return '';
+          const before = document.getElementById('symbol').textContent;
+          const r = chip.getBoundingClientRect();
+          chip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9, clientX: r.left + 4, clientY: r.top + 4, button: 0 }));
+          chip.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 9, clientX: r.left + 4, clientY: r.top + 4, button: 0 }));
+          return before + '→' + document.getElementById('symbol').textContent;
+        });
+        if (played && played.split('→')[0] === played.split('→')[1]) bad.push(mode + ' far chord did not play (' + played + ')');
+      }
+    }
+  }
+  if (vp === '780x320') {
+    await boot(page, 'test=1&hour=21&expert=1');
+    if (!(await loadSong(page, DENSE35))) bad.push('share song did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(200);
+      await showSong(page);
+      await page.waitForTimeout(200);
+      const held = await page.evaluate(() => {
+        const shares = [...document.querySelectorAll('#suggest .ss-share')].filter(s => s.scrollWidth > s.clientWidth + 8 && s.querySelector('.nxdot, .ss-chip'));
+        const share = shares.find(s => s.querySelector('.nxdot')) || shares[0];
+        if (!share) return null;
+        share.dataset.panStay = '1';
+        share.scrollLeft = share.scrollWidth;
+        share.dispatchEvent(new Event('scroll'));
+        return share.scrollLeft;
+      });
+      if (held == null) bad.push('no overflowing shared cell');
+      else {
+        await page.waitForTimeout(250);
+        const after = await page.evaluate(() => {
+          const share = document.querySelector('#suggest .ss-share[data-pan-stay="1"]');
+          const end = share.scrollWidth - share.clientWidth;
+          const chip = [...share.querySelectorAll('.ss-chip')].filter(e => getComputedStyle(e).display !== 'none').pop();
+          const before = document.getElementById('symbol').textContent;
+          if (chip) {
+            const r = chip.getBoundingClientRect();
+            chip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 11, clientX: r.left + r.width / 2, clientY: r.top + 4, button: 0 }));
+            chip.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 11, clientX: r.left + r.width / 2, clientY: r.top + 4, button: 0 }));
+          }
+          return { left: share.scrollLeft, end: end, before: before, after: document.getElementById('symbol').textContent, name: chip ? (chip.innerText || '').replace(/\s+/g, ' ').trim() : '' };
+        });
+        if (after.end - after.left > 8) bad.push('share snapped back to ' + Math.round(after.left) + ' of ' + Math.round(after.end));
+        if (after.before === after.after) bad.push('revealed chord did not play (' + after.name + ')');
+      }
+    }
+  }
+  if (vp === '768x1024' || vp === '820x1180' || vp === '1180x820') {
+    await boot(page, 'test=1&hour=21');
+    await toSimple(page);
+    if (!(await loadSong(page, LONG))) bad.push('lock song did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(5, 'major'); });
+      await page.waitForTimeout(250);
+      await showSong(page);
+      await page.waitForTimeout(200);
+      const lock = await page.evaluate(() => {
+        const lk = document.getElementById('sbLock');
+        if (!lk || lk.hidden || getComputedStyle(lk).display === 'none') return 'Lock is hidden';
+        const br = lk.getBoundingClientRect();
+        if (br.height < 44) return 'Lock is ' + Math.round(br.height) + 'px';
+        const icon = lk.querySelector('svg');
+        if (!icon) return 'Lock has no padlock';
+        const ir = icon.getBoundingClientRect();
+        if (ir.height < 8) return 'padlock is ' + Math.round(ir.height) + 'px';
+        if (ir.top < br.top - 1 || ir.bottom > br.bottom + 1 || ir.left < br.left - 1 || ir.right > br.right + 1) return 'padlock is clipped';
+        const hit = [...document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note')].filter(e => {
+          if (getComputedStyle(e).display === 'none') return false;
+          const r = e.getBoundingClientRect();
+          const w = Math.min(br.right, r.right) - Math.max(br.left, r.left);
+          const h = Math.min(br.bottom, r.bottom) - Math.max(br.top, r.top);
+          return w > 1 && h > 1;
+        });
+        return hit.length ? hit.length + ' chips under the Lock' : '';
+      });
+      if (lock) bad.push(lock);
+    }
+  }
+  if (bad.length) add(vp, 'pan-stay', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
+}
+
 async function n65to70(page, vp) {
   const bad = [];
   if (vp === '360x780') {
@@ -2206,6 +2322,10 @@ try {
       }
     }
     if (vp === '360x780' || vp === '780x360' || vp === '820x1180' || vp === '1180x820') {
+      try { await n75(page, vp); }
+      catch (err) {
+        add(vp, 'pan-stay', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
       try { await n71(page, vp); }
       catch (err) {
         add(vp, 'next-dot', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
@@ -2265,6 +2385,10 @@ try {
       }
     }
     if (vp === '780x320') {
+      try { await n75(page, vp); }
+      catch (err) {
+        add(vp, 'pan-stay', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
       try { await n71(page, vp); }
       catch (err) {
         add(vp, 'next-dot', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
@@ -2310,6 +2434,10 @@ try {
     try { await n71(page, vp); }
     catch (err) {
       add(vp, 'next-dot', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+    }
+    try { await n75(page, vp); }
+    catch (err) {
+      add(vp, 'pan-stay', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
     }
     await ctx.close();
     console.log(vp + '  ' + hits.filter(x => x.vp === vp).length + ' hits');
