@@ -1,23 +1,23 @@
 // The chord table / scale strip: model, chips, taps, preview, fitting.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.9";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.9";
-import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.9";
-import { paintKidChip } from "../kids.js?v=2026.11.29.9";
-import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.9";
-import { rootColumn } from "../songs/jam.js?v=2026.11.29.9";
-import { setItemState, progSync, progDecorate, placeBadges } from "../songs/playback.js?v=2026.11.29.9";
-import { state, fingers, shared } from "../state.js?v=2026.11.29.9";
-import { Theory } from "../theory/index.js?v=2026.11.29.9";
-import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.9";
-import { accSym } from "../theory/spelling.js?v=2026.11.29.9";
-import { paHintMiss } from "./hints.js?v=2026.11.29.9";
-import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.9";
-import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.9";
-import { updateSymbol } from "./nowbox.js?v=2026.11.29.9";
-import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.9";
-import { paintProg } from "./progbar.js?v=2026.11.29.9";
-import { fxTapPulse } from "./pulse.js?v=2026.11.29.9";
-import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.9";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.10";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.10";
+import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.10";
+import { paintKidChip } from "../kids.js?v=2026.11.29.10";
+import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.10";
+import { rootColumn } from "../songs/jam.js?v=2026.11.29.10";
+import { setItemState, progSync, progDecorate, placeBadges, syncGridFrame } from "../songs/playback.js?v=2026.11.29.10";
+import { state, fingers, shared } from "../state.js?v=2026.11.29.10";
+import { Theory } from "../theory/index.js?v=2026.11.29.10";
+import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.10";
+import { accSym } from "../theory/spelling.js?v=2026.11.29.10";
+import { paHintMiss } from "./hints.js?v=2026.11.29.10";
+import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.10";
+import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.10";
+import { updateSymbol } from "./nowbox.js?v=2026.11.29.10";
+import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.10";
+import { paintProg } from "./progbar.js?v=2026.11.29.10";
+import { fxTapPulse } from "./pulse.js?v=2026.11.29.10";
+import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.10";
 const suggestTapAt = 0;   // last touch/pen tap on a Next chip (click de-dupe)
 var suggestSeq;
 
@@ -418,17 +418,31 @@ export function wireStripTap(b, item) {
   // v53: hold like a key (see stripDown / stripUp). Pressed look lasts the whole hold.
   var pressT = 0, upAt = 0;
   function unpress() { clearTimeout(pressT); pressT = setTimeout(function () { b.classList.remove("press"); }, 120); }
-  function inShare() { return b.closest && b.closest(".ss-share"); }
+  function panTarget() {
+    var share = b.closest && b.closest(".ss-share");
+    if (share && share.scrollWidth > share.clientWidth + 4) return share;
+    var grid = b.closest && b.closest("#suggest");
+    if (grid && grid.scrollWidth > grid.clientWidth + 4) return grid;
+    return null;
+  }
   b.addEventListener("pointerdown", function (e) {
     if (e.button != null && e.button !== 0) return;
     clearTimeout(pressT);
+    clearTimeout(b._tcHold);
     b.classList.add("press");
-    // A shared cell scrolls by touch. The chip owns the gesture and moves the
-    // cell itself, so a drag is a pan and a tap that does not move still plays.
-    var share = inShare();
-    if (share) {
-      b._tcDrag = { x: e.clientX, y: e.clientY, moved: false, left: share.scrollLeft, share: share };
+    // A sideways drag pans the shared cell, or the whole grid when that
+    // scrolls. A finger that stays down sounds the chord after a short hold,
+    // so a press is heard before the finger lifts and a drag stays silent.
+    var pan = panTarget();
+    if (pan) {
+      b._tcDrag = { x: e.clientX, y: e.clientY, moved: false, played: false, left: pan.scrollLeft, pan: pan, pid: e.pointerId };
       try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      b._tcHold = setTimeout(function () {
+        var d = b._tcDrag;
+        if (!d || d.moved || d.played) return;
+        d.played = true;
+        stripPress(b, item, { pointerId: d.pid, timeStamp: performance.now() });
+      }, 100);
       return;
     }
     try { b.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -437,17 +451,34 @@ export function wireStripTap(b, item) {
   b.addEventListener("pointermove", function (e) {
     var d = b._tcDrag;
     if (!d) return;
-    if (Math.abs(e.clientX - d.x) > 8 || Math.abs(e.clientY - d.y) > 8) d.moved = true;
-    if (d.moved && d.share) d.share.scrollLeft = d.left - (e.clientX - d.x);
+    var dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+      d.moved = true;
+      clearTimeout(b._tcHold);
+      if (d.played) { stripUp(d.pid); d.played = false; d.cancelled = true; }
+    }
+    if (d.moved && d.pan && Math.abs(dx) >= Math.abs(dy)) d.pan.scrollLeft = d.left - dx;
   });
   b.addEventListener("touchmove", function (e) {
     var d = b._tcDrag;
-    if (!d || !d.share || !e.touches || !e.touches[0]) return;
-    var dx = e.touches[0].clientX - d.x;
-    if (Math.abs(dx) > 8 || Math.abs(e.touches[0].clientY - d.y) > 8) d.moved = true;
-    if (d.moved) { d.share.scrollLeft = d.left - dx; e.preventDefault(); }
+    if (d && d.moved) e.preventDefault();
   }, { passive: false });
-  function up(e) { upAt = Date.now(); unpress(); stripUp(e.pointerId); }
+  function up(e) {
+    clearTimeout(b._tcHold);
+    upAt = Date.now();
+    unpress();
+    var d = b._tcDrag;
+    if (d && d.pan) {
+      if (d.played) stripUp(e.pointerId);
+      else if (!d.moved && !d.cancelled) {
+        stripPress(b, item, e);
+        stripUp(e.pointerId);
+        d.played = true;
+      }
+      return;
+    }
+    stripUp(e.pointerId);
+  }
   b.addEventListener("pointerup", up);
   b.addEventListener("pointercancel", up);
   b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
@@ -455,7 +486,7 @@ export function wireStripTap(b, item) {
   b.addEventListener("click", function (e) {
     var drag = b._tcDrag;
     b._tcDrag = null;
-    if (drag && drag.moved) { e.preventDefault(); e.stopPropagation(); return; }
+    if (drag && (drag.moved || drag.played || drag.cancelled)) { e.preventDefault(); e.stopPropagation(); return; }
     if (drag) { stripPress(b, item, e); return; }
     if (upAt && Date.now() - upAt < 700) { upAt = 0; return; }
     if (kidsGoldPad(b)) { kidsGoldGo(b, "pad"); return; }   // v79 (Enter / Space)
@@ -608,6 +639,7 @@ function fitLong(ch) {
 export function fitStrip() {
   var el = document.getElementById("suggest");
   if (!el || !el.firstChild) return;
+  syncGridFrame();
   var chips = el.querySelectorAll(".ss-chip");
   function overC(c) { return c.scrollWidth > c.clientWidth + 0.5 || c.scrollHeight > c.clientHeight + 0.5; }
   function nOver() { var n = 0; for (var i = 0; i < chips.length; i++) if (overC(chips[i])) n++; return n; }
@@ -632,6 +664,15 @@ export function fitStrip() {
   for (var c0 = 0; c0 < chips.length; c0++) chips[c0].classList.remove("sq", "st1", "c2", "sb3", "ell");
   var fs = parseFloat(getComputedStyle(el).getPropertyValue("--ss-fs")) || 16;
   var fl = Math.ceil(11 / fs * 100) / 100;   // chip names never below 11 px
+  // Simple names stay readable. A crowded song pans instead of shrinking the
+  // label into a 9–12 px caption.
+  if (document.documentElement.classList.contains("simple")) {
+    el.style.setProperty("--ss-k", "1");
+    var sample = el.querySelector(".ss-chip");
+    var base = sample ? parseFloat(getComputedStyle(sample).fontSize) : 18;
+    // Stacked names use a 2px smaller size, so the floor is set from that.
+    if (base > 4) fl = Math.max(fl, Math.round(15 / (base - 2) * 100) / 100);
+  }
   // v53 Simple: one line only. v55 full mode: the numeral sits beside the name; a chip where
   // it doesn't fit drops its numeral (the note row shows it underneath). Numerals never wrap.
   // Only if names alone still don't fit: no numerals with the root over the quality (.stack).
@@ -687,9 +728,7 @@ export function fitStrip() {
   if (rowH && colW) el.style.setProperty("--ss-nb", Math.floor(Math.min(rowH, colW)) + "px");
   if (rowH) el.style.setProperty("--ss-nh", Math.floor(rowH) + "px");
   el.style.removeProperty("--tx");
-  Array.prototype.forEach.call(el.querySelectorAll(".ss-share"), function (share) {
-    share.classList.toggle("ss-more", share.scrollWidth > share.clientWidth + 4);
-  });
+  syncGridFrame();
   placeBadges();
 }
 

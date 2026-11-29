@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.29.9";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.11.29.9";
-import { sameChord } from "../songs/presets.js?v=2026.11.29.9";
-import { upSelected } from "../songs/song.js?v=2026.11.29.9";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.9";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.9";
+import { prog } from "../songs/playback.js?v=2026.11.29.10";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.11.29.10";
+import { sameChord } from "../songs/presets.js?v=2026.11.29.10";
+import { upSelected } from "../songs/song.js?v=2026.11.29.10";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.10";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.10";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -173,7 +173,70 @@ export function groupShares(el) {
       share.appendChild(chip);
     });
     share.classList.toggle("ss-more", list.length > 1);
+    if (!share._tcCue) {
+      share._tcCue = true;
+      share.addEventListener("scroll", function () { cueShare(share); }, { passive: true });
+    }
   });
+}
+
+// Extra pitch columns stay on screen when a chip would still be at least 44px.
+// When they would not, each chip keeps that width and the grid scrolls.
+export function sizePitchColumns(el) {
+  if (!el) return;
+  var halves = +(el.dataset.pitchHalves || 0);
+  if (!(halves > 14)) {
+    el.classList.remove("ss-pitch");
+    el.style.removeProperty("grid-template-columns");
+    el.style.removeProperty("overflow-x");
+    return;
+  }
+  el.classList.add("ss-pitch");
+  var lbl = el.querySelector(".ss-lbl");
+  var room = el.clientWidth - (lbl ? lbl.offsetWidth : 0);
+  if (room < 80) return;
+  var slots = halves / 2;
+  var chip = slots > 0 ? room / slots : 0;
+  var min = chip >= 44 ? 0 : 22;
+  el.style.setProperty("--song-halves", String(halves));
+  el.style.setProperty("grid-template-columns", "var(--ss-lbl) 0px repeat(" + halves + ", minmax(" + min + "px, 1fr)) 0px", "important");
+  if (min > 0) el.style.setProperty("overflow-x", "auto", "important");
+  else el.style.removeProperty("overflow-x");
+}
+
+export function cueShare(share) {
+  if (!share) return;
+  var over = share.scrollWidth > share.clientWidth + 4;
+  share.classList.toggle("ss-more", over);
+  share.classList.toggle("ss-cue-l", over && share.scrollLeft > 2);
+  share.classList.toggle("ss-cue-r", over && share.scrollLeft + share.clientWidth < share.scrollWidth - 2);
+}
+
+export function syncScrollCues(el) {
+  if (!el) return;
+  var over = el.scrollWidth > el.clientWidth + 4;
+  el.classList.toggle("ss-pan", over);
+  el.classList.toggle("ss-pan-l", over && el.scrollLeft > 2);
+  el.classList.toggle("ss-pan-r", over && el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  Array.prototype.forEach.call(el.querySelectorAll(".ss-share"), cueShare);
+}
+
+// Keep the highlighted chord inside the grid, and inside its shared cell.
+export function revealChip(chip) {
+  if (!chip || !chip.getBoundingClientRect) return;
+  var grid = chip.closest ? chip.closest("#suggest") : null;
+  var share = chip.closest ? chip.closest(".ss-share") : null;
+  function into(scroller, node) {
+    if (!scroller || !node) return;
+    var s = scroller.getBoundingClientRect();
+    var r = node.getBoundingClientRect();
+    if (r.width < 1) return;
+    if (r.left < s.left + 2) scroller.scrollLeft -= s.left + 2 - r.left;
+    else if (r.right > s.right - 2) scroller.scrollLeft += r.right - (s.right - 2);
+  }
+  into(share, chip);
+  into(grid, share || chip);
+  if (grid) syncScrollCues(grid);
 }
 
 // Give every pitch slot its own column. An out-of-key chord between two notes
@@ -204,13 +267,11 @@ export function applyPitchGrid(el) {
     var c = col(1 + 2 * i);
     if (c) g.style.gridColumn = c;
   });
-  if (plan.halves > 14) {
-    el.style.setProperty("--song-halves", String(plan.halves));
-    el.style.setProperty("grid-template-columns", "var(--ss-lbl) minmax(0, 1fr) repeat(" + plan.halves + ", minmax(22px, 1fr)) minmax(0, 1fr)", "important");
-    el.style.setProperty("overflow-x", "auto");
-  } else {
-    el.style.removeProperty("grid-template-columns");
-    el.style.removeProperty("overflow-x");
+  el.dataset.pitchHalves = String(plan.halves);
+  sizePitchColumns(el);
+  if (!el._tcPanCue) {
+    el._tcPanCue = true;
+    el.addEventListener("scroll", function () { syncScrollCues(el); }, { passive: true });
   }
   // The end column is the out-of-key root. A second gutter beside it only
   // steals width the squeezed notes need.

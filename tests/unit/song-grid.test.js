@@ -107,7 +107,7 @@ test('N49 a short portrait grid keeps 44px rows and scrolls the rest sideways', 
   assert.match(row4, /\[h-start g-start\][\s\S]*\[n-end s-start\][\s\S]*\[s-end t-start\]/);
   assert.doesNotMatch(row3, /b-start|t-start/);
   assert.doesNotMatch(row2, /b-start|s-start|t-start/);
-  assert.match(LOOK, /#suggest\.ss\.song-more \{[\s\S]*?mask-image:\s*linear-gradient\(90deg/);
+  assert.match(LOOK, /#suggest\.ss\.ss-pan-r \{[\s\S]*?mask-image:\s*linear-gradient\(90deg/);
   assert.doesNotMatch(LOOK, /lay-phone-port:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest \.ss-chip:not\(\.ss-off\) \{ min-height:\s*0/);
 });
 
