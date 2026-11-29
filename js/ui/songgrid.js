@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.28.4";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.28.4";
-import { sameChord } from "../songs/presets.js?v=2026.11.28.4";
-import { upSelected } from "../songs/song.js?v=2026.11.28.4";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.28.4";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.28.4";
+import { prog } from "../songs/playback.js?v=2026.11.29.1";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit } from "../songs/jam.js?v=2026.11.29.1";
+import { sameChord } from "../songs/presets.js?v=2026.11.29.1";
+import { upSelected } from "../songs/song.js?v=2026.11.29.1";
+import { state, shared, scheduleSave } from "../state.js?v=2026.11.29.1";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.29.1";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -193,10 +193,10 @@ export function decorateSongGrid(el, chipEls, noteEls, rows) {
       return;
     }
     var s = g.step;
-    var mood = songMood(s.item);
+    var face = songChipFace(s);
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "ss-chip tmp " + mood + " r-" + (cell.line || "h") + (s.outside ? " borrowed" : "");
+    b.className = "ss-chip tmp " + face.mood + " r-" + (cell.line || "h") + (face.borrowed ? " borrowed" : "");
     b.style.gridRow = cell.line;
     b.style.gridColumn = (2 + cell.hc) + " / span 2";
     var lab = stripLabel(s.item), rn = prettyAcc(s.item.rootName);
@@ -239,9 +239,14 @@ export function layoutSongGrid(el) {
   var song = songChordList(prog.steps);
   var list = Array.prototype.slice.call(chips);
   list.forEach(function (c) {
-    if (song.some(function (s) { return sameSongChord(s, chipItem(c)); })) {
+    var matched = null;
+    for (var si = 0; si < prog.steps.length; si++) {
+      if (sameSongChord(prog.steps[si].item, chipItem(c))) { matched = prog.steps[si]; break; }
+    }
+    if (matched) {
       c.classList.add("ss-song");
       paintSongMood(c);
+      c.classList.toggle("borrowed", songChipFace(matched).borrowed);
     } else { c.classList.add("ss-off"); c.setAttribute("aria-hidden", "true"); }
   });
   if (JAM_IN_SONG && state.jam) {

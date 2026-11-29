@@ -59,7 +59,7 @@ test('a borrowed song chord keeps the quality fill and a dashed coral outline', 
   assert.match(LOOK, /#suggest \.ss-chip\.minor \{[^}]*background:\s*var\(--tc-minor\)/);
   assert.ok(contrast('#10372E', '#7ED9BF') >= 4.5, 'major ink');
   assert.ok(contrast('#1C2552', '#A3B4F2') >= 4.5, 'minor ink');
-  assert.ok(contrast('#FFF3E6', '#6E5D52') >= 4.5, 'tension ink');
+  assert.ok(contrast('#F4EAD9', '#6E5C4C') >= 4.5, 'shared tension ink');
   assert.ok(contrast('#A34B1C', '#F6EFE3') >= 3, 'day coral on cream');
   assert.match(LOOK, /ss-chip\.ss-jam\.borrowed[\s\S]{0,240}border-color:\s*#F2A48A/, 'jam outline chips stay as they were');
   assert.doesNotMatch(LOOK, /\.ss-note\.ss-off/, 'the scale-row buttons stay visible');
@@ -69,7 +69,10 @@ test('a borrowed song chord keeps the quality fill and a dashed coral outline', 
 });
 
 test('N50 expert song tension chips keep the taupe fill at 4.5:1', () => {
-  assert.match(LOOK, /#suggest \.ss-chip\.ss-song\.tension,\s*html\.expert:where\(:not\(\.kv\)\) #suggest \.ss-chip\.ss-song\.dim \{\s*background:\s*var\(--x-tension\) !important;\s*color:\s*#F4EAD9 !important;/);
+  assert.match(LOOK, /--tc-tension:\s*#6E5C4C/);
+  assert.match(LOOK, /--tc-tension-ink:\s*#F4EAD9/);
+  assert.match(LOOK, /#suggest \.ss-chip\.ss-song\.tension,\s*html\.expert:where\(:not\(\.kv\)\) #suggest \.ss-chip\.ss-song\.dim \{\s*background:\s*var\(--tc-tension\) !important;\s*color:\s*var\(--tc-tension-ink\) !important;/);
+  assert.match(LOOK, /\.ss \.ss-chip\.tension \{[^}]*color:\s*var\(--tc-tension-ink\) !important/);
   assert.ok(contrast('#F4EAD9', '#6E5C4C') >= 4.5, 'taupe ink');
 });
 
