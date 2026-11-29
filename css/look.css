@@ -384,11 +384,8 @@ html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xS
 html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2 {
   grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
 }
-html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2 .ss-chip:not(.ss-off),
-html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-3 .ss-chip:not(.ss-off),
-html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-4 .ss-chip:not(.ss-off) { min-height: 44px; }
 html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss:not(.song-rows-2):not(.song-rows-3):not(.song-rows-4) .ss-chip:not(.ss-off) { min-height: 0; }
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
 /* Day: the same hues, dark enough to read on the cream grid. */
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor,
 html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor { border-color: #31408F !important; color: #31408F !important; }

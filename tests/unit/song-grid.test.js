@@ -116,7 +116,7 @@ test('N57 phone landscape gives each open row its own 44px track', () => {
   assert.doesNotMatch(land3, /b-start|t-start/);
   assert.doesNotMatch(land2, /b-start|s-start|t-start/);
   assert.match(LOOK, /lay-phone-land:where\(:not\(\.kv\)\):is\(:has\(#xSrc\.x-mode-song\), :has\(#xSrc\.x-mode-prog\)\) #suggest\.ss\.song-rows-3,[\s\S]*overflow-y:\s*hidden/);
-  assert.match(LOOK, /song-rows-4 \.ss-chip:not\(\.ss-off\) \{ min-height:\s*44px/);
+  assert.match(LOOK, /lay-phone-land:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest \.ss-chip:not\(\.ss-off\) \{ min-height:\s*0/);
   const grid = readFileSync(new URL('../../js/ui/songgrid.js', import.meta.url), 'utf8');
   assert.match(grid, /lay-phone-port[\s\S]{0,80}lay-phone-land/);
 });
