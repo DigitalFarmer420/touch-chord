@@ -1170,19 +1170,11 @@ async function columnAlign(page, vp) {
       if (at >= 0) return 1 + 2 * at;
       let below = 0;
       pcs.forEach(x => { if (x < pc) below++; });
-      if (below > 0 && below < pcs.length) {
-        const dlo = (pc - pcs[below - 1] + 12) % 12, dhi = (pcs[below] - pc + 12) % 12;
-        if (dlo === dhi) return 2 * below;
-        return 1 + 2 * (dlo < dhi ? below - 1 : below);
-      }
-      let best = 0, bd = 99;
-      pcs.forEach((x, n) => {
-        const d = Math.min((pc - x + 12) % 12, (x - pc + 12) % 12);
-        if (d < bd) { bd = d; best = n; }
-      });
-      return 1 + 2 * best;
+      return 2 * below;
     }
     function midOf(hc) {
+      if (hc <= 0) return notes[0].mid - notes[0].w / 2;
+      if (hc >= 14) return notes[notes.length - 1].mid + notes[notes.length - 1].w / 2;
       if (hc % 2 === 1) return notes[(hc - 1) / 2].mid;
       const i = hc / 2;
       return (notes[i - 1].mid + notes[i].mid) / 2;

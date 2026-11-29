@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.11.29.3";
-import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.3";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.3";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.3";
+import { keyRootSpell } from "../keys.js?v=2026.11.29.4";
+import { scaleDegrees } from "../theory/keys.js?v=2026.11.29.4";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.11.29.4";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.11.29.4";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -205,11 +205,13 @@ export function songChipFace(step) {
 var SONG_ROWS = ["bright", "happy", "sad", "tension"];
 var SONG_LINE = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
-// Half-column of a root against the seven scale notes (already sorted by pitch).
-// An in-key root uses that note's column. A root between two notes sits on the
-// boundary when it is equally close to both, and on the closer note otherwise.
-// A root past either end shares the nearest end note's column, so it lines up
-// with that key instead of hanging in the gutter.
+// Half-column of a root against the seven scale notes, in the order the row
+// reads left to right (pitch going up, not wrapped around the octave).
+// An in-key root uses that note's column. An out-of-key root sits in the gap
+// after every scale note that is lower than it: the left edge when it is
+// below the first note, the right edge when it is above the last, and the
+// boundary between its two neighbors otherwise. B in C minor is above Bb, so
+// it is the right edge, not the C column.
 export function rootColumn(pc, scalePcs) {
   pc = wrap12(pc);
   var pcs = [];
@@ -219,18 +221,7 @@ export function rootColumn(pc, scalePcs) {
   if (at >= 0) return 1 + 2 * at;
   var below = 0;
   for (var k = 0; k < pcs.length; k++) if (pcs[k] < pc) below++;
-  if (below > 0 && below < pcs.length) {
-    var dlo = (pc - pcs[below - 1] + 12) % 12;
-    var dhi = (pcs[below] - pc + 12) % 12;
-    if (dlo === dhi) return 2 * below;
-    return 1 + 2 * (dlo < dhi ? below - 1 : below);
-  }
-  var best = 0, bd = 99;
-  for (var n = 0; n < pcs.length; n++) {
-    var d = Math.min((pc - pcs[n] + 12) % 12, (pcs[n] - pc + 12) % 12);
-    if (d < bd) { bd = d; best = n; }
-  }
-  return pcs.length ? 1 + 2 * best : 1;
+  return 2 * below;
 }
 
 export function songRowTemplate(extra) {

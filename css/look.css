@@ -369,6 +369,11 @@ html.expert.lay-phone-land:where(:not(.kv)) #suggest.ss.song-more {
    chrome). Five rows cannot be 44px, and a 0px bright row painted C7 / E♭ / A♭
    as slivers under G7. .song-rows-N opens only the rows that fit, each on its
    own track. Chords from a closed row continue in extra columns. */
+/* An out-of-key root at the end of the row spans the gutter. The half-columns
+   are at least 22px when the song scrolls, so the gutter has to be too, or
+   that chip is only one column wide. */
+html.expert:is(.lay-phone-port, .lay-phone-land):where(:not(.kv)) #suggest.ss.gutl { --ss-gutl: minmax(22px, 1fr); }
+html.expert:is(.lay-phone-port, .lay-phone-land):where(:not(.kv)) #suggest.ss.gutr { --ss-gutr: minmax(22px, 1fr); }
 html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2,
 html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-3,
 html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-4 {

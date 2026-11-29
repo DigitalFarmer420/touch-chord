@@ -1,23 +1,23 @@
 // The chord table / scale strip: model, chips, taps, preview, fitting.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.3";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.3";
-import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.3";
-import { paintKidChip } from "../kids.js?v=2026.11.29.3";
-import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.3";
-import { rootColumn } from "../songs/jam.js?v=2026.11.29.3";
-import { setItemState, progSync, progDecorate, placeBadges } from "../songs/playback.js?v=2026.11.29.3";
-import { state, fingers, shared } from "../state.js?v=2026.11.29.3";
-import { Theory } from "../theory/index.js?v=2026.11.29.3";
-import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.3";
-import { accSym } from "../theory/spelling.js?v=2026.11.29.3";
-import { paHintMiss } from "./hints.js?v=2026.11.29.3";
-import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.3";
-import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.3";
-import { updateSymbol } from "./nowbox.js?v=2026.11.29.3";
-import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.3";
-import { paintProg } from "./progbar.js?v=2026.11.29.3";
-import { fxTapPulse } from "./pulse.js?v=2026.11.29.3";
-import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.3";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.4";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.4";
+import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.4";
+import { paintKidChip } from "../kids.js?v=2026.11.29.4";
+import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.4";
+import { rootColumn } from "../songs/jam.js?v=2026.11.29.4";
+import { setItemState, progSync, progDecorate, placeBadges } from "../songs/playback.js?v=2026.11.29.4";
+import { state, fingers, shared } from "../state.js?v=2026.11.29.4";
+import { Theory } from "../theory/index.js?v=2026.11.29.4";
+import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.4";
+import { accSym } from "../theory/spelling.js?v=2026.11.29.4";
+import { paHintMiss } from "./hints.js?v=2026.11.29.4";
+import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.4";
+import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.4";
+import { updateSymbol } from "./nowbox.js?v=2026.11.29.4";
+import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.4";
+import { paintProg } from "./progbar.js?v=2026.11.29.4";
+import { fxTapPulse } from "./pulse.js?v=2026.11.29.4";
+import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.4";
 const suggestTapAt = 0;   // last touch/pen tap on a Next chip (click de-dupe)
 var suggestSeq;
 
@@ -364,8 +364,8 @@ function stripModel(key) {
     var ni = rowPcs.indexOf(pc), hc, rs;
     if (ni >= 0) rs = kdegs[dorder[ni] - 1].rootSpell;
     else rs = plainRootSpell(pc, low ? { li: d.rootSpell.li, acc: d.rootSpell.acc - 1 } : d.rootSpell);
-    // Kids keeps the gutter column it already had. Everyone else shares the
-    // nearest key's vertical line, or the boundary between two neighbors.
+    // Kids keeps the gutter column it already had. Everyone else uses pitch
+    // order along the row: the gap after the lower neighbors, or the edge.
     if (state.style === "kids") hc = ni >= 0 ? 1 + 2 * ni : 2 * rowPcs.filter(function (x) { return x < pc; }).length;
     else hc = rootColumn(pc, rowPcs);
     var lab = q.label;
