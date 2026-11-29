@@ -376,10 +376,17 @@ html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.s
 html.expert:is(.lay-phone-port, .lay-pad-port):where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-notes {
   grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(14, minmax(0, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
 }
-html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-more,
-html.expert.lay-phone-land:where(:not(.kv)) #suggest.ss.song-more {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+html:where(:not(.kv)) #suggest.ss.ss-pan-r {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+html:where(:not(.kv)) #suggest.ss.ss-pan-l {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px);
+  mask-image: linear-gradient(90deg, transparent, #000 18px);
+}
+html:where(:not(.kv)) #suggest.ss.ss-pan-l.ss-pan-r {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
 }
 /* Phone landscape is about 150px tall in the grid (780x310 with the browser
    chrome). Five rows cannot be 44px, and a 0px bright row painted C7 / E♭ / A♭
@@ -424,11 +431,28 @@ html:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
   flex: 0 0 100%; width: 100%; min-width: 0; max-width: none; height: 100%; min-height: 0;
   margin: 0; align-self: stretch; touch-action: none;
 }
-html:where(:not(.kv)) #suggest.ss .ss-share.ss-more {
+html:where(:not(.kv)) #suggest.ss .ss-share.ss-cue-r {
   box-shadow: inset -14px 0 12px -10px rgba(0, 0, 0, .55);
 }
-html.simple:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
-  height: 100% !important; align-self: stretch !important;
+html:where(:not(.kv)) #suggest.ss .ss-share.ss-cue-l {
+  box-shadow: inset 14px 0 12px -10px rgba(0, 0, 0, .55);
+}
+html:where(:not(.kv)) #suggest.ss .ss-share.ss-cue-l.ss-cue-r {
+  box-shadow: inset 14px 0 12px -10px rgba(0, 0, 0, .55), inset -14px 0 12px -10px rgba(0, 0, 0, .55);
+}
+html.simple.lay-pad-port:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
+  height: min(100%, 92px) !important; align-self: center !important;
+}
+html.simple.lay-pad-land:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
+  height: min(100%, calc(112 * var(--sh, 1))) !important; align-self: center !important;
+}
+html:where(:not(.kv)) #suggest.ss.ss-pitch .ss-chip,
+html:where(:not(.kv)) #suggest.ss.ss-pitch .ss-note {
+  margin-left: 0; margin-right: 0;
+}
+html:where(:not(.kv)) #suggest.ss.ss-pan .ss-chip,
+html:where(:not(.kv)) #suggest.ss.ss-pan .ss-note {
+  touch-action: none;
 }
 html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
 html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }

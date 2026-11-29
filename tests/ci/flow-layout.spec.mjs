@@ -1757,6 +1757,184 @@ async function gapOverlap(page, vp) {
   if (bad.length) add(vp, 'gap-overlap', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
 }
 
+function chipInView() {
+  const g = document.getElementById('suggest');
+  const chip = g.querySelector('.pg-on') || g.querySelector('.ss-chip.nx, .ss-note.nx');
+  if (!chip) return 'no highlighted chord';
+  const gr = g.getBoundingClientRect();
+  const r = chip.getBoundingClientRect();
+  const vis = Math.min(r.right, gr.right) - Math.max(r.left, gr.left);
+  const name = (chip.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  if (vis < Math.min(r.width, 24) - 1) return name + ' is off screen';
+  return '';
+}
+
+async function n65to70(page, vp) {
+  const bad = [];
+  if (vp === '360x780') {
+    await boot(page, 'test=1&hour=21&expert=1');
+    await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="rnb"]'); if (b) b.click(); });
+    if (!(await loadSong(page, LONG))) bad.push('All I Ask did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(4, 'major'); });
+      await page.waitForTimeout(250);
+      await showSong(page);
+      const n = await page.evaluate(() => (window.__prog && window.__prog.steps ? window.__prog.steps.length : 0));
+      for (let i = 0; i < n; i++) {
+        const off = await page.evaluate(chipInView);
+        if (off) bad.push('step ' + i + ' ' + off);
+        await page.evaluate(() => { if (window.__progApi) window.__progApi.next(); });
+        await page.waitForTimeout(60);
+      }
+      const panned = await page.evaluate(() => {
+        const g = document.getElementById('suggest');
+        const note = g.querySelector('.ss-note');
+        if (!note || g.scrollWidth <= g.clientWidth + 4) return { skip: true };
+        const before = g.scrollLeft;
+        const r = note.getBoundingClientRect();
+        note.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 3, clientX: r.left + 8, clientY: r.top + 8, button: 0 }));
+        note.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 3, clientX: r.left - 40, clientY: r.top + 8, button: 0 }));
+        note.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3, clientX: r.left - 40, clientY: r.top + 8, button: 0 }));
+        return { skip: false, delta: g.scrollLeft - before };
+      });
+      if (!panned.skip && panned.delta < 8) bad.push('grid drag did not pan (' + panned.delta + ')');
+    }
+  }
+  if (vp === '780x320' || vp === '780x360') {
+    await boot(page, 'test=1&hour=21');
+    await toSimple(page);
+    await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="rnb"]'); if (b) b.click(); });
+    if (!(await loadSong(page, LONG))) bad.push('simple All I Ask did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(4, 'major'); });
+      await page.waitForTimeout(250);
+      await showSong(page);
+      const squat = await page.evaluate(() => {
+        const chips = [...document.querySelectorAll('#suggest .ss-chip')].filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 1);
+        const narrow = chips.filter(e => e.getBoundingClientRect().width + 0.5 < 44);
+        const tiny = chips.filter(e => {
+          const floor = e.classList.contains('tension') || e.classList.contains('dim') ? 13 : 15;
+          return parseFloat(getComputedStyle(e).fontSize) + 0.2 < floor;
+        });
+        return { narrow: narrow.length, tiny: tiny.length, fw: chips.length ? Math.round(parseFloat(getComputedStyle(chips[0]).fontSize) * 10) / 10 : 0, w: chips.length ? Math.round(Math.min.apply(null, chips.map(e => e.getBoundingClientRect().width))) : 0 };
+      });
+      if (squat.narrow) bad.push(squat.narrow + ' simple chips under 44px (min ' + squat.w + ')');
+      if (squat.tiny) bad.push(squat.tiny + ' simple labels under 15px (' + squat.fw + ')');
+    }
+  }
+  if (vp === '780x320') {
+    await boot(page, 'test=1&hour=21&expert=1');
+    await page.evaluate(() => {
+      const b = document.querySelector('#styles button[data-style="jazz"]');
+      if (b) b.click();
+      if (window.__setKey) window.__setKey(0, 'minor');
+      const list = (window.__prog && window.__prog.list) || [];
+      const i = list.findIndex(p => p.name === 'Jazz Andalusian' && !p.up);
+      if (i >= 0 && window.__progApi) window.__progApi.set(i);
+      const t = document.querySelector('#xTog button[data-v="prog"]');
+      if (t && t.getAttribute('aria-selected') !== 'true') t.click();
+      const listEl = document.getElementById('xPList');
+      if (listEl) listEl.hidden = true;
+    });
+    await page.waitForTimeout(300);
+    const badges = await page.evaluate(() => {
+      const shown = e => getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 1;
+      const bs = [...document.querySelectorAll('#suggest .pg-badge')].filter(shown);
+      const hit = [];
+      const rs = bs.map(e => e.getBoundingClientRect());
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+        const w = Math.min(rs[i].right, rs[j].right) - Math.max(rs[i].left, rs[j].left);
+        const h = Math.min(rs[i].bottom, rs[j].bottom) - Math.max(rs[i].top, rs[j].top);
+        if (w > 1 && h > 1) hit.push(bs[i].textContent + ' covers ' + bs[j].textContent);
+      }
+      return hit;
+    });
+    badges.forEach(d => bad.push('badge ' + d));
+    if (!(await loadSong(page, DENSE35))) bad.push('share upload did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(250);
+      await showSong(page);
+      const cues = await page.evaluate(() => {
+        const share = [...document.querySelectorAll('#suggest .ss-share')].find(s => s.scrollWidth > s.clientWidth + 8);
+        if (!share) return { missing: true };
+        share.scrollLeft = 0;
+        share.dispatchEvent(new Event('scroll'));
+        const start = { l: share.classList.contains('ss-cue-l'), r: share.classList.contains('ss-cue-r') };
+        share.scrollLeft = share.scrollWidth;
+        share.dispatchEvent(new Event('scroll'));
+        const end = { l: share.classList.contains('ss-cue-l'), r: share.classList.contains('ss-cue-r') };
+        return { start: start, end: end };
+      });
+      if (cues.missing) bad.push('no overflowing shared cell');
+      else {
+        if (!cues.start.r || cues.start.l) bad.push('cue at start ' + JSON.stringify(cues.start));
+        if (!cues.end.l || cues.end.r) bad.push('cue at end ' + JSON.stringify(cues.end));
+      }
+    }
+    {
+      const held = await page.evaluate(async () => {
+        const chips = [...document.querySelectorAll('#suggest .ss-share .ss-chip')].filter(e => {
+          if (getComputedStyle(e).display === 'none') return false;
+          const share = e.closest('.ss-share');
+          return share && share.scrollWidth > share.clientWidth + 8;
+        });
+        const g = chips[0];
+        if (!g) return { missing: true };
+        const other = [...document.querySelectorAll('#suggest .ss-chip')].find(e => e !== g && getComputedStyle(e).display !== 'none' && !e.closest('.ss-share'));
+        if (other) {
+          const o = other.getBoundingClientRect();
+          other.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 4, clientX: o.left + 4, clientY: o.top + 4, button: 0 }));
+          other.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 4, clientX: o.left + 4, clientY: o.top + 4, button: 0 }));
+        }
+        const before = document.getElementById('symbol').textContent;
+        const r = g.getBoundingClientRect();
+        g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5, clientX: r.left + 6, clientY: r.top + 6, button: 0 }));
+        await new Promise(res => setTimeout(res, 160));
+        const heldSym = document.getElementById('symbol').textContent;
+        g.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 5, clientX: r.left + 6, clientY: r.top + 6, button: 0 }));
+        const share = g.closest('.ss-share');
+        share.scrollLeft = 0;
+        const left0 = share.scrollLeft;
+        const atDrag = document.getElementById('symbol').textContent;
+        g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 6, clientX: r.left + 6, clientY: r.top + 6, button: 0 }));
+        g.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 6, clientX: r.left - 36, clientY: r.top + 6, button: 0 }));
+        const dragged = document.getElementById('symbol').textContent;
+        g.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 6, clientX: r.left - 36, clientY: r.top + 6, button: 0 }));
+        return { before: before, heldSym: heldSym, atDrag: atDrag, dragged: dragged, pan: share.scrollLeft - left0 };
+      });
+      if (held.missing) bad.push('no G in a shared cell');
+      else {
+        if (held.heldSym === held.before) bad.push('hold did not sound (' + held.heldSym + ')');
+        if (held.dragged !== held.atDrag) bad.push('drag played ' + held.dragged);
+        if (held.pan < 8) bad.push('share drag did not pan (' + held.pan + ')');
+      }
+    }
+  }
+  if (vp === '820x1180' || vp === '1180x820') {
+    await boot(page, 'test=1&hour=21');
+    await toSimple(page);
+    if (!(await loadSong(page, DENSE35))) bad.push('tablet upload did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(250);
+      await showSong(page);
+      const h = await page.evaluate(() => {
+        const shown = e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 1;
+        const share = [...document.querySelectorAll('#suggest .ss-share .ss-chip')].filter(shown);
+        const solo = [...document.querySelectorAll('#suggest .ss-chip')].filter(e => shown(e) && !e.closest('.ss-share'));
+        if (!share.length || !solo.length) return { missing: true };
+        const sh = share[0].getBoundingClientRect().height;
+        const nh = solo[0].getBoundingClientRect().height;
+        return { sh: Math.round(sh * 10) / 10, nh: Math.round(nh * 10) / 10 };
+      });
+      if (h.missing) bad.push('no shared and single chips');
+      else if (Math.abs(h.sh - h.nh) > 1) bad.push('shared ' + h.sh + 'px vs neighbour ' + h.nh + 'px');
+    }
+  }
+  if (bad.length) add(vp, 'grid-pan', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
+}
+
 async function toSimple(page) {
   await page.evaluate(() => document.querySelector('.mode-chip').click());
   await page.waitForFunction(() => { const s = document.getElementById('modeSheet'); return s && !s.hidden; });
@@ -1893,6 +2071,12 @@ try {
         add(vp, 'doowop-land', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
+    if (vp === '360x780' || vp === '780x360' || vp === '820x1180' || vp === '1180x820') {
+      try { await n65to70(page, vp); }
+      catch (err) {
+        add(vp, 'grid-pan', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
+    }
     if (vp === '412x915') {
       try { await compareSongFaces(page, vp); }
       catch (err) {
@@ -1940,6 +2124,12 @@ try {
       try { await gapOverlap(page, vp); }
       catch (err) {
         add(vp, 'gap-overlap', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
+    }
+    if (vp === '780x320') {
+      try { await n65to70(page, vp); }
+      catch (err) {
+        add(vp, 'grid-pan', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
       }
     }
     if (vp === '780x320') {
