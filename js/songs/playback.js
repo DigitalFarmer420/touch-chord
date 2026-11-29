@@ -1,29 +1,29 @@
 // The progression player: walk, Play song, step state, song key, progSet.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.10";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.10";
-import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.29.10";
-import { stopPlayback } from "../loop.js?v=2026.11.29.10";
-import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.29.10";
-import { upSave } from "./library.js?v=2026.11.29.10";
-import { magicReset, progBadge } from "./magic.js?v=2026.11.29.10";
-import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.29.10";
-import { progHold, progLockPick } from "./proghold.js?v=2026.11.29.10";
-import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.29.10";
-import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.29.10";
-import { wrap12 } from "../theory/quality.js?v=2026.11.29.10";
-import { paHintHide } from "../ui/hints.js?v=2026.11.29.10";
-import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.29.10";
-import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.29.10";
-import { updateSymbol } from "../ui/nowbox.js?v=2026.11.29.10";
-import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.29.10";
-import { paintProg } from "../ui/progbar.js?v=2026.11.29.10";
-import { fxStepPulse } from "../ui/pulse.js?v=2026.11.29.10";
-import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.29.10";
-import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords, progressionRows } from "./jam.js?v=2026.11.29.10";
-import { layoutSongGrid, decorateSongGrid, songChordRows, unwrapShares, seatChip, groupShares, applyPitchGrid, sizePitchColumns, syncScrollCues, revealChip } from "../ui/songgrid.js?v=2026.11.29.10";
-import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.29.10";
-import { sustainPool } from "../ui/sustain.js?v=2026.11.29.10";
-import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.29.10";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.11";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.11";
+import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.29.11";
+import { stopPlayback } from "../loop.js?v=2026.11.29.11";
+import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.29.11";
+import { upSave } from "./library.js?v=2026.11.29.11";
+import { magicReset, progBadge } from "./magic.js?v=2026.11.29.11";
+import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.29.11";
+import { progHold, progLockPick } from "./proghold.js?v=2026.11.29.11";
+import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.29.11";
+import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.29.11";
+import { wrap12 } from "../theory/quality.js?v=2026.11.29.11";
+import { paHintHide } from "../ui/hints.js?v=2026.11.29.11";
+import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.29.11";
+import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.29.11";
+import { updateSymbol } from "../ui/nowbox.js?v=2026.11.29.11";
+import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.29.11";
+import { paintProg } from "../ui/progbar.js?v=2026.11.29.11";
+import { fxStepPulse } from "../ui/pulse.js?v=2026.11.29.11";
+import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.29.11";
+import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords, progressionRows } from "./jam.js?v=2026.11.29.11";
+import { layoutSongGrid, decorateSongGrid, songChordRows, unwrapShares, seatChip, groupShares, applyPitchGrid, sizePitchColumns, syncScrollCues, revealFocus, setShareScrollHook } from "../ui/songgrid.js?v=2026.11.29.11";
+import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.29.11";
+import { sustainPool } from "../ui/sustain.js?v=2026.11.29.11";
+import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.29.11";
 
 export const prog = { style: null, mode: null, keySig: null, key: null, idx: 0, list: [], steps: [], targets: [], badges: [], badgeOverflow: [], badgeReport: null,
   cur: -1, playing: false, paused: false, pauseSnap: null, walkHome: null, playTapAt: 0, timer: 0, si: 0, nextT: 0, groups: [], gid: 0, uiT: [], flashT: 0, log: [], tmp: 0, unplaced: 0, model: null,
@@ -355,9 +355,15 @@ export function syncGridFrame() {
   var el = document.getElementById("suggest");
   if (!el || document.documentElement.classList.contains("kv")) return;
   sizePitchColumns(el);
-  var chip = el.querySelector(".pg-on") || el.querySelector(".ss-chip.nx, .ss-note.nx");
-  if (chip) revealChip(chip);
+  var next = null;
+  Array.prototype.forEach.call(el.querySelectorAll(".nxdot"), function (n) {
+    if (!next && (n.classList.contains("ss-chip") || n.classList.contains("ss-note"))) next = n;
+  });
+  var playing = el.querySelector(".pg-on");
+  if (next || playing) revealFocus(next || playing, next ? playing : null);
   else syncScrollCues(el);
+  // A scroll that revealed a shared chord has to show that chord's step number.
+  placeBadges();
 }
 // Each step number sits on its own border slot (badgeslots.js). The old "1·5" / "3+4" fold is gone:
 // a chord that plays at steps 1, 5 and 9 shows those three numbers, in that order, on TL, TR, BR.
@@ -430,7 +436,8 @@ export function placeBadges() {
     if (dy) b.el.style.top = ((parseFloat(b.el.style.top) || 0) + dy) + "px";
   });
   // Rounding can leave a 1px graze. Nudge the outer badge toward its own chip, never the label.
-  if (document.documentElement.classList.contains("expert")) {
+  // Simple uses the same separation: a repeated step's number must not sit on the neighbour.
+  {
     var namesNow = [];
     Array.prototype.forEach.call(el.querySelectorAll(".ss-chip .nm, .ss-note .nn"), function (n) {
       if (!n.textContent || getComputedStyle(n).display === "none") return;
@@ -453,6 +460,7 @@ export function placeBadges() {
         for (var j = i + 1; j < prog.badges.length; j++) {
           var A = prog.badges[i], B = prog.badges[j];
           if ((A.ord || 0) >= 8 || (B.ord || 0) >= 8) continue;
+          if (A.el.style.visibility === "hidden" || B.el.style.visibility === "hidden") continue;
           var ra = A.el.getBoundingClientRect(), rb = B.el.getBoundingClientRect();
           var iw = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
           var ih = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
@@ -470,9 +478,17 @@ export function placeBadges() {
           if (!dir) continue;
           var prop = horiz ? "left" : "top";
           var prev = pick.el.style[prop];
-          pick.el.style[prop] = (parseFloat(prev) + dir) + "px";
+          var shift = Math.max(1, Math.ceil(horiz ? iw : ih));
+          pick.el.style[prop] = (parseFloat(prev) + dir * shift) + "px";
           var nxt = pick.el.getBoundingClientRect();
-          if (nameArea(nxt, chip) > nameArea(q, chip) + 1) { pick.el.style[prop] = prev; continue; }
+          var other = (pick === A ? B : A).el.getBoundingClientRect();
+          var stillW = Math.min(nxt.right, other.right) - Math.max(nxt.left, other.left);
+          var stillH = Math.min(nxt.bottom, other.bottom) - Math.max(nxt.top, other.top);
+          var onChip = nxt.left < chip.right - 4 && nxt.right > chip.left + 4 && nxt.top < chip.bottom && nxt.bottom > chip.top;
+          if ((stillW > 1 && stillH > 1) || !onChip || nameArea(nxt, chip) > nameArea(q, chip) + 40) {
+            pick.el.style[prop] = prev;
+            continue;
+          }
           moved = true;
         }
       }
@@ -493,6 +509,12 @@ export function placeBadges() {
   });
   prog.badgeReport = { overflow: prog.badgeOverflow.slice(), collisions: collisions, nameHits: nameHits };
 }
+var shareBadgeT = 0;
+setShareScrollHook(function () {
+  if (shareBadgeT) return;
+  shareBadgeT = setTimeout(function () { shareBadgeT = 0; placeBadges(); }, 0);
+});
+
 export function progRedecorate() {
   var el = document.getElementById("suggest");
   if (!el || !prog.model) return;

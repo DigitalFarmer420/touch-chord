@@ -1,23 +1,23 @@
 // The chord table / scale strip: model, chips, taps, preview, fitting.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.10";
-import { unlock } from "../audio/unlock.js?v=2026.11.29.10";
-import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.10";
-import { paintKidChip } from "../kids.js?v=2026.11.29.10";
-import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.10";
-import { rootColumn } from "../songs/jam.js?v=2026.11.29.10";
-import { setItemState, progSync, progDecorate, placeBadges, syncGridFrame } from "../songs/playback.js?v=2026.11.29.10";
-import { state, fingers, shared } from "../state.js?v=2026.11.29.10";
-import { Theory } from "../theory/index.js?v=2026.11.29.10";
-import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.10";
-import { accSym } from "../theory/spelling.js?v=2026.11.29.10";
-import { paHintMiss } from "./hints.js?v=2026.11.29.10";
-import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.10";
-import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.10";
-import { updateSymbol } from "./nowbox.js?v=2026.11.29.10";
-import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.10";
-import { paintProg } from "./progbar.js?v=2026.11.29.10";
-import { fxTapPulse } from "./pulse.js?v=2026.11.29.10";
-import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.10";
+import { api as ChordAudio } from "../audio/index.js?v=2026.11.29.11";
+import { unlock } from "../audio/unlock.js?v=2026.11.29.11";
+import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.11.29.11";
+import { paintKidChip } from "../kids.js?v=2026.11.29.11";
+import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.11.29.11";
+import { rootColumn } from "../songs/jam.js?v=2026.11.29.11";
+import { setItemState, progSync, progDecorate, placeBadges, syncGridFrame } from "../songs/playback.js?v=2026.11.29.11";
+import { state, fingers, shared } from "../state.js?v=2026.11.29.11";
+import { Theory } from "../theory/index.js?v=2026.11.29.11";
+import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.11.29.11";
+import { accSym } from "../theory/spelling.js?v=2026.11.29.11";
+import { paHintMiss } from "./hints.js?v=2026.11.29.11";
+import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.11.29.11";
+import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.11.29.11";
+import { updateSymbol } from "./nowbox.js?v=2026.11.29.11";
+import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.11.29.11";
+import { paintProg } from "./progbar.js?v=2026.11.29.11";
+import { fxTapPulse } from "./pulse.js?v=2026.11.29.11";
+import { sustainPool, sustainActive } from "./sustain.js?v=2026.11.29.11";
 const suggestTapAt = 0;   // last touch/pen tap on a Next chip (click de-dupe)
 var suggestSeq;
 
@@ -452,7 +452,7 @@ export function wireStripTap(b, item) {
     var d = b._tcDrag;
     if (!d) return;
     var dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
       d.moved = true;
       clearTimeout(b._tcHold);
       if (d.played) { stripUp(d.pid); d.played = false; d.cancelled = true; }

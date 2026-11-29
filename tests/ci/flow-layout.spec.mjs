@@ -1759,7 +1759,7 @@ async function gapOverlap(page, vp) {
 
 function chipInView() {
   const g = document.getElementById('suggest');
-  const chip = g.querySelector('.pg-on') || g.querySelector('.ss-chip.nx, .ss-note.nx');
+  const chip = [...g.querySelectorAll('.nxdot')].find(e => e.classList.contains('ss-chip') || e.classList.contains('ss-note')) || g.querySelector('.pg-on') || g.querySelector('.ss-chip.nx, .ss-note.nx');
   if (!chip) return 'no highlighted chord';
   const gr = g.getBoundingClientRect();
   const r = chip.getBoundingClientRect();
@@ -1767,6 +1767,140 @@ function chipInView() {
   const name = (chip.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 16);
   if (vis < Math.min(r.width, 24) - 1) return name + ' is off screen';
   return '';
+}
+
+function dotFullyIn() {
+  const g = document.getElementById('suggest');
+  const chip = [...g.querySelectorAll('.nxdot')].find(e => e.classList.contains('ss-chip') || e.classList.contains('ss-note'));
+  if (!chip) return 'no next dot';
+  const gr = g.getBoundingClientRect();
+  const r = chip.getBoundingClientRect();
+  const name = (chip.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 18);
+  if (r.left < gr.left - 1 || r.right > gr.right + 1) return name + ' is not fully in the grid';
+  const share = chip.closest('.ss-share');
+  if (share) {
+    const s = share.getBoundingClientRect();
+    if (r.left < s.left - 1 || r.right > s.right + 1) return name + ' is hidden in its cell';
+  }
+  return '';
+}
+
+async function n71(page, vp) {
+  const bad = [];
+  if (vp === '360x780') {
+    for (const mode of ['expert', 'simple']) {
+      await boot(page, mode === 'expert' ? 'test=1&hour=21&expert=1' : 'test=1&hour=21');
+      if (mode === 'simple') await toSimple(page);
+      await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="rnb"]'); if (b) b.click(); });
+      if (!(await loadSong(page, LONG))) { bad.push(mode + ' All I Ask did not load'); continue; }
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(4, 'major'); });
+      await page.waitForTimeout(200);
+      await showSong(page);
+      await page.waitForTimeout(150);
+      const n = await page.evaluate(() => (window.__prog && window.__prog.steps ? window.__prog.steps.length : 0));
+      for (let i = 0; i < n; i++) {
+        const off = await page.evaluate(dotFullyIn);
+        if (off) bad.push(mode + ' step ' + i + ' ' + off);
+        await page.evaluate(() => { if (window.__progApi) window.__progApi.next(); });
+        await page.waitForTimeout(90);
+      }
+      if (mode === 'simple') {
+        if (!(await loadSong(page, DENSE35))) bad.push('35-chord upload did not load');
+        else {
+          await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+          await page.waitForTimeout(200);
+          await showSong(page);
+          await page.waitForTimeout(150);
+          const off = await page.evaluate(dotFullyIn);
+          if (off) bad.push('35-chord ' + off);
+        }
+      }
+    }
+  }
+  if (vp === '780x320') {
+    await boot(page, 'test=1&hour=21');
+    await toSimple(page);
+    await page.evaluate(() => {
+      const b = document.querySelector('#styles button[data-style="reggae"]');
+      if (b) b.click();
+      if (window.__setKey) window.__setKey(0, 'major');
+      const list = (window.__prog && window.__prog.list) || [];
+      const i = list.findIndex(p => p.name === 'Reggae Island Skank' && !p.up);
+      if (i >= 0 && window.__progApi) window.__progApi.set(i);
+      const t = document.querySelector('#xTog button[data-v="prog"]');
+      if (t && t.getAttribute('aria-selected') !== 'true') t.click();
+      const listEl = document.getElementById('xPList');
+      if (listEl) listEl.hidden = true;
+    });
+    await page.waitForTimeout(350);
+    const hits = await page.evaluate(() => {
+      const shown = e => getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 1;
+      const bs = [...document.querySelectorAll('#suggest .pg-badge')].filter(shown);
+      const rs = bs.map(e => e.getBoundingClientRect());
+      const hit = [];
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+        const w = Math.min(rs[i].right, rs[j].right) - Math.max(rs[i].left, rs[j].left);
+        const h = Math.min(rs[i].bottom, rs[j].bottom) - Math.max(rs[i].top, rs[j].top);
+        if (w > 1 && h > 1) hit.push(bs[i].textContent + ' covers ' + bs[j].textContent);
+      }
+      return hit;
+    });
+    hits.forEach(d => bad.push('badge ' + d));
+    await boot(page, 'test=1&hour=21&expert=1');
+    await page.evaluate(() => {
+      const b = document.querySelector('#styles button[data-style="jazz"]');
+      if (b) b.click();
+      if (window.__setKey) window.__setKey(0, 'minor');
+      const list = (window.__prog && window.__prog.list) || [];
+      const i = list.findIndex(p => p.name === 'Jazz Andalusian' && !p.up);
+      if (i >= 0 && window.__progApi) window.__progApi.set(i);
+      const t = document.querySelector('#xTog button[data-v="prog"]');
+      if (t && t.getAttribute('aria-selected') !== 'true') t.click();
+      const listEl = document.getElementById('xPList');
+      if (listEl) listEl.hidden = true;
+    });
+    await page.waitForTimeout(300);
+    for (let i = 0; i < 4; i++) {
+      await page.evaluate(() => { if (window.__progApi) window.__progApi.next(); });
+      await page.waitForTimeout(90);
+    }
+    const badge4 = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('#suggest .pg-badge')].find(e => e.textContent === '4');
+      if (!b) return 'badge 4 is missing';
+      const s = getComputedStyle(b);
+      if (s.visibility === 'hidden' || s.display === 'none') return 'badge 4 is hidden';
+      const r = b.getBoundingClientRect();
+      const g = document.getElementById('suggest').getBoundingClientRect();
+      if (r.width < 1 || r.left < g.left - 1 || r.right > g.right + 1) return 'badge 4 is off screen';
+      return '';
+    });
+    if (badge4) bad.push(badge4);
+  }
+  if (vp === '768x1024') {
+    await boot(page, 'test=1&hour=21');
+    await toSimple(page);
+    if (!(await loadSong(page, LONG))) bad.push('tablet song did not load');
+    else {
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(5, 'major'); });
+      await page.waitForTimeout(250);
+      await showSong(page);
+      const cover = await page.evaluate(() => {
+        const lock = document.getElementById('sbLock');
+        if (!lock || lock.hidden || getComputedStyle(lock).display === 'none') return '';
+        const lr = lock.getBoundingClientRect();
+        const hit = [...document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note')].filter(e => {
+          if (getComputedStyle(e).display === 'none') return false;
+          const r = e.getBoundingClientRect();
+          const w = Math.min(lr.right, r.right) - Math.max(lr.left, r.left);
+          const h = Math.min(lr.bottom, r.bottom) - Math.max(lr.top, r.top);
+          return w > 1 && h > 1;
+        });
+        return hit.length ? hit.length + ' chips under the Lock' : '';
+      });
+      if (cover) bad.push(cover);
+    }
+  }
+  if (bad.length) add(vp, 'next-dot', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
 }
 
 async function n65to70(page, vp) {
@@ -2072,6 +2206,10 @@ try {
       }
     }
     if (vp === '360x780' || vp === '780x360' || vp === '820x1180' || vp === '1180x820') {
+      try { await n71(page, vp); }
+      catch (err) {
+        add(vp, 'next-dot', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
       try { await n65to70(page, vp); }
       catch (err) {
         add(vp, 'grid-pan', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
@@ -2127,6 +2265,10 @@ try {
       }
     }
     if (vp === '780x320') {
+      try { await n71(page, vp); }
+      catch (err) {
+        add(vp, 'next-dot', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
       try { await n65to70(page, vp); }
       catch (err) {
         add(vp, 'grid-pan', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
@@ -2164,6 +2306,10 @@ try {
     try { await gapOverlap(page, vp); }
     catch (err) {
       add(vp, 'gap-overlap', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+    }
+    try { await n71(page, vp); }
+    catch (err) {
+      add(vp, 'next-dot', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
     }
     await ctx.close();
     console.log(vp + '  ' + hits.filter(x => x.vp === vp).length + ' hits');
