@@ -180,6 +180,21 @@ test('out-of-key roots follow pitch order, including every key', () => {
   }
 });
 
+test('a root fills the open rows before two chords share a cell', () => {
+  const rows = ['bright', 'happy', 'sad', 'tension'];
+  const placed = placeSongChords([
+    { row: 'happy', hc: 5 },
+    { row: 'sad', hc: 5 },
+    { row: 'tension', hc: 5 },
+    { row: 'bright', hc: 5 },
+    { row: 'happy', hc: 5 }
+  ], [], rows);
+  assert.equal(placed.cells.filter(c => c.stack > 0).length, 1, 'only the fifth E shares a cell');
+  assert.equal(new Set(placed.cells.filter(c => !c.stack).map(c => c.row)).size, 4);
+  placed.cells.forEach(c => assert.equal(c.hc, 5));
+  assert.ok(placed.halves <= 15, 'the grid does not grow a sixth row of columns');
+});
+
 test('N58 a short progression opens only rows that have a chord', () => {
   assert.deepEqual(progressionRows({ happy: 3, sad: 3, tension: 1, bright: 1 }, 2), ['happy', 'sad']);
   assert.deepEqual(progressionRows({ happy: 3, sad: 3, bright: 2 }, 3), ['bright', 'happy', 'sad']);
