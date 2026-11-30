@@ -1903,6 +1903,39 @@ async function n71(page, vp) {
   if (bad.length) add(vp, 'next-dot', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
 }
 
+async function n77(page, vp) {
+  if (vp !== '360x780') return;
+  const bad = [];
+  for (const mode of ['expert', 'simple']) {
+    await boot(page, mode === 'expert' ? 'test=1&hour=21&expert=1' : 'test=1&hour=21');
+    if (mode === 'simple') await toSimple(page);
+    await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="rnb"]'); if (b) b.click(); });
+    if (!(await loadSong(page, LONG))) { bad.push(mode + ' All I Ask did not load'); continue; }
+    await page.evaluate(() => { if (window.__setKey) window.__setKey(4, 'major'); });
+    await page.waitForTimeout(200);
+    await showSong(page);
+    await page.evaluate(() => { if (window.__progApi) window.__progApi.next(); });
+    await page.waitForTimeout(80);
+    await page.evaluate(() => { if (window.__progApi) window.__progApi.next(); });
+    await page.waitForTimeout(80);
+    const armed = await page.evaluate(() => {
+      const g = document.getElementById('suggest');
+      if (g.scrollWidth <= g.clientWidth + 8) return { skip: true };
+      if (!g.querySelector('.pg-on')) return { skip: false, lit: false };
+      g.scrollLeft = 0;
+      g.dispatchEvent(new Event('scroll'));
+      return { skip: false, lit: true };
+    });
+    if (armed.skip) continue;
+    if (!armed.lit) { bad.push(mode + ' playing highlight was already gone'); continue; }
+    await page.waitForFunction(() => !document.querySelector('#suggest .pg-on'), { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(400);
+    const left = await page.evaluate(() => document.getElementById('suggest').scrollLeft);
+    if (left > 8) bad.push(mode + ' snapped back to ' + Math.round(left) + ' after the highlight cleared');
+  }
+  if (bad.length) add(vp, 'highlight-pan', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
+}
+
 async function n75(page, vp) {
   const bad = [];
   if (vp === '360x780') {
@@ -2322,6 +2355,10 @@ try {
       }
     }
     if (vp === '360x780' || vp === '780x360' || vp === '820x1180' || vp === '1180x820') {
+      try { await n77(page, vp); }
+      catch (err) {
+        add(vp, 'highlight-pan', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+      }
       try { await n75(page, vp); }
       catch (err) {
         add(vp, 'pan-stay', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
