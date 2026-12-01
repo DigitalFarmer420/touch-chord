@@ -412,6 +412,30 @@ html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xS
 html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2 {
   grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
 }
+/* Simple uses the same song columns as Expert. Short landscape opens only the
+   rows that fit, and chips fill those columns instead of leaving a hole. */
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-2,
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-3,
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-4,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-2,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-3,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-4 {
+  height: 100%; max-height: 100%; min-height: 0; overflow-x: auto; overflow-y: hidden;
+}
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-4,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-4 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
+}
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-3,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-3 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end g-end] !important;
+}
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-2,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-2 {
+  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
+}
+html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-chip,
+html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-note { margin-left: 0; margin-right: 0; }
 /* Last resort when one root has more chords than the open rows: they stay in
    that column and scroll sideways. Each one keeps the column's full width and
    the row's height, so a shared cell does not make a skinny button. */

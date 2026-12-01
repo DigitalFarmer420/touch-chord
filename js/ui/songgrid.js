@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.11.30.1";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.11.30.1";
-import { sameChord } from "../songs/presets.js?v=2026.11.30.1";
-import { upSelected } from "../songs/song.js?v=2026.11.30.1";
-import { state, shared, scheduleSave } from "../state.js?v=2026.11.30.1";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.11.30.1";
+import { prog } from "../songs/playback.js?v=2026.12.01.1";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.12.01.1";
+import { sameChord } from "../songs/presets.js?v=2026.12.01.1";
+import { upSelected } from "../songs/song.js?v=2026.12.01.1";
+import { state, shared, scheduleSave } from "../state.js?v=2026.12.01.1";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.01.1";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -364,12 +364,50 @@ var CHORD_ROWS = ["happy", "sad", "tension", "bright"];
 export function songChordRows(el) {
   if (!el || !el.clientHeight) return null;
   var root = document.documentElement;
-  if (root.classList.contains("kv") || root.classList.contains("simple")) return null;
+  if (root.classList.contains("kv")) return null;
   if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land")) return null;
   var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
   var fit = songRowsThatFit(el.clientHeight, 44, gap);
   if (fit >= 5 || fit < 2) return null;
   return { fit: fit, rows: CHORD_ROWS.slice(0, Math.max(1, fit - 1)) };
+}
+
+function chordPackKey(item) {
+  if (!item) return "";
+  var e = item.extensions || {};
+  var bits = [item.rootPc, item.type, item.bassPc || 0];
+  Object.keys(e).sort().forEach(function (k) { if (e[k]) bits.push(k + "=" + e[k]); });
+  return bits.join("|");
+}
+
+// Phone song grid: open the scale row plus one row per chord that shares a
+// root, and no more. A tall Simple grid used to keep all five tracks, so F
+// sat on its own row and the top row had an empty run between E7 and Am.
+// Short grids still cap the rows at what fits at 44px.
+export function songPackRows(el, steps) {
+  if (!el || !el.clientHeight) return { name: null, rows: null };
+  var root = document.documentElement;
+  if (root.classList.contains("kv")) return { name: null, rows: null };
+  if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land")) return { name: null, rows: null };
+  var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+  var heightRows = songRowsThatFit(el.clientHeight, 44, gap);
+  if (heightRows < 2) return { name: null, rows: null };
+  var counts = {};
+  (steps || []).forEach(function (s) {
+    if (!s || typeof s.hc !== "number") return;
+    var id = chordPackKey(s.item);
+    if (!counts[s.hc]) counts[s.hc] = {};
+    counts[s.hc][id] = true;
+  });
+  var need = 1;
+  Object.keys(counts).forEach(function (k) {
+    var n = Object.keys(counts[k]).length;
+    if (n > need) need = n;
+  });
+  var total = Math.min(heightRows, need + 1);
+  if (total >= 5) return { name: null, rows: null };
+  total = Math.max(2, total);
+  return { name: "song-rows-" + total, rows: CHORD_ROWS.slice(0, total - 1) };
 }
 
 export function decorateSongGrid(el, chipEls, noteEls, rows) {
