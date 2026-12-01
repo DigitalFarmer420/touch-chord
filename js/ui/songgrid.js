@@ -380,10 +380,12 @@ function chordPackKey(item) {
   return bits.join("|");
 }
 
-// Phone song grid: open the scale row plus one row per chord that shares a
-// root, and no more. A tall Simple grid used to keep all five tracks, so F
-// sat on its own row and the top row had an empty run between E7 and Am.
-// Short grids still cap the rows at what fits at 44px.
+// Phone landscape: open the scale row plus one row per chord that shares a
+// root, and no more. A tall Simple landscape grid used to keep all five
+// tracks, so F sat on its own row and the top row had an empty run between
+// E7 and Am. Short grids still cap the rows at what fits at 44px.
+// Phone portrait that can hold five tracks keeps them. N20 counts a visible
+// band per row, and collapsing a tall portrait to three bands fails that check.
 export function songPackRows(el, steps) {
   if (!el || !el.clientHeight) return { name: null, rows: null };
   var root = document.documentElement;
@@ -392,6 +394,7 @@ export function songPackRows(el, steps) {
   var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
   var heightRows = songRowsThatFit(el.clientHeight, 44, gap);
   if (heightRows < 2) return { name: null, rows: null };
+  if (root.classList.contains("lay-phone-port") && heightRows >= 5) return { name: null, rows: null };
   var counts = {};
   (steps || []).forEach(function (s) {
     if (!s || typeof s.hc !== "number") return;
