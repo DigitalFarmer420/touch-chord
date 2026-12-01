@@ -1903,6 +1903,115 @@ async function n71(page, vp) {
   if (bad.length) add(vp, 'next-dot', bad.map(d => ({ kind: 'chip', el: '#suggest', detail: d })));
 }
 
+function songJson(title, tonic, mode, chords) {
+  return JSON.stringify({
+    contractVersion: '1.3',
+    songs: [{
+      song: {
+        title: title, artist: 'QA', year: 2026,
+        key: { tonic: tonic, mode: mode, display: tonic + ' ' + mode, confidence: 0.95, source: 'akor' },
+        capo: 0,
+        sources: [{ id: 'akor', url: 'https://example.com/' + title, title: 'chart', kind: 'chord-chart' }]
+      },
+      timing: { bpm: 90, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 40, timingSource: 'from-source' },
+      form: ['verse1'],
+      sections: [{
+        id: 'verse1', type: 'verse',
+        bars: chords.map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord: chord, confidence: 0.9, source: 'akor' }] }))
+      }]
+    }]
+  });
+}
+const DMAJ_CHORDS = ['C', 'Dm7', 'E7', 'F', 'Gmaj7', 'Am7', 'Cm', 'Dm', 'Em7', 'Fm', 'Am'];
+const DMAJ_SONG = songJson('toidaidot', 'D', 'major', DMAJ_CHORDS);
+const FIT_SONG = songJson('Neighbours', 'C', 'major', ['F', 'G', 'Am']);
+
+async function chordNames(page) {
+  return page.evaluate(() => {
+    const names = [...document.querySelectorAll('#suggest .ss-chip')].filter(e => {
+      if (e.classList.contains('ss-off')) return false;
+      return getComputedStyle(e).display !== 'none';
+    }).map(e => ((e.querySelector('.r') && e.querySelector('.r').textContent) || '') + ((e.querySelector('.q') && e.querySelector('.q').textContent) || ''));
+    return [...new Set(names.map(s => s.replace(/\s+/g, '')))].sort();
+  });
+}
+
+async function simpleChordParity(browser, port) {
+  const sizes = [[360, 640], [384, 700], [412, 760], [412, 915], [780, 360], [820, 1180], [1180, 820], [780, 310], [780, 320], [844, 390], [915, 412], [1280, 800], [1440, 900]];
+  const songs = [
+    { name: 'D major', text: DMAJ_SONG, pc: 2, mode: 'major', style: 'lofi' },
+    { name: 'All I Ask', text: LONG, pc: 4, mode: 'major', style: 'rnb' }
+  ];
+  const ctx = await browser.newContext({ viewport: { width: 780, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  ctx._flowPort = port;
+  await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
+  const page = await ctx.newPage();
+  page.context()._flowPort = port;
+  const bad = [];
+  try {
+    for (const [w, h] of sizes) {
+      await page.setViewportSize({ width: w, height: h });
+      const vp = w + 'x' + h;
+      for (const song of songs) {
+        const got = {};
+        for (const mode of ['expert', 'simple']) {
+          await boot(page, mode === 'expert' ? 'test=1&hour=21&expert=1' : 'test=1&hour=21');
+          if (mode === 'simple') await toSimple(page);
+          await page.evaluate(style => { const b = document.querySelector('#styles button[data-style="' + style + '"]'); if (b) b.click(); }, song.style);
+          if (!(await loadSong(page, song.text))) { bad.push(vp + ' ' + song.name + ' did not load'); continue; }
+          await page.evaluate(k => { if (window.__setKey) window.__setKey(k.pc, k.mode); }, song);
+          await page.waitForTimeout(180);
+          await showSong(page);
+          got[mode] = await chordNames(page);
+        }
+        if (got.expert && got.simple && got.expert.join('|') !== got.simple.join('|')) {
+          bad.push(vp + ' ' + song.name + ' simple ' + got.simple.join(',') + ' expert ' + got.expert.join(','));
+        }
+      }
+    }
+    await page.setViewportSize({ width: 780, height: 360 });
+    for (const mode of ['expert', 'simple']) {
+      await boot(page, mode === 'expert' ? 'test=1&hour=21&expert=1' : 'test=1&hour=21');
+      if (mode === 'simple') await toSimple(page);
+      await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="pop"]'); if (b) b.click(); });
+      if (!(await loadSong(page, FIT_SONG))) { bad.push(mode + ' fit song did not load'); continue; }
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(180);
+      await showSong(page);
+      const pack = await page.evaluate(() => {
+        const g = document.getElementById('suggest');
+        if (g.scrollWidth > g.clientWidth + 4) return 'scrolls ' + g.scrollWidth + '/' + g.clientWidth;
+        const chips = [...g.querySelectorAll('.ss-chip')].filter(e => getComputedStyle(e).display !== 'none' && !e.classList.contains('ss-off'));
+        const rows = {};
+        chips.forEach(e => {
+          const r = e.getBoundingClientRect();
+          const key = Math.round(r.top);
+          let bucket = key;
+          Object.keys(rows).forEach(k => { if (Math.abs(+k - key) < 8) bucket = +k; });
+          if (!rows[bucket]) rows[bucket] = [];
+          rows[bucket].push(r);
+        });
+        const wide = [];
+        Object.keys(rows).forEach(k => {
+          const rs = rows[k].sort((a, b) => a.left - b.left);
+          const chipW = Math.max(...rs.map(r => r.width));
+          for (let i = 1; i < rs.length; i++) {
+            const gap = rs[i].left - rs[i - 1].right;
+            if (gap > chipW + 8) wide.push(Math.round(gap) + 'px');
+          }
+        });
+        return wide.length ? 'gap ' + wide.join(',') : '';
+      });
+      if (pack) bad.push(mode + ' fit ' + pack);
+    }
+  } catch (err) {
+    bad.push(String(err && err.message || err).split('\n')[0].slice(0, 180));
+  }
+  await ctx.close();
+  if (bad.length) bad.forEach(d => add('chord-set', 'simple-expert', [{ kind: 'chip', el: '#suggest', detail: d }]));
+  console.log('chord-set  ' + bad.length + ' hits');
+}
+
 async function n77(page, vp) {
   if (vp !== '360x780') return;
   const bad = [];
@@ -2479,6 +2588,7 @@ try {
     await ctx.close();
     console.log(vp + '  ' + hits.filter(x => x.vp === vp).length + ' hits');
   }
+  await simpleChordParity(browser, port);
   await ipadGrid(browser, port);
 } finally {
   await browser.close();
