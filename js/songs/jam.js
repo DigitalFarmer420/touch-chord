@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.12.01.2";
-import { scaleDegrees } from "../theory/keys.js?v=2026.12.01.2";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.12.01.2";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.12.01.2";
+import { keyRootSpell } from "../keys.js?v=2026.12.01.3";
+import { scaleDegrees } from "../theory/keys.js?v=2026.12.01.3";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.12.01.3";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.12.01.3";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -198,6 +198,39 @@ export function songChipFace(step) {
   return { mood: songMood(step && step.item), borrowed: !!(step && step.outside) };
 }
 
+// Which side of the scale a song chord belongs on. Major, maj7, add9 and an
+// unaltered dominant sit on the happy side. Minor, sus, dim and altered
+// tension sit on the minor side. The fill (mint / periwinkle / taupe) is
+// songMood; this is only the row.
+export function songBand(item) {
+  if (!item) return "happy";
+  var t = item.type, e = item.extensions || {};
+  if (t === "minor" || t === "dim" || t === "sus2" || t === "sus4" || e.sus2) return "minor";
+  if (e.flat9 || e.sharp9 || e.flat5 || e.sharp5) return "minor";
+  return "happy";
+}
+
+function bandKey(item) {
+  var e = item.extensions || {};
+  var bits = [item.rootPc, item.type, item.bassPc || 0];
+  Object.keys(e).sort().forEach(function (k) { if (e[k]) bits.push(k + "=" + e[k]); });
+  return bits.join("|");
+}
+
+// Happy stays above the scale. When the minor side has more distinct chords
+// than the happy side, that group moves above the scale and happy moves below.
+export function songBands(steps) {
+  var happy = {}, minor = {};
+  (steps || []).forEach(function (s) {
+    if (!s || !s.item) return;
+    var id = bandKey(s.item);
+    if (songBand(s.item) === "minor") minor[id] = 1;
+    else happy[id] = 1;
+  });
+  var nH = Object.keys(happy).length, nM = Object.keys(minor).length;
+  return { happy: nH, minor: nM, minorOnTop: nM > nH };
+}
+
 // One cell per song chord. The seven odd half-columns are the note columns; a chip
 // on an even half-column sits across a note boundary and covers the buttons beside it.
 // Unplayed strip chords are not in `claimed`, so their cells are free. When the four
@@ -298,12 +331,14 @@ export function songRowsThatFit(boxH, row, gap) {
   return n;
 }
 
-export function placeSongChords(want, claimed, rows) {
+export function placeSongChords(want, claimed, rows, band) {
   // A chord stays in its own root column, or its pitch-order boundary column.
   // The five-row grid gives it another row in that column first. Sharing the
   // cell is only for a root that still does not fit, and it never moves under
   // a neighbor key. In-key chords are seated before a between-note chord, so
   // Em keeps E and F uses another row.
+  // `band` locks a song chord to one side of the scale: happy above, minor
+  // below, swapped when the minor side is the larger group. It does not cross.
   var useRows = rows && rows.length ? rows : SONG_ROWS;
   var occ = (claimed || []).map(function (c) { return { row: c.row, hc: c.hc }; });
   function taken(row, hc) {
@@ -316,6 +351,15 @@ export function placeSongChords(want, claimed, rows) {
     return n;
   }
   function rowOrder(c) {
+    if (band && c.item) {
+      var top = songBand(c.item) === "happy";
+      if (band.minorOnTop) top = !top;
+      var list = top ? ["bright", "happy"] : ["sad", "tension"];
+      var open = [];
+      for (var i = 0; i < list.length; i++) if (useRows.indexOf(list[i]) >= 0) open.push(list[i]);
+      if (!open.length) open = useRows.slice();
+      return open.length ? open : ["happy"];
+    }
     var order = [];
     if (useRows.indexOf(c.row) >= 0) order.push(c.row);
     for (var r = 0; r < useRows.length; r++) if (order.indexOf(useRows[r]) < 0) order.push(useRows[r]);

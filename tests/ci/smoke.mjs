@@ -23,9 +23,10 @@
 // Expert / Kids at portrait (360x640, 390x664, 412x732, 412x780), landscape (640x360,
 // 732x412) and the 600-767 band (700x900, 712x1000, 744x1133), plus Simple iPad portrait
 // Sustain-left at 820x1180, 768x1024, 834x1194 and 1024x1366. PR-A Simple-portrait
-// acceptance (last grid row has ≥8px spare, every grid row ≥44px (the spec A7 floor; the
+// acceptance (last grid row has ≥8px spare, every open row ≥44px (the spec A7 floor; the
 // actual spare and smallest row are logged), Sustain in the left half, style chips on one
-// line with a 44px tap height) is a real check since PR-A. Sustain-left is a real check at
+// line with a 44px tap height, every song chord on a button) is a real check since PR-A.
+// The row count follows the song; it is not fixed at five. Sustain-left is a real check at
 // 700x900, 712x1000 and 744x1133 (under 768 wide) too.
 // iPad portrait Sustain-left is a real check (already passes; simplepad.css overrides
 // modes.css). N20 PR-A2 (Simple pad-land height budget) adds real checks at 1280x600
@@ -907,9 +908,10 @@ try {
   else await runUpdateCheck(browser, { root: ROOT, record, shot });
 
   // N20 PR-A: Simple phone portrait fits the visible viewport. With the uploaded song (fixture anh-v13) in C# minor,
-  // the last chord row ends at least 8px above the bottom, every grid row is >= 44px, Sustain is on the left at the
+  // the last chord row ends at least 8px above the bottom, every open row is >= 44px, Sustain is on the left at the
   // 10px page padding, the style chips are one line with the picked chip in view, the page does not scroll, and the
-  // control taps (Sustain, volume, key, Major / Minor, song picker, Next / Play) are >= 44px.
+  // control taps (Sustain, volume, key, Major / Minor, song picker, Next / Play) are >= 44px. Song mode opens only
+  // the rows the chords need, so the count is not fixed at five. Every chord the song plays must still have a button.
   const N20_SONG = readFileSync(join(ROOT, 'tests/fixtures/upload/anh-v13.json'), 'utf8');
   for (const [w, h] of [[360, 640], [390, 664], [412, 732], [412, 780], [700, 900]]) {
     const label = `N20 PR-A ${w}x${h} simple: grid fits with 8px spare, Sustain at the left padding, picked chip in view`;
@@ -931,14 +933,37 @@ try {
         const lines = new Set([...row.querySelectorAll('button')].filter(vis).map(e => Math.round(e.getBoundingClientRect().top))).size;
         const taps = ['#sustainBtn', '#nowMix input', '#kidKey .kk-prev', '#kidKey .kk-next', '#kidKey .kk-mode, #kidKey [data-mode]', '#prog .pg-prev', '#prog .pg-next', '#prog .pg-step', '#prog .pg-song']
           .map(s => [s, R(document.querySelector(s))]).filter(x => x[1]).map(x => [x[0], Math.round(x[1].height * 10) / 10]);
-        return { vh: innerHeight, scrollH: document.scrollingElement.scrollHeight, n: bands.length,
+        function chordKey(item) {
+          if (!item) return '';
+          const e = item.extensions || {};
+          const bits = [item.rootPc, item.type, item.bassPc || 0];
+          Object.keys(e).sort().forEach(k => { if (e[k]) bits.push(k + '=' + e[k]); });
+          return bits.join('|');
+        }
+        function face(item) {
+          const q = item.chipLabel != null ? item.chipLabel : (item.qualityLabel || '');
+          return (item.rootName || '') + q;
+        }
+        const want = new Map();
+        ((window.__prog && window.__prog.steps) || []).forEach(s => { if (s && s.item) want.set(chordKey(s.item), face(s.item)); });
+        const have = new Set();
+        document.querySelectorAll('#suggest .ss-chip').forEach(e => {
+          if (e.classList.contains('ss-off') || !e._tc || !e._tc.item) return;
+          const cs = getComputedStyle(e);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return;
+          const r = e.getBoundingClientRect();
+          if (r.width >= 1 && r.height >= 1) have.add(chordKey(e._tc.item));
+        });
+        const missing = [...want.keys()].filter(k => !have.has(k)).map(k => want.get(k));
+        return { vh: innerHeight, scrollH: document.scrollingElement.scrollHeight, n: bands.length, songN: want.size, missing,
           lastB: bands.length ? Math.max(...bands.map(b => b.b)) : null, minH: bands.length ? Math.min(...bands.map(b => b.h)) : null,
           sus: sus && { l: Math.round(sus.left), cx: Math.round(sus.left + sus.width / 2), h: Math.round(sus.height) }, vw: innerWidth,
           lines, onClear: !!(or && rr && or.left >= rr.left - 0.5 && or.right <= rr.right + 0.5), small: taps.filter(x => x[1] < 43.5) };
       });
       const notes = [];
       const spare = m.lastB == null ? null : Math.round((m.vh - m.lastB) * 10) / 10;
-      if (m.n < 5) notes.push('only ' + m.n + ' grid rows visible');
+      if (!m.songN) notes.push('no song chords to check');
+      if (m.missing && m.missing.length) notes.push('missing song chords ' + m.missing.join(', '));
       if (spare == null || spare < 8) notes.push('last grid row ' + spare + 'px above the bottom (want >= 8)');
       if (m.minH == null || m.minH < 43.9) notes.push('grid row ' + m.minH + 'px (want >= 44)');
       if (!m.sus || m.sus.l > 11 || m.sus.cx >= m.vw / 2) notes.push('Sustain not on the left ' + JSON.stringify(m.sus));
@@ -948,7 +973,7 @@ try {
       if (m.small.length) notes.push('taps under 44: ' + JSON.stringify(m.small));
       if (bag.errors.length || bag.failed.length) notes.push('page: ' + bag.errors.concat(bag.failed).slice(0, 3).join('; '));
       if (notes.length) await shot(page, label);
-      record(label, !notes.length, notes.length ? notes.join(' | ') : spare + 'px spare, rows >= ' + Math.round(m.minH * 10) / 10 + ', Sustain x ' + m.sus.l);
+      record(label, !notes.length, notes.length ? notes.join(' | ') : spare + 'px spare, ' + m.n + ' rows, ' + m.songN + ' song chords, rows >= ' + Math.round(m.minH * 10) / 10 + ', Sustain x ' + m.sus.l);
     } catch (e) {
       await shot(page, label);
       record(label, false, (e && e.message || String(e)).split('\n')[0]);

@@ -1925,6 +1925,36 @@ function songJson(title, tonic, mode, chords) {
 const DMAJ_CHORDS = ['C', 'Dm7', 'E7', 'F', 'Gmaj7', 'Am7', 'Cm', 'Dm', 'Em7', 'Fm', 'Am'];
 const DMAJ_SONG = songJson('toidaidot', 'D', 'major', DMAJ_CHORDS);
 const FIT_SONG = songJson('Neighbours', 'C', 'major', ['F', 'G', 'Am']);
+const NORMAL_SONG = songJson('Four', 'C', 'major', ['C', 'F', 'G', 'Am']);
+
+async function chipBox(page) {
+  return page.evaluate(() => {
+    const vis = e => {
+      if (e.classList.contains('ss-off')) return false;
+      const cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      const r = e.getBoundingClientRect();
+      return r.width >= 1 && r.height >= 1;
+    };
+    const nodes = [...document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note')].filter(vis);
+    if (!nodes.length) return null;
+    const hs = nodes.map(e => e.getBoundingClientRect().height);
+    function minor(item) {
+      if (!item) return false;
+      const t = item.type, e = item.extensions || {};
+      if (t === 'minor' || t === 'dim' || t === 'sus2' || t === 'sus4' || e.sus2) return true;
+      if (e.flat9 || e.sharp9 || e.flat5 || e.sharp5) return true;
+      return false;
+    }
+    const tops = { happy: [], minor: [] };
+    nodes.forEach(e => {
+      if (!e.classList.contains('ss-chip') || !e._tc || !e._tc.item) return;
+      tops[minor(e._tc.item) ? 'minor' : 'happy'].push(e.getBoundingClientRect().top);
+    });
+    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+    return { min: Math.min(...hs), max: Math.max(...hs), mid: hs.reduce((a, b) => a + b, 0) / hs.length, happyTop: avg(tops.happy), minorTop: avg(tops.minor) };
+  });
+}
 
 async function chordNames(page) {
   return page.evaluate(() => {
@@ -1948,6 +1978,7 @@ async function simpleChordParity(browser, port) {
   const page = await ctx.newPage();
   page.context()._flowPort = port;
   const bad = [];
+  const flowH = {};
   try {
     for (const [w, h] of sizes) {
       await page.setViewportSize({ width: w, height: h });
@@ -1963,11 +1994,36 @@ async function simpleChordParity(browser, port) {
           await page.waitForTimeout(180);
           await showSong(page);
           got[mode] = await chordNames(page);
+          const box = await chipBox(page);
+          if (!box) bad.push(vp + ' ' + mode + ' ' + song.name + ' no chips');
+          else if (box.max - box.min > 1.05) bad.push(vp + ' ' + mode + ' ' + song.name + ' height ' + box.min.toFixed(1) + '..' + box.max.toFixed(1));
+          else if (box.min < 43.9) bad.push(vp + ' ' + mode + ' ' + song.name + ' chip ' + box.min.toFixed(1) + 'px');
+          if (song.name === 'D major' && box) flowH[vp + mode] = box.mid;
+          if (song.name === 'D major' && (vp === '780x360' || vp === '360x640') && box && box.minorTop != null && box.happyTop != null) {
+            if (!(box.minorTop + 8 < box.happyTop)) bad.push(vp + ' ' + mode + ' minor-heavy minors not above majors');
+          }
         }
         if (got.expert && got.simple && got.expert.join('|') !== got.simple.join('|')) {
           bad.push(vp + ' ' + song.name + ' simple ' + got.simple.join(',') + ' expert ' + got.expert.join(','));
         }
       }
+    }
+    for (const mode of ['simple', 'expert']) {
+      const short = flowH['780x310' + mode], tall = flowH['820x1180' + mode];
+      if (short && tall && Math.abs(short - tall) < 4) bad.push(mode + ' chip height did not change between 780x310 and 820x1180');
+    }
+    await page.setViewportSize({ width: 780, height: 360 });
+    for (const mode of ['expert', 'simple']) {
+      await boot(page, mode === 'expert' ? 'test=1&hour=21&expert=1' : 'test=1&hour=21');
+      if (mode === 'simple') await toSimple(page);
+      await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="pop"]'); if (b) b.click(); });
+      if (!(await loadSong(page, NORMAL_SONG))) { bad.push(mode + ' normal song did not load'); continue; }
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(180);
+      await showSong(page);
+      const box = await chipBox(page);
+      if (!box || box.happyTop == null || box.minorTop == null) bad.push(mode + ' normal song missing a band');
+      else if (!(box.happyTop + 8 < box.minorTop)) bad.push(mode + ' majors not above minors');
     }
     await page.setViewportSize({ width: 780, height: 360 });
     for (const mode of ['expert', 'simple']) {

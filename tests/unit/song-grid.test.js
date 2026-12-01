@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const V = readFileSync(new URL('../../js/version.js', import.meta.url), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
-const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn, progressionRows, pitchColumns } = await import(`../../js/songs/jam.js?v=${V}`);
+const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn, progressionRows, pitchColumns, songBand, songBands } = await import(`../../js/songs/jam.js?v=${V}`);
 const { scaleDegrees } = await import(`../../js/theory/keys.js?v=${V}`);
 const LOOK = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
 
@@ -228,6 +228,49 @@ test('N57 phone landscape gives each open row its own 44px track', () => {
   assert.match(LOOK, /lay-phone-land:where\(:not\(\.kv\)\):has\(#xSrc\.x-mode-song\) #suggest \.ss-chip:not\(\.ss-off\) \{ min-height:\s*0/);
   const grid = readFileSync(new URL('../../js/ui/songgrid.js', import.meta.url), 'utf8');
   assert.match(grid, /lay-phone-port[\s\S]{0,80}lay-phone-land/);
+});
+
+test('song bands put majors above the scale unless the minor side is larger', () => {
+  const major = { type: 'major', extensions: ext(), rootPc: 0 };
+  const dom = { type: 'major', extensions: Object.assign(ext(), { min7: true }), rootPc: 4 };
+  const maj7 = { type: 'major', extensions: Object.assign(ext(), { maj7: true }), rootPc: 7 };
+  const add9 = { type: 'major', extensions: Object.assign(ext(), { nine: true }), rootPc: 5 };
+  const min = { type: 'minor', extensions: ext(), rootPc: 9 };
+  const sus = { type: 'sus4', extensions: ext(), rootPc: 7 };
+  assert.equal(songBand(major), 'happy');
+  assert.equal(songBand(dom), 'happy');
+  assert.equal(songBand(maj7), 'happy');
+  assert.equal(songBand(add9), 'happy');
+  assert.equal(songBand(min), 'minor');
+  assert.equal(songBand(sus), 'minor');
+  assert.equal(songBand({ type: 'dim', extensions: ext(), rootPc: 11 }), 'minor');
+  const normal = songBands([
+    { item: major }, { item: Object.assign({}, major, { rootPc: 5 }) }, { item: Object.assign({}, major, { rootPc: 7 }) }, { item: min }
+  ]);
+  assert.equal(normal.minorOnTop, false);
+  const heavy = songBands([
+    { item: min }, { item: Object.assign({}, min, { rootPc: 2 }) }, { item: Object.assign({}, min, { rootPc: 4 }) }, { item: major }
+  ]);
+  assert.equal(heavy.minorOnTop, true);
+  assert.equal(songBands([{ item: major }, { item: min }]).minorOnTop, false, 'a tie keeps majors on top');
+  const placed = placeSongChords([
+    { row: 'sad', hc: 1, item: major },
+    { row: 'happy', hc: 11, item: min }
+  ], [], ['happy', 'sad'], normal);
+  assert.equal(placed.cells[0].row, 'happy', 'major sits above the scale');
+  assert.equal(placed.cells[1].row, 'sad', 'minor sits below the scale');
+  const swapped = placeSongChords([
+    { row: 'happy', hc: 1, item: major },
+    { row: 'sad', hc: 5, item: Object.assign({}, min, { rootPc: 2 }) },
+    { row: 'sad', hc: 9, item: Object.assign({}, min, { rootPc: 4 }) },
+    { row: 'sad', hc: 11, item: min }
+  ], [], ['happy', 'sad'], heavy);
+  assert.equal(swapped.cells[0].row, 'sad');
+  assert.equal(swapped.cells[1].row, 'happy');
+  assert.equal(swapped.cells[2].row, 'happy');
+  assert.equal(swapped.cells[3].row, 'happy');
+  assert.equal(placed.cells[0].hc, 1);
+  assert.equal(placed.cells[1].hc, 11);
 });
 
 test('N52 portrait song columns stay flexible so the white row keeps its gutter', () => {
