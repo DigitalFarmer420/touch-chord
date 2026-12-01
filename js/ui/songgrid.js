@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.12.01.1";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.12.01.1";
-import { sameChord } from "../songs/presets.js?v=2026.12.01.1";
-import { upSelected } from "../songs/song.js?v=2026.12.01.1";
-import { state, shared, scheduleSave } from "../state.js?v=2026.12.01.1";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.01.1";
+import { prog } from "../songs/playback.js?v=2026.12.01.2";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns } from "../songs/jam.js?v=2026.12.01.2";
+import { sameChord } from "../songs/presets.js?v=2026.12.01.2";
+import { upSelected } from "../songs/song.js?v=2026.12.01.2";
+import { state, shared, scheduleSave } from "../state.js?v=2026.12.01.2";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.01.2";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -380,10 +380,12 @@ function chordPackKey(item) {
   return bits.join("|");
 }
 
-// Phone song grid: open the scale row plus one row per chord that shares a
-// root, and no more. A tall Simple grid used to keep all five tracks, so F
-// sat on its own row and the top row had an empty run between E7 and Am.
-// Short grids still cap the rows at what fits at 44px.
+// Phone landscape: open the scale row plus one row per chord that shares a
+// root, and no more. A tall Simple landscape grid used to keep all five
+// tracks, so F sat on its own row and the top row had an empty run between
+// E7 and Am. Short grids still cap the rows at what fits at 44px.
+// Phone portrait that can hold five tracks keeps them. N20 counts a visible
+// band per row, and collapsing a tall portrait to three bands fails that check.
 export function songPackRows(el, steps) {
   if (!el || !el.clientHeight) return { name: null, rows: null };
   var root = document.documentElement;
@@ -392,6 +394,7 @@ export function songPackRows(el, steps) {
   var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
   var heightRows = songRowsThatFit(el.clientHeight, 44, gap);
   if (heightRows < 2) return { name: null, rows: null };
+  if (root.classList.contains("lay-phone-port") && heightRows >= 5) return { name: null, rows: null };
   var counts = {};
   (steps || []).forEach(function (s) {
     if (!s || typeof s.hc !== "number") return;
