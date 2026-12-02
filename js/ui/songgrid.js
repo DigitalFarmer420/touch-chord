@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.12.02.1";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songRowsThatFit, pitchColumns, songStackPlan, songStackTemplate, songChordKey } from "../songs/jam.js?v=2026.12.02.1";
-import { sameChord } from "../songs/presets.js?v=2026.12.02.1";
-import { upSelected } from "../songs/song.js?v=2026.12.02.1";
-import { state, shared, scheduleSave } from "../state.js?v=2026.12.02.1";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.02.1";
+import { prog } from "../songs/playback.js?v=2026.12.02.2";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, songStackPlan, songStackTemplate, songChordKey } from "../songs/jam.js?v=2026.12.02.2";
+import { sameChord } from "../songs/presets.js?v=2026.12.02.2";
+import { upSelected } from "../songs/song.js?v=2026.12.02.2";
+import { state, shared, scheduleSave } from "../state.js?v=2026.12.02.2";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.02.2";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -156,6 +156,13 @@ export function groupShares(el) {
   Object.keys(groups).forEach(function (key) {
     var list = groups[key];
     if (list.length < 2) return;
+    // A shared cell keeps the major first, so a squeeze cannot paint the minor above it.
+    list.sort(function (a, b) {
+      var ah = songBand(a._tc && a._tc.item) === "happy" ? 0 : 1;
+      var bh = songBand(b._tc && b._tc.item) === "happy" ? 0 : 1;
+      if (ah !== bh) return ah - bh;
+      return (a._tc.stack || 0) - (b._tc.stack || 0);
+    });
     var first = list[0];
     var share = first.closest(".ss-share");
     if (!share || share.parentElement !== el) {
