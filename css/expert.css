@@ -46,12 +46,13 @@ html.expert #nxArrow { display: none !important; }
 /* ---------- Grid: phone portrait (360x780) ---------- */
 html.expert #app {
   --x-g: 6px; --x-now-w: 78px; --x-sus-w: 108px; --x-row: 44px; --x-src-h: 60px; --x-ctl-h: 52px; --x-chip-r: 12px; --x-fs: 15px; --x-pal-h: 92px; --x-grid-h: 236px;
-  display: grid !important; gap: var(--x-g) !important; padding: 10px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+  display: grid !important; gap: var(--x-g) !important;
   --x-sus-w: calc((100% - 2 * var(--x-g)) / 3);   /* rd17 (Uiux): SUSTAIN, All notes, Sound = three equal buttons (Type moved to the keyboard bar) */
   grid-template-columns: var(--x-now-w) calc(var(--x-sus-w) - var(--x-now-w) - var(--x-g)) minmax(0, 1fr) auto !important;
   grid-template-rows: var(--x-row) var(--x-row) var(--x-src-h) var(--x-grid-h) var(--x-ctl-h) minmax(0, 1fr) !important;
   grid-template-areas: "xtop xtop xtop xtop" "xtog xtog xtog xgo" "now xsrc xsrc xsrc" "grid grid grid grid" "sus sus xctl xctl" "kb kb kb kb" !important;
   height: calc(100 * var(--tc-dvh)) !important; max-height: calc(100 * var(--tc-dvh)); box-sizing: border-box; background: var(--x-bg); color: var(--x-ink); font-family: Nunito, "Segoe UI", system-ui, sans-serif;
+  padding: calc(10px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)) !important;
 }
 html.expert.x-types-open #app {
   --x-grid-h: 216px;
@@ -61,7 +62,7 @@ html.expert.x-types-open #app {
 /* iPad portrait (820x1180) */
 /* Fluid (anchored at 820x1180: the values below equal 150 / 72 / 400 / 380 px there). Now column follows the width; the
    Sustain/Sound/All notes row and the chord grid follow the height, and the keyboard keeps the rest (1fr). */
-html.expert.lay-pad-port #app { --x-g: 10px; --x-now-w: max(140px, calc(150 / 820 * calc(100 * var(--tc-vw)))); --x-row: 64px; --x-src-h: 88px; --x-ctl-h: max(56px, calc(72 / 1180 * calc(100 * var(--tc-dvh)))); --x-chip-r: 16px; --x-fs: 21px; --x-pal-h: 140px; --x-grid-h: max(340px, calc(400 / 1180 * calc(100 * var(--tc-dvh)))); padding: 16px 16px 12px !important; }
+html.expert.lay-pad-port #app { --x-g: 10px; --x-now-w: max(140px, calc(150 / 820 * calc(100 * var(--tc-vw)))); --x-row: 64px; --x-src-h: 88px; --x-ctl-h: max(56px, calc(72 / 1180 * calc(100 * var(--tc-dvh)))); --x-chip-r: 16px; --x-fs: 21px; --x-pal-h: 140px; --x-grid-h: max(340px, calc(400 / 1180 * calc(100 * var(--tc-dvh)))); padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)) !important; }
 html.expert.lay-pad-port.x-types-open #app { --x-grid-h: max(320px, calc(380 / 1180 * calc(100 * var(--tc-dvh)))); }
 /* Landscape, phone and tablet: the playable chord grid is on the right.
    Sustain and the control column keep their old width, on the left. Not the paused rd18 relayout. */
@@ -71,8 +72,8 @@ html.expert.lay-pad-land #app, html.expert.lay-phone-land #app {
   grid-template-rows: var(--x-row) var(--x-src-h) var(--x-sus-h) minmax(0, 1fr) var(--x-kb-h) !important;
   grid-template-areas: "xtop xtop xtop" "now xsrc xgo" "sus grid grid" "xctl grid grid" "kb kb kb" !important;
 }
-html.expert.lay-pad-land #app { --x-side: 196px; --x-g: 10px; --x-now-w: 120px; --x-row: 60px; --x-src-h: 60px; --x-sus-h: 84px; --x-ctl-h: 64px; --x-kb-h: 300px; --x-chip-r: 14px; --x-fs: 20px; padding: 14px 16px 12px !important; }
-html.expert.lay-phone-land #app { --x-g: 3px; --x-now-w: 96px; --x-row: 36px; --x-src-h: 32px; --x-sus-h: 40px; --x-ctl-h: 40px; --x-kb-h: 112px; --x-side: 200px; --x-chip-r: 9px; --x-fs: 13px; padding: 4px max(8px, env(safe-area-inset-right)) 2px max(8px, env(safe-area-inset-left)) !important; }
+html.expert.lay-pad-land #app { --x-side: 196px; --x-g: 10px; --x-now-w: 120px; --x-row: 60px; --x-src-h: 60px; --x-sus-h: 84px; --x-ctl-h: 64px; --x-kb-h: 300px; --x-chip-r: 14px; --x-fs: 20px; padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)) !important; }
+html.expert.lay-phone-land #app { --x-g: 3px; --x-now-w: 96px; --x-row: 36px; --x-src-h: 32px; --x-sus-h: 40px; --x-ctl-h: 40px; --x-kb-h: 112px; --x-side: 200px; --x-chip-r: 9px; --x-fs: 13px; padding: calc(4px + env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important; }
 /* Type table is stashed. If that class is set, keep the playable grid on the right. */
 html.expert.lay-pad-land.x-types-open #app, html.expert.lay-phone-land.x-types-open #app {
   grid-template-areas: "xtop xtop xtop" "now xsrc xgo" "sus grid grid" "xctl grid grid" "kb kb kb" !important;
@@ -291,7 +292,7 @@ html.expert .x-menu { position: fixed; z-index: 61; width: 172px; background: va
 html.expert .x-mi { display: flex; width: 100%; align-items: center; justify-content: space-between; height: 46px; padding: 0 10px; border: 0; border-radius: 12px; background: transparent; color: var(--x-ink); box-sizing: border-box; }
 html.expert .x-mi b { font: 600 15px Fredoka, Nunito, system-ui, sans-serif; } html.expert .x-mi span { font-size: 10.5px; color: var(--x-muted); font-weight: 700; }
 html.expert .x-mi.on { background: var(--x-gold); color: #3B2600; } html.expert .x-mi.on span { color: #3B2600; } html.expert .x-mi.on span::before { content: "\2713 "; }
-html.expert .x-sheet { position: fixed; z-index: 61; left: 8px; right: 8px; background: var(--x-surface); border: 1.5px solid var(--x-line); border-radius: 26px; padding: 10px 16px 14px;
+html.expert .x-sheet { position: fixed; z-index: 61; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); background: var(--x-surface); border: 1.5px solid var(--x-line); border-radius: 26px; padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
   box-shadow: 0 -12px 30px rgba(0,0,0,.45); box-sizing: border-box; overflow: auto; color: var(--x-ink); }
 html.expert .x-grab { width: 48px; height: 5px; border-radius: 3px; background: var(--x-line); margin: 0 auto 8px; }
 html.expert .x-sh-h { display: flex; justify-content: space-between; align-items: center; font: 600 22px Fredoka, Nunito, system-ui, sans-serif; margin-bottom: 8px; }
@@ -711,14 +712,14 @@ html.expert.lay-pad-port .x-cuetag.x-cuein, html.expert.lay-pad-land .x-cuetag.x
   /* The toggle's labels are centred, so a smaller side padding changes nothing where they fit (1180x820) and stops
      "Progressions" clipping at 1024-1080 wide. */
   html.expert.lay-pad-land #xTog button { padding: 0 6px; }
-  /* Help circle follows the row: 56 in a 64 row (landscape), 44 in a 64 row (portrait); never under 44. */
-  html.expert.lay-pad-land #xTop { --xl-help: max(44px, calc(var(--xl-row) * 56 / 64)); }
-  html.expert.lay-pad-port #xTop { --xl-help: max(44px, calc(var(--xl-row) * 44 / 64)); }
+  /* Help is a circle as tall as the row (D major, Pop, Expert). It used to stay near 44px
+     in a ~64px portrait row. Never under 44. The icon scales with the circle. */
+  html.expert:is(.lay-pad-land, .lay-pad-port) #xTop { --xl-help: max(44px, var(--xl-row)); }
   html.expert:is(.lay-pad-land, .lay-pad-port) #xTop .x-help {
-    flex: 0 0 var(--xl-help); width: var(--xl-help); height: var(--xl-help); min-width: var(--xl-help); min-height: var(--xl-help);
-    align-self: center; border-radius: 50%;
+    flex: 0 0 var(--xl-help); width: var(--xl-help); height: var(--xl-help); min-width: 44px; min-height: 44px;
+    align-self: stretch; border-radius: 50%;
   }
-  html.expert.lay-pad-land #xTop .x-help svg { width: calc(var(--xl-help) * 26 / 56); height: calc(var(--xl-help) * 26 / 56); }
+  html.expert:is(.lay-pad-land, .lay-pad-port) #xTop .x-help svg { width: calc(var(--xl-help) * 0.5); height: calc(var(--xl-help) * 0.5); }
   html.expert.lay-pad-land #xTop .x-slot { flex: 1 1 0; min-width: 280px; }
   html.expert.lay-pad-land #xTop .x-slot #xTog { flex: 0 1 var(--xl-tog-width); }
   html.expert:is(.lay-pad-land, .lay-pad-port) #xTog {
@@ -732,7 +733,7 @@ html.expert.lay-pad-port .x-cuetag.x-cuein, html.expert.lay-pad-land .x-cuetag.x
     height: var(--xl-go); align-items: stretch; flex-wrap: nowrap;
   }
   html.expert:is(.lay-pad-land, .lay-pad-port) #xGo > .x-b {
-    height: var(--xl-go); min-height: 44px; align-self: stretch;
+    height: 100%; min-height: 44px; align-self: stretch;
     flex: none; box-sizing: border-box;
     /* JS retains the accessible name and playback state. The glyph is a triangle
        until Play, then a stop square in the same ink; the button colour stays. */
@@ -745,7 +746,7 @@ html.expert.lay-pad-port .x-cuetag.x-cuein, html.expert.lay-pad-land .x-cuetag.x
     background-size: var(--xl-next-icon) var(--xl-next-icon);
   }
   html.expert:is(.lay-pad-land, .lay-pad-port) #xGo .x-play {
-    width: var(--xl-go); background-color: #fff;
+    width: var(--xl-go); min-width: 44px; aspect-ratio: 1; background-color: #fff;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 5v14l11-7z' fill='%232B2118'/%3E%3C/svg%3E");
     background-size: var(--xl-play-icon) var(--xl-play-icon);
   }

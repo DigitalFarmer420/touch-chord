@@ -83,7 +83,9 @@ html.simple.lay-pad-land #prog .pg-song.on svg, html.simple.lay-pad-port #prog .
 html.simple.lay-pad-land #xTog, html.simple.lay-pad-port #xTog { height: var(--sp-tap); max-width: none; margin: 0; align-self: center; }
 html.simple.lay-pad-land #xTog { flex: 0 0 calc(320 * var(--sw)); }   /* 320 at 1180 wide */
 html.simple.lay-pad-port #xTog { flex: 0 0 max(300px, calc(380 / 820 * calc(100 * var(--tc-vw)))); }   /* 380 at 820 wide */
-html.simple.lay-pad-land #xTog button, html.simple.lay-pad-port #xTog button { height: calc(var(--sp-tap) - 6px); min-height: var(--ctrl); font: 700 max(17px, calc(19 * var(--sh))) Nunito, system-ui, sans-serif; }   /* as rendered in simple-v4: the app's button floor (--ctrl: 42 portrait, 40 landscape) wins over 38, so portrait buttons overhang the track's bottom by 1 px */
+html.simple.lay-pad-land #xTog, html.simple.lay-pad-port #xTog { align-items: stretch; }
+html.simple.lay-pad-land #xTog button, html.simple.lay-pad-port #xTog button { position: relative; height: auto; min-height: 0; align-self: stretch; font: 700 max(17px, calc(19 * var(--sh))) Nunito, system-ui, sans-serif; }   /* fill the track. The old --ctrl floor (42 / 40) made the segments taller than the pill and they hung out the bottom */
+html.simple.lay-pad-land #xTog button::after, html.simple.lay-pad-port #xTog button::after { content: ""; position: absolute; inset: -3px 0; }   /* the tap includes the pill's padding, so the hit stays the full row */
 html.simple.lay-pad-land #xTog button[data-v="song"], html.simple.lay-pad-port #xTog button[data-v="song"] { flex: 0.8 1 0; }
 html.simple.lay-pad-land #xTog button[data-v="prog"], html.simple.lay-pad-port #xTog button[data-v="prog"] { flex: 1.2 1 0; }
 

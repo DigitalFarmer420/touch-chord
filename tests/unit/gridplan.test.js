@@ -143,12 +143,31 @@ test('six C chords and six D chords share one spill column between them', () => 
   assert.match(text, /\[base\]/);
 });
 
-test('a fifth chord does not leave a one-chord spill column', () => {
-  const five = [0, 1, 2, 3, 4].map(i => step(0, 'major', 1, { nine: i }, 'C'));
+test('a root fills its four seats, crossing the middle, before one chord spills', () => {
+  const five = [0, 1, 2, 3, 4].map(i => step(0, 'major', 1, { nine: i }, 'C' + i));
   const plan = songStackPlan(five);
-  const spills = plan.columns.filter(c => c.kind === 'spill');
-  assert.ok(spills.length >= 1 && spills.every(c => c.chords.length >= 2), 'spill sizes ' + spills.map(c => c.chords.length).join('+'));
-  assert.ok(plan.columns.every(c => c.kind === 'scale' || c.chords.every(ch => ch.row !== 'n')));
+  const home = plan.columns.find(c => c.kind === 'scale');
+  const spill = plan.columns.find(c => c.kind === 'spill');
+  assert.equal(home.chords.length, 4, 'the home column stays full');
+  assert.equal(spill.chords.length, 1, 'the fifth spills alone rather than unpacking the home column');
+  assert.ok(home.chords.some(ch => ch.row !== 'h' && ch.row !== 'b'), 'a light chord uses the rows below the middle');
+  const tight = songStackPlan([
+    step(4, 'major', 5, {}, 'E'),
+    step(4, 'major', 5, { over: 7 }, 'E/B')
+  ], 3);
+  assert.equal(tight.columns.length, 1, 'two light chords share E when the screen has one row on each side');
+  assert.ok(tight.columns[0].chords.some(ch => ch.row === 'h') && tight.columns[0].chords.some(ch => ch.row === 's'));
+});
+
+test('a dark chord uses a free row above the middle when the rows below are full', () => {
+  const plan = songStackPlan([
+    step(0, 'minor', 1, {}, 'Cm'),
+    step(0, 'minor', 1, { min7: true }, 'Cm7'),
+    step(0, 'minor', 1, { nine: true }, 'Cm9')
+  ]);
+  assert.equal(plan.columns.length, 1);
+  const rows = plan.columns[0].chords.map(ch => ch.row);
+  assert.ok(rows.indexOf('s') >= 0 && rows.indexOf('h') >= 0);
 });
 
 test('out-of-key roots below the scale share left columns, four per column', () => {
@@ -158,8 +177,8 @@ test('out-of-key roots below the scale share left columns, four per column', () 
   three.forEach(s => assert.equal(s.hc, 0));
   const one = songStackPlan(three);
   const left = one.columns.filter(c => c.kind === 'left');
-  assert.equal(left.length, 1, 'three chords make one left column');
-  assert.equal(left[0].chords.length, 3);
+  assert.equal(left.length, 3, 'each out-of-key root gets its own column first');
+  assert.ok(left.every(c => c.chords.length === 1));
   const seven = [
     step(0, 'major', 0, {}, 'C'), step(0, 'minor', 0, {}, 'Cm'),
     step(1, 'major', 0, {}, 'C#'), step(2, 'major', 0, {}, 'D'),
@@ -168,8 +187,8 @@ test('out-of-key roots below the scale share left columns, four per column', () 
   ];
   const two = songStackPlan(seven);
   const sides = two.columns.filter(c => c.kind === 'left');
-  assert.equal(sides.length, 2, 'seven chords make two left columns');
-  assert.deepEqual(sides.map(c => c.chords.length).sort((a, b) => b - a), [4, 3]);
+  assert.equal(sides.length, 5, 'five roots below the scale, each in its own column');
+  assert.deepEqual(sides.map(c => c.chords.length), [2, 1, 1, 1, 2]);
   assert.ok(sides.every(c => c.chords.every(ch => ch.row !== 'n')), 'the middle row stays empty');
   assert.ok(sides.every(c => c.side));
   assert.ok(sides[0].hc < sides[1].hc, 'the lower batch is further left');
@@ -179,12 +198,13 @@ test('out-of-key roots above the scale share right columns, and a between-note k
   const scale = [0, 1, 2, 3, 4, 5, 6];
   const three = [7, 8, 9].map(pc => step(pc, 'major', rootColumn(pc, scale), {}, 'p' + pc));
   const one = songStackPlan(three);
-  assert.equal(one.columns.filter(c => c.kind === 'right').length, 1, 'three chords make one right column');
-  assert.equal(one.columns[0].chords.length, 3);
+  assert.equal(one.columns.filter(c => c.kind === 'right').length, 3, 'each high root gets its own column');
+  assert.ok(one.columns.every(c => c.chords.length === 1));
   const seven = [0, 1, 2, 3, 4, 5, 6].map(i => step(11, i < 4 ? 'major' : 'minor', 14, { nine: i }, 'B' + i));
   const plan = songStackPlan(seven);
-  assert.deepEqual(plan.columns.map(c => c.chords.length), [4, 3], 'seven chords make two columns of four and three');
-  assert.ok(plan.columns.every(c => c.kind === 'right'));
+  assert.deepEqual(plan.columns.map(c => c.chords.length), [4, 3], 'seven chords of one root need two columns');
+  assert.equal(plan.columns[0].kind, 'right');
+  assert.equal(plan.columns[1].kind, 'right');
   assert.ok(plan.columns[0].hc < plan.columns[1].hc);
   assert.ok(plan.columns.every(c => c.chords.every(ch => ch.row !== 'n')));
   const between = songStackPlan([step(5, 'major', rootColumn(5, D_MAJOR), {}, 'F'), step(5, 'minor', rootColumn(5, D_MAJOR), {}, 'Fm')]);

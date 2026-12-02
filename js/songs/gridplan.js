@@ -1,6 +1,6 @@
 // Pure chord-grid planner. Data in, a plan out. No DOM.
 // The screen (songgrid.js) turns the plan into chips. Jam extras stay in jam.js.
-import { wrap12 } from "../theory/quality.js?v=2026.12.02.3";
+import { wrap12 } from "../theory/quality.js?v=2026.12.02.4";
 
 // Which side of the scale a song chord belongs on. Major, maj7, add9 and an
 // unaltered dominant sit on the happy side. Minor, sus, dim and altered
@@ -62,31 +62,27 @@ function chordLabel(s) {
   return root + q;
 }
 
-// The five rows include the base row, so a column has at most two chord rows
-// above it and two below. Overflow leaves in pairs. A single leftover borrows
-// one chord from home so the new column is not a one-chord stub.
-function splitScale(chords, aboveCap, belowCap) {
+// Fill one column before spilling. Majors take the rows above the middle,
+// minors the rows below. A chord whose side is full uses a free seat on the
+// other side. Only what is still left spills. A later spill column may be
+// balanced so it is not a single stub, without taking a seat back from this
+// column.
+function packColumn(chords, aboveCap, belowCap) {
   var happy = [], minor = [];
   chords.forEach(function (s) { (isHappy(s) ? happy : minor).push(s); });
-  var homeH = happy.slice(0, aboveCap);
-  var extraH = happy.slice(aboveCap);
-  var homeM = minor.slice(0, belowCap);
-  var extraM = minor.slice(belowCap);
-  if (extraH.length % 2 === 1 && homeH.length >= 2 && (extraM.length === 0 || extraH.length >= 3)) extraH.unshift(homeH.pop());
-  if (extraM.length % 2 === 1 && homeM.length >= 2 && (extraH.length === 0 || extraM.length >= 3)) extraM.unshift(homeM.pop());
-  var extra = extraH.concat(extraM);
-  var groups = [];
-  var size = Math.max(1, Math.min(2, Math.max(aboveCap, belowCap)));
-  for (var i = 0; i < extra.length; i += size) groups.push(extra.slice(i, i + size));
-  return { home: homeH.concat(homeM), groups: groups };
+  var up = [], down = [];
+  while (happy.length && up.length < aboveCap) up.push(happy.shift());
+  while (minor.length && down.length < belowCap) down.push(minor.shift());
+  while (happy.length && down.length < belowCap) down.push(happy.shift());
+  while (minor.length && up.length < aboveCap) up.push(minor.shift());
+  return { up: up, down: down, extra: happy.concat(minor) };
 }
 
-// Side and between columns hold at most `cap` chords (the seats around the
-// empty middle row). Five chords become 3+2, not 4+1.
-function splitPacked(chords, cap) {
+function chunkSpill(extra, cap) {
+  if (!extra.length) return [];
   if (!cap || cap < 1) cap = 1;
-  if (chords.length <= cap) return [chords.slice()];
-  var groups = [], rest = chords.slice();
+  if (extra.length <= cap) return [extra.slice()];
+  var groups = [], rest = extra.slice();
   while (rest.length) {
     if (rest.length <= cap) { groups.push(rest); break; }
     var take = cap;
@@ -148,24 +144,18 @@ export function songStackPlan(steps, maxRows) {
       by[pc].push(s);
     });
     order.sort(function (a, b) { return a - b; });
-    var chunks = [];
+    var homes = [], extras = [];
     order.forEach(function (pc) {
-      splitPacked(sortBands(by[pc]), packedCap).forEach(function (g) {
-        if (!g.length) return;
-        var cur = chunks.length ? chunks[chunks.length - 1] : null;
-        if (!cur || cur.length + g.length > packedCap) chunks.push(g.slice());
-        else g.forEach(function (ch) { cur.push(ch); });
-      });
+      var packed = packColumn(sortBands(by[pc]), aboveCap, belowCap);
+      homes.push(packed);
+      chunkSpill(packed.extra, packedCap).forEach(function (g) { extras.push(packColumn(g, aboveCap, belowCap)); });
     });
-    if (chunks.length >= 2 && chunks[chunks.length - 1].length === 1 && chunks[chunks.length - 2].length >= 3) {
-      chunks[chunks.length - 1].unshift(chunks[chunks.length - 2].pop());
-    }
-    chunks.forEach(function (chords, i) {
-      if (!chords.length) return;
-      var fromEnd = chunks.length - 1 - i;
+    var cols = edge === "left" ? extras.concat(homes) : homes.concat(extras);
+    cols.forEach(function (packed, i) {
+      if (!packed.up.length && !packed.down.length) return;
+      var fromEnd = cols.length - 1 - i;
       var hc = edge === "left" ? (fromEnd ? -2 * fromEnd : 0) : 14 + 2 * i;
-      hc = claim(hc);
-      specs.push({ hc: hc, kind: edge, hasNote: false, chords: chords });
+      specs.push({ hc: claim(hc), kind: edge, hasNote: false, up: packed.up, down: packed.down });
     });
   }
   packSide(left, "left");
@@ -183,18 +173,24 @@ export function songStackPlan(steps, maxRows) {
   Object.keys(mids).forEach(function (hc) {
     var chords = sortBands(mids[hc]);
     var hasNote = (+hc) % 2 === 1;
+    var packed = packColumn(chords, aboveCap, belowCap);
+    var halfCap = Math.max(aboveCap, belowCap, 1);
     if (!hasNote) {
-      splitPacked(chords, packedCap).forEach(function (g, i) {
-        if (!g.length) return;
-        var at = i === 0 ? +hc : (+hc + i * 0.5);
-        specs.push({ hc: claim(at), kind: i === 0 ? "between" : "spill", hasNote: false, chords: g });
+      if (packed.up.length || packed.down.length) specs.push({ hc: claim(+hc), kind: "between", hasNote: false, up: packed.up, down: packed.down });
+      chunkSpill(packed.extra, packedCap).forEach(function (g, i) {
+        var again = packColumn(g, aboveCap, belowCap);
+        specs.push({ hc: claim(+hc + (i + 1) * 0.5), kind: "spill", hasNote: false, up: again.up, down: again.down });
       });
       return;
     }
-    var split = splitScale(chords, aboveCap, belowCap);
-    if (split.home.length) specs.push({ hc: claim(+hc), kind: "scale", hasNote: true, chords: split.home });
+    if (packed.up.length || packed.down.length) specs.push({ hc: claim(+hc), kind: "scale", hasNote: true, up: packed.up, down: packed.down });
     else claim(+hc);
-    split.groups.forEach(function (g, i) { pendingSpill.push({ hc: +hc, i: i, chords: g }); });
+    if (packed.extra.length && packed.extra.length <= halfCap) pendingSpill.push({ hc: +hc, i: 0, chords: packed.extra });
+    else chunkSpill(packed.extra, packedCap).forEach(function (g, i) {
+      var again = packColumn(g, aboveCap, belowCap);
+      var slot = spillSlot(+hc, i);
+      specs.push({ hc: claim(slot.hc, slot.half === "lower" ? -1 : 1), kind: "spill", hasNote: false, up: again.up, down: again.down });
+    });
   });
   pendingSpill.forEach(function (p) {
     var slot = spillSlot(p.hc, p.i);
@@ -203,27 +199,13 @@ export function songStackPlan(steps, maxRows) {
   Object.keys(spillAt).forEach(function (hc) { specs.push(spillAt[hc]); });
 
   var wantAbove = 0, wantBelow = 0;
-  function count(chords) {
-    var h = 0, m = 0;
-    (chords || []).forEach(function (s) { if (isHappy(s)) h++; else m++; });
-    return { h: h, m: m };
-  }
   specs.forEach(function (sp) {
     if (sp.upper || sp.lower) {
       if ((sp.upper || []).length) wantAbove = Math.max(wantAbove, Math.min(aboveCap, sp.upper.length));
       if ((sp.lower || []).length) wantBelow = Math.max(wantBelow, Math.min(belowCap, sp.lower.length));
-      return;
     }
-    var c = count(sp.chords);
-    if (sp.hasNote || (c.h && c.m)) {
-      wantAbove = Math.max(wantAbove, Math.min(aboveCap, c.h));
-      var down = c.m + Math.max(0, c.h - aboveCap);
-      wantBelow = Math.max(wantBelow, Math.min(belowCap, down));
-    } else {
-      var n = c.h + c.m;
-      wantAbove = Math.max(wantAbove, Math.min(aboveCap, n));
-      if (n > aboveCap) wantBelow = Math.max(wantBelow, Math.min(belowCap, n - aboveCap));
-    }
+    if ((sp.up || []).length) wantAbove = Math.max(wantAbove, Math.min(aboveCap, sp.up.length));
+    if ((sp.down || []).length) wantBelow = Math.max(wantBelow, Math.min(belowCap, sp.down.length));
   });
   var above = Math.min(aboveCap, wantAbove);
   var below = Math.min(belowCap, wantBelow);
@@ -242,29 +224,6 @@ export function songStackPlan(steps, maxRows) {
   function put(s, row, placedHc) {
     cells[s.hc + "|" + songChordKey(s.item)] = { row: row, hc: placedHc, line: row, stack: 0 };
     return { label: chordLabel(s), band: isHappy(s) ? "happy" : "minor", row: row, base: false };
-  }
-  function seatPacked(sp) {
-    var happy = [], minor = [];
-    (sp.chords || []).forEach(function (s) { (isHappy(s) ? happy : minor).push(s); });
-    var up = aboveClosest.slice();
-    var down = belowLanes.slice();
-    var placed = [];
-    if (!happy.length) {
-      var rest = minor.slice();
-      belowLanes.forEach(function (row) {
-        if (rest.length) placed.push(put(rest.shift(), row, sp.hc));
-      });
-      aboveClosest.forEach(function (row) {
-        if (rest.length) placed.push(put(rest.shift(), row, sp.hc));
-      });
-      return placed;
-    }
-    var hi = 0;
-    while (hi < happy.length && up.length) placed.push(put(happy[hi++], up.shift(), sp.hc));
-    while (hi < happy.length && down.length) placed.push(put(happy[hi++], down.shift(), sp.hc));
-    var mi = 0;
-    while (mi < minor.length && down.length) placed.push(put(minor[mi++], down.shift(), sp.hc));
-    return placed;
   }
   function seatHalf(list, laneList, placedHc, fromTop) {
     var placed = [];
@@ -289,7 +248,13 @@ export function songStackPlan(steps, maxRows) {
         if (idx < belowLanes.length) lower.push(put(s, belowLanes[idx], sp.hc));
       });
       placed = upper.concat(lower);
-    } else placed = seatPacked(sp);
+    } else {
+      var upLanes = aboveClosest.slice();
+      var downLanes = belowLanes.slice();
+      placed = [];
+      (sp.up || []).forEach(function (s) { if (upLanes.length) placed.push(put(s, upLanes.shift(), sp.hc)); });
+      (sp.down || []).forEach(function (s) { if (downLanes.length) placed.push(put(s, downLanes.shift(), sp.hc)); });
+    }
     if (!placed.length) return;
     columns.push({
       hc: sp.hc, kind: sp.kind, hasNote: !!sp.hasNote,
