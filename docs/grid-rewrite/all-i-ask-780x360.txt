@@ -14,32 +14,30 @@ column 3  hc 2  between
 column 4  hc 5  scale  (base chip on the scale row)
   E  (happy side)
   [base]
-column 5  hc 5.75  spill
-  [empty]
   E/B  (happy side)
-column 6  hc 6  between
+column 5  hc 6  between
   F  (happy side)
   [empty]
-column 7  hc 7  scale  (base chip on the scale row)
+column 6  hc 7  scale  (base chip on the scale row)
   [base]
   F#m  (minor side)
-column 8  hc 8  between
+column 7  hc 8  between
   [empty]
   Gm  (minor side)
-column 9  hc 9  scale  (base chip on the scale row)
+column 8  hc 9  scale  (base chip on the scale row)
   G#  (happy side)
   [base]
   G#m  (minor side)
-column 10  hc 10  spill
-  A/B  (happy side)
+column 9  hc 10  spill
   [empty]
   G#7  (happy side)
-column 11  hc 11  scale  (base chip on the scale row)
+column 10  hc 11  scale  (base chip on the scale row)
   A  (happy side)
   [base]
-column 12  hc 12  between
+  A/B  (happy side)
+column 11  hc 12  between
   Bb/C  (happy side)
   [empty]
-column 13  hc 13  scale  (base chip on the scale row)
+column 12  hc 13  scale  (base chip on the scale row)
   B  (happy side)
   [base]

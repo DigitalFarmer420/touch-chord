@@ -1,6 +1,6 @@
 // Pure chord-grid planner. Data in, a plan out. No DOM.
 // The screen (songgrid.js) turns the plan into chips. Jam extras stay in jam.js.
-import { wrap12 } from "../theory/quality.js?v=2026.12.02.4";
+import { wrap12 } from "../theory/quality.js?v=2026.12.02.5";
 
 // Which side of the scale a song chord belongs on. Major, maj7, add9 and an
 // unaltered dominant sit on the happy side. Minor, sus, dim and altered

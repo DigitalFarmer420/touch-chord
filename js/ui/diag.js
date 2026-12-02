@@ -1,6 +1,6 @@
 // ?diag=1 only. A corner readout for a real iPad screenshot. It does not size anything.
 // Prints the browser's raw viewport next to the values the layout actually uses.
-import { songRowsThatFit } from "../songs/jam.js?v=2026.12.02.4";
+import { songRowsThatFit } from "../songs/jam.js?v=2026.12.02.5";
 
 export function boot() {
   if (!/[?&]diag=1(&|$)/.test(location.search)) return;
