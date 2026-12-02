@@ -148,8 +148,8 @@ test('a root fills its four seats, crossing the middle, before one chord spills'
   const plan = songStackPlan(five);
   const home = plan.columns.find(c => c.kind === 'scale');
   const spill = plan.columns.find(c => c.kind === 'spill');
-  assert.equal(home.chords.length, 4, 'the home column stays full');
-  assert.equal(spill.chords.length, 1, 'the fifth spills alone rather than unpacking the home column');
+  assert.equal(home.chords.length, 3, 'one more chord moves with the single overflow');
+  assert.equal(spill.chords.length, 2, 'the spill is a pair, not a stub');
   assert.ok(home.chords.some(ch => ch.row !== 'h' && ch.row !== 'b'), 'a light chord uses the rows below the middle');
   const tight = songStackPlan([
     step(4, 'major', 5, {}, 'E'),
@@ -159,15 +159,32 @@ test('a root fills its four seats, crossing the middle, before one chord spills'
   assert.ok(tight.columns[0].chords.some(ch => ch.row === 'h') && tight.columns[0].chords.some(ch => ch.row === 's'));
 });
 
-test('a dark chord uses a free row above the middle when the rows below are full', () => {
+test('a dark chord uses the free middle row when the rows below are full', () => {
   const plan = songStackPlan([
-    step(0, 'minor', 1, {}, 'Cm'),
-    step(0, 'minor', 1, { min7: true }, 'Cm7'),
-    step(0, 'minor', 1, { nine: true }, 'Cm9')
+    step(0, 'minor', 0, {}, 'Cm'),
+    step(0, 'minor', 0, { min7: true }, 'Cm7'),
+    step(0, 'minor', 0, { nine: true }, 'Cm9')
   ]);
   assert.equal(plan.columns.length, 1);
   const rows = plan.columns[0].chords.map(ch => ch.row);
-  assert.ok(rows.indexOf('s') >= 0 && rows.indexOf('h') >= 0);
+  assert.ok(rows.indexOf('s') >= 0 && rows.indexOf('n') >= 0, 'the extra dark chord uses the free middle row');
+});
+
+test('on a 3-row screen D, F and B stay in their own columns', () => {
+  const song = [
+    step(2, 'major', 2, { min7: true }, 'D7'),
+    step(2, 'minor', 2, {}, 'Dm'),
+    step(5, 'major', 6, {}, 'F'),
+    step(11, 'major', 13, {}, 'B'),
+    step(10, 'major', 12, {}, 'Bb')
+  ];
+  const plan = songStackPlan(song, 3);
+  assert.equal(plan.columns.length, 4);
+  assert.ok(plan.columns.every(c => c.kind !== 'spill'));
+  const d = plan.columns.find(c => c.hc === 2);
+  assert.deepEqual(d.chords.map(ch => ch.row), ['h', 'n']);
+  assert.equal(d.chords[0].label, 'D7');
+  assert.equal(d.chords[1].label, 'Dm');
 });
 
 test('out-of-key roots below the scale share left columns, four per column', () => {
@@ -189,7 +206,7 @@ test('out-of-key roots below the scale share left columns, four per column', () 
   const sides = two.columns.filter(c => c.kind === 'left');
   assert.equal(sides.length, 5, 'five roots below the scale, each in its own column');
   assert.deepEqual(sides.map(c => c.chords.length), [2, 1, 1, 1, 2]);
-  assert.ok(sides.every(c => c.chords.every(ch => ch.row !== 'n')), 'the middle row stays empty');
+  assert.ok(sides.some(c => c.chords.some(ch => ch.row === 'n')), 'a pair uses the middle row');
   assert.ok(sides.every(c => c.side));
   assert.ok(sides[0].hc < sides[1].hc, 'the lower batch is further left');
 });
@@ -202,11 +219,10 @@ test('out-of-key roots above the scale share right columns, and a between-note k
   assert.ok(one.columns.every(c => c.chords.length === 1));
   const seven = [0, 1, 2, 3, 4, 5, 6].map(i => step(11, i < 4 ? 'major' : 'minor', 14, { nine: i }, 'B' + i));
   const plan = songStackPlan(seven);
-  assert.deepEqual(plan.columns.map(c => c.chords.length), [4, 3], 'seven chords of one root need two columns');
+  assert.deepEqual(plan.columns.map(c => c.chords.length), [5, 2], 'seven chords of one root need two columns');
   assert.equal(plan.columns[0].kind, 'right');
   assert.equal(plan.columns[1].kind, 'right');
   assert.ok(plan.columns[0].hc < plan.columns[1].hc);
-  assert.ok(plan.columns.every(c => c.chords.every(ch => ch.row !== 'n')));
   const between = songStackPlan([step(5, 'major', rootColumn(5, D_MAJOR), {}, 'F'), step(5, 'minor', rootColumn(5, D_MAJOR), {}, 'Fm')]);
   assert.equal(between.columns.length, 1);
   assert.equal(between.columns[0].kind, 'between');

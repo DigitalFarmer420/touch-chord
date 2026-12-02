@@ -331,9 +331,9 @@ test('same-root chords stack in one column without a gap, up to 5 rows', () => {
     (byHc[s.hc] = byHc[s.hc] || []).push(plan.lanes.indexOf(cell.row));
   });
   Object.keys(byHc).forEach(hc => {
-    const rows = byHc[hc].slice();
-    rows.push(plan.lanes.indexOf('n'));
+    const rows = [...new Set(byHc[hc].concat([plan.lanes.indexOf('n')]))];
     rows.sort((a, b) => a - b);
+    byHc[hc] = rows;
     for (let i = 1; i < rows.length; i++) assert.equal(rows[i], rows[i - 1] + 1, 'gap in column ' + hc);
   });
   const cRows = byHc[rootColumn(0, scale)];

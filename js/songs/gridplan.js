@@ -1,6 +1,6 @@
 // Pure chord-grid planner. Data in, a plan out. No DOM.
 // The screen (songgrid.js) turns the plan into chips. Jam extras stay in jam.js.
-import { wrap12 } from "../theory/quality.js?v=2026.12.02.6";
+import { wrap12 } from "../theory/quality.js?v=2026.12.02.7";
 
 // Which side of the scale a song chord belongs on. Major, maj7, add9 and an
 // unaltered dominant sit on the happy side. Minor, sus, dim and altered
@@ -62,20 +62,31 @@ function chordLabel(s) {
   return root + q;
 }
 
-// Fill one column before spilling. Majors take the rows above the middle,
-// minors the rows below. A chord whose side is full uses a free seat on the
-// other side. Only what is still left spills. A later spill column may be
-// balanced so it is not a single stub, without taking a seat back from this
-// column.
-function packColumn(chords, aboveCap, belowCap) {
+// One column holds as many chords as the open rows, or one fewer when the
+// middle row is the base chip. Majors take the rows above, minors the rows
+// below. The middle row is next if it is free. A full side then uses a free
+// seat on the other side. If exactly one chord would spill, one more moves
+// with it so the new column is not a stub.
+function packColumn(chords, aboveCap, belowCap, useMiddle) {
   var happy = [], minor = [];
   chords.forEach(function (s) { (isHappy(s) ? happy : minor).push(s); });
-  var up = [], down = [];
+  var up = [], mid = [], down = [];
   while (happy.length && up.length < aboveCap) up.push(happy.shift());
   while (minor.length && down.length < belowCap) down.push(minor.shift());
+  if (useMiddle && !mid.length) {
+    if (happy.length) mid.push(happy.shift());
+    else if (minor.length) mid.push(minor.shift());
+    else if (up.length && down.length) mid.push(down.shift());
+  }
   while (happy.length && down.length < belowCap) down.push(happy.shift());
   while (minor.length && up.length < aboveCap) up.push(minor.shift());
-  return { up: up, down: down, extra: happy.concat(minor) };
+  var extra = happy.concat(minor);
+  var home = up.length + mid.length + down.length;
+  if (extra.length === 1 && home >= 2) {
+    var moved = down.length ? down.pop() : mid.length ? mid.pop() : up.pop();
+    extra.unshift(moved);
+  }
+  return { up: up, mid: mid, down: down, extra: extra };
 }
 
 function chunkSpill(extra, cap) {
@@ -94,11 +105,11 @@ function chunkSpill(extra, cap) {
 }
 
 // How many rows a song needs. Five rows total, and the middle one is the base
-// row, so a column has at most four chord seats. A chord that does not fit
-// spills. The sixth chord of a root spills even when the screen is only
-// opening those five rows. Spill columns keep the middle row empty and sit
-// between two neighbouring scale notes, so C's overflow and D's overflow share
-// the one column between them.
+// row on a scale note, so that column holds one fewer chord than the row count.
+// A column with no white chip uses the middle row, so it holds the row count.
+// A chord past that capacity spills. A spill beside a scale note keeps the
+// middle row empty, so C's overflow and D's overflow share the one column
+// between them. A spill that is not beside a white chip may use the middle row.
 export function songStackPlan(steps, maxRows) {
   var rows = maxRows > 1 ? Math.min(5, maxRows) : 5;
   var chordRows = Math.max(0, rows - 1);
@@ -146,16 +157,16 @@ export function songStackPlan(steps, maxRows) {
     order.sort(function (a, b) { return a - b; });
     var homes = [], extras = [];
     order.forEach(function (pc) {
-      var packed = packColumn(sortBands(by[pc]), aboveCap, belowCap);
+      var packed = packColumn(sortBands(by[pc]), aboveCap, belowCap, true);
       homes.push(packed);
-      chunkSpill(packed.extra, packedCap).forEach(function (g) { extras.push(packColumn(g, aboveCap, belowCap)); });
+      chunkSpill(packed.extra, packedCap + 1).forEach(function (g) { extras.push(packColumn(g, aboveCap, belowCap, true)); });
     });
     var cols = edge === "left" ? extras.concat(homes) : homes.concat(extras);
     cols.forEach(function (packed, i) {
-      if (!packed.up.length && !packed.down.length) return;
+      if (!packed.up.length && !packed.mid.length && !packed.down.length) return;
       var fromEnd = cols.length - 1 - i;
       var hc = edge === "left" ? (fromEnd ? -2 * fromEnd : 0) : 14 + 2 * i;
-      specs.push({ hc: claim(hc), kind: edge, hasNote: false, up: packed.up, down: packed.down });
+      specs.push({ hc: claim(hc), kind: edge, hasNote: false, up: packed.up, mid: packed.mid, down: packed.down });
     });
   }
   packSide(left, "left");
@@ -173,23 +184,28 @@ export function songStackPlan(steps, maxRows) {
   Object.keys(mids).forEach(function (hc) {
     var chords = sortBands(mids[hc]);
     var hasNote = (+hc) % 2 === 1;
-    var packed = packColumn(chords, aboveCap, belowCap);
+    // A between-note column has no base chip, so the middle row can hold a chord.
+    // A scale column's middle row is the base chip, so chord capacity is one less.
+    var packed = packColumn(chords, aboveCap, belowCap, !hasNote);
     var halfCap = Math.max(aboveCap, belowCap, 1);
+    function pushPacked(at, kind, note, body) {
+      if (!body.up.length && !body.mid.length && !body.down.length) return;
+      specs.push({ hc: at, kind: kind, hasNote: note, up: body.up, mid: body.mid, down: body.down });
+    }
     if (!hasNote) {
-      if (packed.up.length || packed.down.length) specs.push({ hc: claim(+hc), kind: "between", hasNote: false, up: packed.up, down: packed.down });
-      chunkSpill(packed.extra, packedCap).forEach(function (g, i) {
-        var again = packColumn(g, aboveCap, belowCap);
-        specs.push({ hc: claim(+hc + (i + 1) * 0.5), kind: "spill", hasNote: false, up: again.up, down: again.down });
+      pushPacked(claim(+hc), "between", false, packed);
+      // This spill sits beside the scale, so its middle row stays clear.
+      chunkSpill(packed.extra, Math.max(1, aboveCap + belowCap)).forEach(function (g, i) {
+        pushPacked(claim(+hc + (i + 1) * 0.5), "spill", false, packColumn(g, aboveCap, belowCap, false));
       });
       return;
     }
-    if (packed.up.length || packed.down.length) specs.push({ hc: claim(+hc), kind: "scale", hasNote: true, up: packed.up, down: packed.down });
+    if (packed.up.length || packed.mid.length || packed.down.length) pushPacked(claim(+hc), "scale", true, packed);
     else claim(+hc);
     if (packed.extra.length && packed.extra.length <= halfCap) pendingSpill.push({ hc: +hc, i: 0, chords: packed.extra });
-    else chunkSpill(packed.extra, packedCap).forEach(function (g, i) {
-      var again = packColumn(g, aboveCap, belowCap);
+    else chunkSpill(packed.extra, Math.max(1, aboveCap + belowCap)).forEach(function (g, i) {
       var slot = spillSlot(+hc, i);
-      specs.push({ hc: claim(slot.hc, slot.half === "lower" ? -1 : 1), kind: "spill", hasNote: false, up: again.up, down: again.down });
+      pushPacked(claim(slot.hc, slot.half === "lower" ? -1 : 1), "spill", false, packColumn(g, aboveCap, belowCap, false));
     });
   });
   pendingSpill.forEach(function (p) {
@@ -253,6 +269,7 @@ export function songStackPlan(steps, maxRows) {
       var downLanes = belowLanes.slice();
       placed = [];
       (sp.up || []).forEach(function (s) { if (upLanes.length) placed.push(put(s, upLanes.shift(), sp.hc)); });
+      (sp.mid || []).forEach(function (s) { placed.push(put(s, "n", sp.hc)); });
       (sp.down || []).forEach(function (s) { if (downLanes.length) placed.push(put(s, downLanes.shift(), sp.hc)); });
     }
     if (!placed.length) return;
@@ -283,7 +300,8 @@ export function planLayoutText(plan) {
       (byRow[ch.row] || (byRow[ch.row] = [])).push(ch);
     });
     (plan.lanes || []).forEach(function (lane) {
-      if (lane === "n") lines.push(col.hasNote ? "  [base]" : "  [empty]");
+      if (lane === "n" && col.hasNote) lines.push("  [base]");
+      else if (lane === "n" && !(byRow[lane] || []).length) lines.push("  [empty]");
       (byRow[lane] || []).forEach(function (ch) {
         lines.push("  " + ch.label + (ch.band === "minor" ? "  (minor side)" : "  (happy side)"));
       });

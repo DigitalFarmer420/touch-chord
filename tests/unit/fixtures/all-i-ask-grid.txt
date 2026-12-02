@@ -9,7 +9,6 @@ column 2  hc 1  scale  (base chip on the scale row)
   C#m  (minor side)
 column 3  hc 2  between
   D7  (happy side)
-  [empty]
   Dm  (minor side)
 column 4  hc 5  scale  (base chip on the scale row)
   E/B  (happy side)
