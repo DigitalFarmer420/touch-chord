@@ -817,7 +817,8 @@ html.simple #xTog button[data-v="prog"] { flex: 1.38 1 0; padding: 0 8px; }
   html.simple #xTog button[data-v="song"],
   html.simple #xTog button[data-v="prog"] { padding: 0 4px; }
 }
-html.simple.lay-phone-land #xTog { flex: 0 0 auto; } html.simple.lay-phone-land #xTog button[data-v] { flex: 0 0 auto; }   /* sized to the labels */
+html.simple.lay-phone-land #xTog { flex: 0 0 auto; height: 44px; min-height: 44px; } html.simple.lay-phone-land #xTog button[data-v] { flex: 0 0 auto; }   /* sized to the labels. The track matches Simple and ? (44); --x-row stays 36 for the label size */
+html.simple.lay-phone-land #xTog button { height: auto; align-self: stretch; }
 /* Phone portrait: drop the brand so Song | Progressions fits the existing 44px top bar (no extra row). */
 html.simple.lay-phone-port header.topbar .brand { display: none; }
 
