@@ -6,12 +6,12 @@ Written after the Dec 1 discussion with Vinh. Plain language for anyone joining 
 
 The details live in `PRINCIPLES.md`. In one line each:
 
-- **The chord engine is pure data in, data out.** Give it a song and a key; it gives back chords. No screen, no sound, no saved state inside it.
+- **The chord engine is pure data in, data out.** The input is the song's JSON: the beats, tempo, genre (jazz, R&B and so on), lyrics, chords, and the timetable for when the lyrics and chords play. The JSON can be expanded later. The output is every chord and how it renders on the chord grid. No screen, no sound, no saved state inside the engine.
 - **The grid is a pure renderer.** It draws whatever layout it is handed. It decides nothing about music.
 - **Simple equals Expert for chords.** Both show exactly the chord set the song plays. A style never removes a chord.
 - **Flow-sized, equal-height chips.** One shared chip height, worked out from the space available. Never fixed pixels. 44px is the smallest tap height.
 - **Same-root stacking, up to 5 rows.** C and Cm share one column with no gaps. Rows open to the busiest column and stop at 5. Each chord has its own chip.
-- **Happy on top, minor on the bottom.** The minor group moves to the top when the song has more minor-side chords.
+- **Happy on top, minor on the bottom.** Major always sits above minor in any same-root stack, with no flip however many minor chords the song has.
 - **White base chords always visible.** The seven scale chips are never hidden.
 
 ## 2. Rewrite strategy
@@ -59,6 +59,7 @@ Traced from the code on `develop` (version 2026.12.02.1) and written up in plain
 
 **Fields the app keeps:**
 - `song`: `title`, `artist`, `key` (`tonic`, `mode`), and optionally `album`, `year`, `capo`, `sources`.
+- **Planned, not in the code yet:** `song.genre`, an optional string for the type of music (for example `jazz`, `R&B`, `lofi`) that the chord engine can use as input. The value list stays open so more genres can be added later. Tracked in [issue #114](https://github.com/DigitalFarmer420/touch-chord/issues/114).
 - `timing`: `bpm` and `timeSignature`.
 - `sections[]`: `id`, `type`, `label`, optional `key`, `repeat`, then `chords[]` (`chord`, `durationBeats`, `confidence`, `alternates`, `borrowed`, `roman`, `position`) and `lyrics[]` (`text`, and `markers[]` of `charIndex` and `chordIndex`).
 - `sectionsFull[]`: an optional second chart used by Expert.
@@ -69,7 +70,7 @@ Traced from the code on `develop` (version 2026.12.02.1) and written up in plain
 
 **How Play reads them.** `progTick` in `playback.js` wakes about every 25 ms and schedules every step that starts in the next 0.12 seconds. A step lasts `bars x bpb x 60 / bpm` seconds. `progSchedule` plays the chord on the audio clock and sets a timer to update the screen at the same moment (current step, name, highlight). The Band takes its tempo from the song if one is selected, else the Play-bar tempo, else `state.bpm`. Playback uses only `durationBeats` and the tempo. Bar and beat positions and seconds are not used for playback.
 
-**How chords reach the grid layout.** `progDecorate` calls `progSteps` to get the steps, then `songGridOn` (true for any loaded song except in Kids), then `songPackRows` in `songgrid.js`. That measures the grid height, asks `songRowsThatFit` how many 44px rows fit (2 to 5), and calls `songStackPlan(steps, fit)`. The plan that comes back has `above`, `below`, `total`, `minorOnTop`, `lanes[]` (row names top to bottom; the scale row `n` is always there) and `cells{}` (one cell per distinct chord: row, column, and a `stack` number above 0 when a column ran out of rows). `songStackTemplate` turns the lanes into the grid's row sizes, one equal `1fr` track per lane. `decorateSongGrid` then seats an existing chip or makes a temporary one per step, and `layoutSongGrid` hides every style chip the song does not play. A chord's column comes from `rootColumn` in `jam.js`, worked out in `upStep`, not in the grid.
+**How chords reach the grid layout.** `progDecorate` calls `progSteps` to get the steps, then `songGridOn` (true for any loaded song except in Kids), then `songPackRows` in `songgrid.js`. That measures the grid height, asks `songRowsThatFit` how many 44px rows fit (2 to 5), and calls `songStackPlan(steps, fit)`. The plan that comes back has `above`, `below`, `total`, `lanes[]` (row names top to bottom; the scale row `n` is always there) and `cells{}` (one cell per distinct chord: row, column, and a `stack` number above 0 when a column ran out of rows). `songStackTemplate` turns the lanes into the grid's row sizes, one equal `1fr` track per lane. `decorateSongGrid` then seats an existing chip or makes a temporary one per step, and `layoutSongGrid` hides every style chip the song does not play. A chord's column comes from `rootColumn` in `jam.js`, worked out in `upStep`, not in the grid.
 
 **How lyrics sync.** There is no word-level or time-based lyric timing. Sync is by step index. Each lyric line has markers `{ charIndex, chordIndex }`, meaning "when chord number `chordIndex` of this section sounds, the sung word starts at `charIndex`". The current step is `prog.cur` (set by the timer in `progSchedule`, or by Next taps through `magic.pos`) and `upCurStep()` in `song.js` exposes it. `upLyrMap()` in `lyrics.js` builds, once per song, a map from each event to the lyric line to show. The painters all read that map and the current step: `paintLyr2` in `lyrics.js` (classic bar), `paintSimpleLyr` in `songbar.js` (Simple), `paintSrc` in `expert/ui.js` with `songCardRows` in `expert/model.js` (Expert card), and the next-chord cue in `chordcue.js`. For a Full chart with no lyrics of its own, `fullchart.js` re-maps each marker onto the Full chart by matching bar and beat offsets.
 
@@ -100,7 +101,7 @@ Where the app is going. Not this week's work, but the layers above are shaped to
 | --- | --- | --- |
 | **Day 1** | Principles and pipeline map. `PRINCIPLES.md` and this file merged. Map the song JSON pipeline. Transcribe the D-major song fixture. | Pipeline map written; fixture committed; issue 1 closed |
 | **Day 2** | **Chord engine with tests.** Extract the pure engine; fixture-based unit tests with Vinh's songs. | Engine module has no DOM or state imports; tests pass on both fixture songs |
-| **Day 3** | **Layout engine with tests.** Grid-structure tests: same-root stacking, max 5 rows, happy/minor swap, equal chip heights. | Layout plan tests pass; no gaps in any column; never more than 5 rows |
+| **Day 3** | **Layout engine with tests.** Grid-structure tests: same-root stacking, max 5 rows, major-above-minor in every same-root stack (also when squeezed), equal chip heights. | Layout plan tests pass; no gaps in any column; never more than 5 rows |
 | **Day 4** | **Instrument and audio split.** Piano and guitar become data plus one shared renderer. Audio takes no theory input. | Audio has no theory or state imports; instrument tables are data |
 | **Day 5** | **Style translator and parity check.** Style becomes a thin translation table. A test proves Simple and Expert show the same chord set for each style. | Parity test passes for all styles and both fixtures |
 | **Day 6** | **Integration against fixtures.** Run every screenshot fixture as a regression test at the standard viewports. | All fixtures pass in CI at all 9 flow-layout viewports |
