@@ -11,7 +11,7 @@ The details live in `PRINCIPLES.md`. In one line each:
 - **Simple equals Expert for chords.** Both show exactly the chord set the song plays. A style never removes a chord.
 - **Flow-sized, equal-height chips.** One shared chip height, worked out from the space available. Never fixed pixels. 44px is the smallest tap height.
 - **Same-root stacking, up to 5 rows.** C and Cm share one column with no gaps. Rows open to the busiest column and stop at 5. Each chord has its own chip.
-- **Happy on top, minor on the bottom.** The minor group moves to the top when the song has more minor-side chords.
+- **Happy on top, minor on the bottom.** Major always sits above minor in any same-root stack, with no flip however many minor chords the song has.
 - **White base chords always visible.** The seven scale chips are never hidden.
 
 ## 2. Rewrite strategy
@@ -100,7 +100,7 @@ Where the app is going. Not this week's work, but the layers above are shaped to
 | --- | --- | --- |
 | **Day 1** | Principles and pipeline map. `PRINCIPLES.md` and this file merged. Map the song JSON pipeline. Transcribe the D-major song fixture. | Pipeline map written; fixture committed; issue 1 closed |
 | **Day 2** | **Chord engine with tests.** Extract the pure engine; fixture-based unit tests with Vinh's songs. | Engine module has no DOM or state imports; tests pass on both fixture songs |
-| **Day 3** | **Layout engine with tests.** Grid-structure tests: same-root stacking, max 5 rows, happy/minor swap, equal chip heights. | Layout plan tests pass; no gaps in any column; never more than 5 rows |
+| **Day 3** | **Layout engine with tests.** Grid-structure tests: same-root stacking, max 5 rows, major-above-minor in every same-root stack (also when squeezed), equal chip heights. | Layout plan tests pass; no gaps in any column; never more than 5 rows |
 | **Day 4** | **Instrument and audio split.** Piano and guitar become data plus one shared renderer. Audio takes no theory input. | Audio has no theory or state imports; instrument tables are data |
 | **Day 5** | **Style translator and parity check.** Style becomes a thin translation table. A test proves Simple and Expert show the same chord set for each style. | Parity test passes for all styles and both fixtures |
 | **Day 6** | **Integration against fixtures.** Run every screenshot fixture as a regression test at the standard viewports. | All fixtures pass in CI at all 9 flow-layout viewports |
