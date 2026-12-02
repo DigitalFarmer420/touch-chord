@@ -27,14 +27,17 @@ The chord grid reads like a keyboard.
 
 - **Lowest chords on the far left, highest on the far right.** Chords are placed by the pitch of their root, in order.
 - **One full octave of base keys sits in the middle row.** These are the seven scale chips of the song's key. They are always the middle row of the grid.
-- **Chords outside the key are added at the ends or squeezed in between.** A chord whose root is not one of the seven notes gets its own column at the correct pitch position, for example between two scale notes or past the last one. Adding columns makes every column a bit narrower ("squeeze"). The grid only scrolls sideways when a chip would drop below 44px wide.
+- **Chords outside the key are added at the ends or squeezed in between.** A chord whose root is not one of the seven notes gets its own column at the correct pitch position, for example between two scale notes. A root below the scale's lowest note goes in a column on the left side of the grid, and a root above the scale's highest note goes in a column on the right side. Adding columns makes every column a bit narrower ("squeeze"). The grid only scrolls sideways when a chip would drop below 44px wide.
+- **Five rows total, and the middle row is the base row.** That count includes the white scale row. A column therefore has at most four chord seats: two above the middle and two below. It never opens a sixth row. A chord that does not fit those seats spills into a new column. This is true even on a short screen: the extra chord does not stay behind by sharing a cell, and it does not open another row.
+- **The spill is balanced, and the new column keeps the middle row empty.** If only one chord would spill, one more chord moves with it, so the new column is not a single stub (five chords of one root become three at home and two in the spill, not four and one). The spill column sits between two neighbouring scale notes and can hold overflow from both of them. Six C chords and six D chords share the one column between C and D. The lower root's spill sits below the empty middle, the higher root's spill sits above it, and within each root the major stays above the minor.
+- **Side columns follow the same five rows.** The middle row stays empty there too, because that row is reserved for base notes. A side column therefore holds at most four chords, not five. Three out-of-scale chords still make one column. Seven make two (four plus three). Five make two as well (three plus two), so the second column is not left with a single chord. (An earlier note said five chords per side column. That count and the empty middle row do not both fit in five rows. The empty middle row wins.)
 - **Similar chords go in the same column.** Chords with the same root line up vertically (see principle 5).
 
 ## 2. Mood: happy on top, sad on the bottom
 
 - **Major and happy chords (major, maj7, add9, plain dominant 7) go above the scale row.**
 - **Minor, sus and dim chords (and altered tension chords such as b9, #9, b5, #5) go below the scale row.**
-- **Happy always stays above the minor of the same root.** A song with more minor chords does not flip the stack. If a short grid makes them share a cell, the major is still first in that cell.
+- **Brighter, happier (major) chords always sit above darker, sadder (minor) chords in any same-root stack. There is no flip**, whatever the count of minor and major chords in the song.
 - Colour follows quality: mint for major, periwinkle for minor, taupe for dominant 7, sus and dim. A chord outside the key keeps its colour but gets a dashed outline.
 
 ## 3. Simple and Expert show the same chords
@@ -53,10 +56,10 @@ The chord grid reads like a keyboard.
 
 ## 5. Stacking: same-root chords in one column
 
-- **Chords with the same root stack in one column with no empty cells between them.** C and Cm sit directly together. F and Fm too. If the song has no scale chip in that column (C is not in D major), the stack closes the gap anyway.
-- **Each chord gets its own chip.** Dm, Dm7, Am and Am7 are four chips, not two chips sharing a cell.
-- **Rows open to the busiest column, up to 5.** If the busiest column needs 3 or 4 rows, the grid uses 3 or 4 rows, not 5. It never opens a sixth.
-- On a short screen where 5 rows of 44px would not fit, fewer rows open (see the mismatches list for what happens to chords that lose their row).
+- **Chords with the same root stack in one column.** The major of that root stays above its minor. Each chord gets its own chip. Dm, Dm7, Am and Am7 are four chips, not two chips sharing a cell.
+- **The middle row is the base row in every column.** On a scale note it is the white chip. In a side column, a between-note column, or a spill column it stays empty. C and Cm still stack, with C above that empty middle and Cm below it, when C is not itself a scale note.
+- **Rows open to the busiest column, up to 5, including the base row.** If the busiest column needs 3 or 4 rows, the grid uses 3 or 4, not 5. It never opens a sixth. Two of the five can sit above the middle and two below.
+- On a short screen where 5 rows of 44px would not fit, fewer rows open. A chord that loses its row spills into the next column, including when that chord is the sixth of its root. It does not share a cell. The balance rule and the shared spill column are in principle 1.
 
 ## 6. White base-chord buttons are always visible
 
@@ -127,8 +130,8 @@ Files: `strip.js`, `songgrid.js`, `playback.js`, `jam.js`, `strip.css`, `look.cs
 
 - `strip.js` builds the grid for the current key and style: the seven white scale chips plus the style's colour chips, in rows (bright, happy, scale, sad, tension). It owns what a tap on a chip does (`wireStripTap`) and chip labels (`stripLabel`).
 - `playback.js` (`progDecorate`) runs after the grid is built. When a song is loaded it calls the song layout; otherwise it places the current progression's chords and numbered badges on the style's own chips.
-- `jam.js` is the pure part of the layout engine (no DOM). `songStackPlan` decides which row and column each chord goes in. `songBand` puts major, maj7, add9 and plain dominant 7 above the scale, and minor, sus, dim and altered tension below. A short grid may share a cell, but the major of a root stays above its minor. `songRowsThatFit` counts how many 44px rows fit. `rootColumn` and `pitchColumns` turn pitches into columns.
-- `songgrid.js` is the DOM half. `layoutSongGrid` hides style chips the song does not play (class `ss-off`). `decorateSongGrid` seats every played chord on a chip (re-using a matching style chip or making a new one). It also sizes squeezed columns (`sizePitchColumns`), puts chords that share a cell into a scrolling mini-cell (`ss-share`), and keeps the playing chord scrolled into view (`revealFocus`).
+- `gridplan.js` is the pure planner (no DOM). `songStackPlan` decides which row and column each chord goes in. Five rows include the base row, so a column has at most four chord seats. Overflow spills into the gap between neighbouring notes, and that column keeps the middle row empty. Roots below the scale share left side columns and roots above it share right side columns, four chords each. `songBand` puts major, maj7, add9 and plain dominant 7 above the scale, and minor, sus, dim and altered tension below. The major stays above the minor. `songRowsThatFit` counts how many 44px rows fit. `rootColumn` and `pitchColumns` turn pitches into columns. `jam.js` re-exports those functions and still owns jam extras.
+- `songgrid.js` is the DOM half. `layoutSongGrid` hides style chips the song does not play (class `ss-off`) and leaves the seven scale chips visible. `decorateSongGrid` seats every played chord on a chip (re-using a matching style chip or making a new one). It also sizes squeezed columns (`sizePitchColumns`) and keeps the playing chord scrolled into view (`revealFocus`). Song chords do not share a cell.
 - The CSS in `look.css` turns the row plan into CSS grid tracks. Jam (extra suggested chords beside a song) is coded but switched off (`JAM_IN_SONG = false`).
 
 ## Simple vs Expert mode logic
@@ -236,7 +239,7 @@ Every item was read in the code. **Confirmed** means we saw it in the code (and,
 
 **Confirmed**
 
-1. **Principle 5, "each chord its own chip", breaks on a crowded column.** `songStackPlan` (`jam.js`) caps the grid at 5 rows (and fewer on a short screen). When one root column has more chords than the rows left, the extras share the edge cell (`ss-share`, which scrolls sideways inside the cell). We ran it: a column with seven C-root chords produced five rows, with three chords sharing cells. A typical song needs 3 or 4 rows and is fine.
+1. **A crowded column spills, and the middle row stays empty off the scale.** `songStackPlan` (`gridplan.js`) opens at most 5 rows including the base row (fewer on a short screen, and fewer when the song does not need them). A scale column keeps at most two chords above the white chip and two below. Overflow spills into the gap between neighbouring notes. Six C chords and six D chords share that one gap: D's pair above the empty middle, C's pair below it, major above minor inside each pair. A spill of one chord borrows a second from home. Side columns keep the same empty middle, so they hold four chords, not five (three in one column, seven as four plus three). Progression mode (no song loaded) can still share a cell through `placeSongChords`.
 2. **Principle 3, "Simple and Expert show the exact same chords", is not true for a song with two charts.** `chartFor` (`expert/model.js`) plays the easy chart in Simple and the Full chart in Expert for songs that carry both (`U.two`). The two charts can contain different chords. Songs with one chart match. We reproduced it by running the app on `tests/fixtures/upload/anh-v13.json`: Expert showed 11 chords (A♭m9, A♭maj7, B♭13, Cm7, Cm9, Dm7♭5, E♭maj7, Fm7, Fm7♭5, G7♯9, Gm7) and Simple showed 8 (A♭, A♭m, B♭, Cm, E♭, Fm, G7, Gm). All I Ask has one chart and showed the same 17 chords in both.
 3. **Principle 2, colour and side do not agree for plain dominant 7 chords.** `songBand` puts G7 on the happy side. `songMood` colours it taupe (the "tension" colour), not mint. A dominant 7 therefore sits with the happy chords in tension colour.
 4. **Principle 9: there is no Ukulele tab.** `readGtrTab` in `gtrmath.js` only accepts `guitar` or `piano`. The Ukulele profile and a short seed list exist in `instruments/`, but nothing in the UI uses them.

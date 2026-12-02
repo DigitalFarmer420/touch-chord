@@ -310,13 +310,16 @@ test('same-root chords stack in one column without a gap, up to 5 rows', () => {
       Object.keys(tight.cells).forEach(k => {
         if (k.indexOf(hc + '|') !== 0) return;
         const cell = tight.cells[k];
-        const band = k.split('|')[1].indexOf('minor') >= 0 || k.indexOf('sus4') >= 0 ? 'minor' : 'happy';
+        const type = (k.split('|')[2] || '');
+        const band = type === 'minor' || type === 'dim' || type === 'sus4' || type === 'sus2' ? 'minor' : 'happy';
         (band === 'happy' ? happy : minor).push(cell);
       });
       happy.forEach(h => minor.forEach(m => {
+        if (h.hc !== m.hc) return;
         const hr = tight.lanes.indexOf(h.row), mr = tight.lanes.indexOf(m.row);
-        assert.ok(hr <= mr, 'maxRows ' + max + ' happy row ' + hr + ' above minor ' + mr);
-        if (hr === mr) assert.ok(h.stack < m.stack, 'shared cell keeps the major first');
+        assert.ok(hr < mr, 'maxRows ' + max + ' happy row ' + hr + ' above minor ' + mr);
+        assert.equal(h.stack, 0);
+        assert.equal(m.stack, 0);
       }));
     });
   });
@@ -329,7 +332,7 @@ test('same-root chords stack in one column without a gap, up to 5 rows', () => {
   });
   Object.keys(byHc).forEach(hc => {
     const rows = byHc[hc].slice();
-    if ((+hc) % 2 === 1) rows.push(plan.lanes.indexOf('n'));
+    rows.push(plan.lanes.indexOf('n'));
     rows.sort((a, b) => a - b);
     for (let i = 1; i < rows.length; i++) assert.equal(rows[i], rows[i - 1] + 1, 'gap in column ' + hc);
   });
@@ -337,7 +340,9 @@ test('same-root chords stack in one column without a gap, up to 5 rows', () => {
   assert.equal(cRows.length, 2);
   const six = songStackPlan(Array.from({ length: 6 }, (_, i) => ({ item: item(0, i < 3 ? 'major' : 'minor', { nine: i }), hc: 0 })));
   assert.equal(six.total, 5);
-  assert.ok(Object.keys(six.cells).some(k => six.cells[k].stack > 0), 'a sixth chord shares the edge cell');
+  const placedHc = Object.keys(six.cells).map(k => six.cells[k].hc);
+  assert.ok(new Set(placedHc).size > 1, 'a sixth chord spills to another column');
+  assert.ok(Object.keys(six.cells).every(k => six.cells[k].stack === 0), 'a spilled chord does not share a cell');
 });
 
 test('N52 portrait song columns stay flexible so the white row keeps its gutter', () => {

@@ -1,0 +1,33 @@
+rows: h n s  (n is the anchored scale row)
+base: seven scale chips, always visible, on row n
+column 1  hc 1  scale  (base chip on the scale row)
+  [base]
+  Cm9  (minor side)
+column 2  hc 2  spill
+  [empty]
+  Cm7  (minor side)
+column 3  hc 3  scale  (base chip on the scale row)
+  [base]
+  Dm7♭5  (minor side)
+column 4  hc 5  scale  (base chip on the scale row)
+  Ebmaj7  (happy side)
+  [base]
+column 5  hc 6  spill
+  Fm7  (minor side)
+  [empty]
+column 6  hc 7  scale  (base chip on the scale row)
+  [base]
+  Fm7♭5  (minor side)
+column 7  hc 9  scale  (base chip on the scale row)
+  [base]
+  G7♯9  (minor side)
+column 8  hc 10  spill
+  [empty]
+  Gm7  (minor side)
+column 9  hc 11  scale  (base chip on the scale row)
+  Abmaj7  (happy side)
+  [base]
+  Abm9  (minor side)
+column 10  hc 13  scale  (base chip on the scale row)
+  Bb13  (happy side)
+  [base]
