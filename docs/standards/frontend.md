@@ -33,7 +33,7 @@ Size classes on `<html>`, set by `window.tcApplySizeClass`:
 - `lay-phone-port`, `lay-phone-land`, `lay-pad-port`, `lay-pad-land` from that size and the orientation.
 - Mode classes: `expert`, `simple`, `kv` (Kids view), `kv-lamp`, `gtr` (Guitar tab).
 
-Past the iPad reference (1180×820 landscape, 820×1180 portrait) the page uses CSS `zoom` of `min(width / reference width, height / reference height)`. At zoom 1 nothing is written. `window.tcVW` / `window.tcVH` and the patched `getBoundingClientRect` stay in page pixels while zoomed. UI code reads the viewport through `tcVW` / `tcVH`, with `innerWidth` / `innerHeight` only as the fallback when those functions are missing. `tests/unit/flowlayout.test.js` locks this.
+Past the iPad reference (1180×820 landscape, 820×1180 portrait) the page uses CSS `zoom` of `min(width / reference width, height / reference height)`. A factor under 1.05 is treated as 1, so the 11-inch iPad (about 1.012) does not get a fractional zoom. 12.9-inch (1.158) and laptop windows still scale. At zoom 1 nothing is written. `window.tcVW` / `window.tcVH` and the patched `getBoundingClientRect` stay in page pixels while zoomed. UI code reads the viewport through `tcVW` / `tcVH`, with `innerWidth` / `innerHeight` only as the fallback when those functions are missing. `tests/unit/flowlayout.test.js` locks this.
 
 ## Naming
 
@@ -149,6 +149,8 @@ Verified after #62 and #63: Guitar cards stay inside the panel, and Song mode no
 The layout viewport is the visible area, after browser chrome. `boot-early.js` records that as `--tc-ih` from `innerHeight`. Samsung Galaxy S25 in Brave, landscape, reports `1dvh` about 56px taller than `innerHeight` (the address bar). The GRID smoke check replays that by adding 56px to `--tc-dvh0` at widths around 915 and heights 330, 345, and 360. A layout that trusts `100dvh` and ignores `--tc-ih` paints the piano under the browser chrome. Phone portrait on the same device is in the 360–412 wide class; the chrome still costs vertical space, so 412×915 in a desktop browser is taller than the S25 shows the page.
 
 `visualViewport` resize (address bar showing and hiding) must keep running `tcApplySizeClass`. The listener is in `boot-early.js`.
+
+`?diag=1` paints a small overlay (innerWidth, innerHeight, `visualViewport.height`, `--tc-ih`, zoom, the size class, how many 44px rows fit, and the shortest and tallest chip) so a real iPad screenshot can be compared with what the layout used. The flag is the only way it appears.
 
 ## Accessibility
 

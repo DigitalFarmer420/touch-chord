@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.12.02.1";
-import { scaleDegrees } from "../theory/keys.js?v=2026.12.02.1";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.12.02.1";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.12.02.1";
+import { keyRootSpell } from "../keys.js?v=2026.12.02.4";
+import { scaleDegrees } from "../theory/keys.js?v=2026.12.02.4";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.12.02.4";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.12.02.4";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -219,8 +219,8 @@ export function songChordKey(item) {
 }
 function bandKey(item) { return songChordKey(item); }
 
-// Happy stays above the scale. When the minor side has more distinct chords
-// than the happy side, that group moves above the scale and happy moves below.
+// Counts for tests and comments. Happy is always the top side. The old
+// minorOnTop swap is retired: a larger minor group does not move above.
 export function songBands(steps) {
   var happy = {}, minor = {};
   (steps || []).forEach(function (s) {
@@ -229,8 +229,7 @@ export function songBands(steps) {
     if (songBand(s.item) === "minor") minor[id] = 1;
     else happy[id] = 1;
   });
-  var nH = Object.keys(happy).length, nM = Object.keys(minor).length;
-  return { happy: nH, minor: nM, minorOnTop: nM > nH };
+  return { happy: Object.keys(happy).length, minor: Object.keys(minor).length, minorOnTop: false };
 }
 
 // Rows above the scale, closest first, then the ones further up. Below, closest first.
@@ -242,7 +241,6 @@ var STACK_BELOW = ["s", "t", "u", "v"];
 // tall enough for the busiest column and no taller, and never past 5. A sixth
 // chord in one column shares the edge cell of its side.
 export function songStackPlan(steps, maxRows) {
-  var band = songBands(steps);
   var cols = {};
   (steps || []).forEach(function (s) {
     if (!s || !s.item || typeof s.hc !== "number") return;
@@ -250,60 +248,65 @@ export function songStackPlan(steps, maxRows) {
     var col = cols[s.hc] || (cols[s.hc] = { top: [], bot: [], seen: {} });
     if (col.seen[id]) return;
     col.seen[id] = 1;
-    var top = songBand(s.item) === "happy";
-    if (band.minorOnTop) top = !top;
-    (top ? col.top : col.bot).push(s);
+    // Happy is always the top of the stack. A larger minor group does not flip it.
+    if (songBand(s.item) === "happy") col.top.push(s);
+    else col.bot.push(s);
   });
-  var above = 0, below = 0;
+  var wantAbove = 0, wantBelow = 0;
   Object.keys(cols).forEach(function (hc) {
-    if (cols[hc].top.length > above) above = cols[hc].top.length;
-    if (cols[hc].bot.length > below) below = cols[hc].bot.length;
+    if (cols[hc].top.length > wantAbove) wantAbove = cols[hc].top.length;
+    if (cols[hc].bot.length > wantBelow) wantBelow = cols[hc].bot.length;
   });
   var cap = maxRows > 1 ? Math.min(5, maxRows) : 5;
-  var over = above + below - (cap - 1);
-  while (over > 0) {
-    if (above >= below && above > 0) above--;
-    else if (below > 0) below--;
+  var budget = Math.max(0, cap - 1);
+  var above = 0, below = 0;
+  // Keep one row for each side that has chords before giving extras to the busier side.
+  if (wantAbove && budget) { above = 1; budget--; }
+  if (wantBelow && budget) { below = 1; budget--; }
+  while (budget > 0 && (above < wantAbove || below < wantBelow)) {
+    if (above < wantAbove && (below >= wantBelow || above <= below)) { above++; budget--; }
+    else if (below < wantBelow) { below++; budget--; }
     else break;
-    over--;
   }
   var lanes = [];
   for (var i = above - 1; i >= 0; i--) lanes.push(STACK_ABOVE[i]);
   var nAt = lanes.length;
   lanes.push("n");
   for (var j = 0; j < below; j++) lanes.push(STACK_BELOW[j]);
+  var aboveLanes = lanes.slice(0, nAt);
+  var belowLanes = lanes.slice(nAt + 1);
   var cells = {};
-  function put(s, row, stack) {
-    cells[s.hc + "|" + bandKey(s.item)] = { row: row, hc: s.hc, line: row, stack: stack || 0 };
+  var used = {};
+  function put(s, row) {
+    var key = row;
+    var stack = used[s.hc + "|" + key] || 0;
+    used[s.hc + "|" + key] = stack + 1;
+    cells[s.hc + "|" + bandKey(s.item)] = { row: row, hc: s.hc, line: row, stack: stack };
   }
   Object.keys(cols).forEach(function (hc) {
     var col = cols[hc];
     var note = (+hc) % 2 === 1;
-    if (note) {
-      col.top.forEach(function (s, idx) {
-        var row = idx < above ? STACK_ABOVE[idx] : STACK_ABOVE[Math.max(0, above - 1)];
-        put(s, row, idx < above ? 0 : idx - above + 1);
-      });
-      col.bot.forEach(function (s, idx) {
-        var row = idx < below ? STACK_BELOW[idx] : STACK_BELOW[Math.max(0, below - 1)];
-        put(s, row, idx < below ? 0 : idx - below + 1);
-      });
-      return;
+    // No above row: happies share the highest chord row minors use, seated first.
+    var happyLanes = aboveLanes.length ? aboveLanes : (belowLanes.length ? [belowLanes[0]] : [lanes[nAt]]);
+    var minorLanes = belowLanes.length ? belowLanes : (aboveLanes.length ? [aboveLanes[aboveLanes.length - 1]] : [lanes[nAt]]);
+    if (!note) {
+      // Empty scale cell can hold a chord so a pair sits on consecutive rows.
+      if (!aboveLanes.length) happyLanes = [lanes[nAt]].concat(belowLanes);
+      if (!belowLanes.length) minorLanes = aboveLanes.concat([lanes[nAt]]);
+      else if (aboveLanes.length) minorLanes = [lanes[nAt]].concat(belowLanes);
     }
-    var seq = col.top.concat(col.bot);
-    var start = col.top.length ? nAt - col.top.length : nAt;
-    if (start < 0) start = 0;
-    if (start + seq.length > lanes.length) start = Math.max(0, lanes.length - seq.length);
-    var used = {};
-    seq.forEach(function (s, idx) {
-      var at = Math.min(start + idx, lanes.length - 1);
-      var row = lanes[at];
-      var stack = used[row] || 0;
-      used[row] = stack + 1;
-      put(s, row, stack);
+    col.top.forEach(function (s, idx) {
+      var at = Math.min(idx, happyLanes.length - 1);
+      // Closest to the scale is the end of the above list.
+      if (aboveLanes.length && happyLanes === aboveLanes) at = aboveLanes.length - 1 - Math.min(idx, aboveLanes.length - 1);
+      put(s, happyLanes[Math.max(0, at)]);
+    });
+    col.bot.forEach(function (s, idx) {
+      var at = Math.min(idx, minorLanes.length - 1);
+      put(s, minorLanes[at]);
     });
   });
-  return { above: above, below: below, total: lanes.length, minorOnTop: band.minorOnTop, lanes: lanes, cells: cells };
+  return { above: above, below: below, total: lanes.length, minorOnTop: false, lanes: lanes, cells: cells };
 }
 
 export function songStackTemplate(lanes) {
@@ -425,8 +428,9 @@ export function placeSongChords(want, claimed, rows, band) {
   // cell is only for a root that still does not fit, and it never moves under
   // a neighbor key. In-key chords are seated before a between-note chord, so
   // Em keeps E and F uses another row.
-  // `band` locks a song chord to one side of the scale: happy above, minor
-  // below, swapped when the minor side is the larger group. It does not cross.
+  // `band` locks a song chord to its side of the scale. Happy stays above.
+  // A minor never takes a happy row, and a taken cell stacks under the chord
+  // already there. Happies of a column are seated first so they lead a share.
   var useRows = rows && rows.length ? rows : SONG_ROWS;
   var occ = (claimed || []).map(function (c) { return { row: c.row, hc: c.hc }; });
   function taken(row, hc) {
@@ -441,10 +445,11 @@ export function placeSongChords(want, claimed, rows, band) {
   function rowOrder(c) {
     if (band && c.item) {
       var top = songBand(c.item) === "happy";
-      if (band.minorOnTop) top = !top;
-      var list = top ? ["bright", "happy"] : ["sad", "tension"];
+      var list = top ? ["bright", "happy", "h", "b"] : ["sad", "tension", "s", "t"];
       var open = [];
-      for (var i = 0; i < list.length; i++) if (useRows.indexOf(list[i]) >= 0) open.push(list[i]);
+      for (var i = 0; i < list.length; i++) if (useRows.indexOf(list[i]) >= 0 && open.indexOf(useRows[useRows.indexOf(list[i])]) < 0) open.push(list[i]);
+      // No row on this side: share the nearest row of the other side. Happies
+      // are queued first, so they keep stack 0 and the minor follows.
       if (!open.length) open = useRows.slice();
       return open.length ? open : ["happy"];
     }
@@ -463,7 +468,9 @@ export function placeSongChords(want, claimed, rows, band) {
   var queue = (want || []).map(function (c, i) { return { c: c, i: i }; });
   queue.sort(function (a, b) {
     var ae = a.c.hc % 2 === 0 ? 1 : 0, be = b.c.hc % 2 === 0 ? 1 : 0;
-    return ae - be || a.i - b.i;
+    var as = band && a.c.item && songBand(a.c.item) !== "happy" ? 1 : 0;
+    var bs = band && b.c.item && songBand(b.c.item) !== "happy" ? 1 : 0;
+    return ae - be || as - bs || a.i - b.i;
   });
   var cells = new Array(queue.length);
   for (var q = 0; q < queue.length; q++) {

@@ -230,7 +230,7 @@ test('N57 phone landscape gives each open row its own 44px track', () => {
   assert.match(grid, /lay-phone-port[\s\S]{0,80}lay-phone-land/);
 });
 
-test('song bands put majors above the scale unless the minor side is larger', () => {
+test('song bands keep majors above minors even when minors outnumber them', () => {
   const major = { type: 'major', extensions: ext(), rootPc: 0 };
   const dom = { type: 'major', extensions: Object.assign(ext(), { min7: true }), rootPc: 4 };
   const maj7 = { type: 'major', extensions: Object.assign(ext(), { maj7: true }), rootPc: 7 };
@@ -251,24 +251,24 @@ test('song bands put majors above the scale unless the minor side is larger', ()
   const heavy = songBands([
     { item: min }, { item: Object.assign({}, min, { rootPc: 2 }) }, { item: Object.assign({}, min, { rootPc: 4 }) }, { item: major }
   ]);
-  assert.equal(heavy.minorOnTop, true);
-  assert.equal(songBands([{ item: major }, { item: min }]).minorOnTop, false, 'a tie keeps majors on top');
+  assert.equal(heavy.minorOnTop, false, 'a larger minor group does not move above');
+  assert.equal(songBands([{ item: major }, { item: min }]).minorOnTop, false);
   const placed = placeSongChords([
     { row: 'sad', hc: 1, item: major },
     { row: 'happy', hc: 11, item: min }
   ], [], ['happy', 'sad'], normal);
   assert.equal(placed.cells[0].row, 'happy', 'major sits above the scale');
   assert.equal(placed.cells[1].row, 'sad', 'minor sits below the scale');
-  const swapped = placeSongChords([
+  const still = placeSongChords([
     { row: 'happy', hc: 1, item: major },
     { row: 'sad', hc: 5, item: Object.assign({}, min, { rootPc: 2 }) },
     { row: 'sad', hc: 9, item: Object.assign({}, min, { rootPc: 4 }) },
     { row: 'sad', hc: 11, item: min }
   ], [], ['happy', 'sad'], heavy);
-  assert.equal(swapped.cells[0].row, 'sad');
-  assert.equal(swapped.cells[1].row, 'happy');
-  assert.equal(swapped.cells[2].row, 'happy');
-  assert.equal(swapped.cells[3].row, 'happy');
+  assert.equal(still.cells[0].row, 'happy', 'major stays above even when minors outnumber');
+  assert.equal(still.cells[1].row, 'sad');
+  assert.equal(still.cells[2].row, 'sad');
+  assert.equal(still.cells[3].row, 'sad');
   assert.equal(placed.cells[0].hc, 1);
   assert.equal(placed.cells[1].hc, 11);
 });
@@ -285,7 +285,41 @@ test('same-root chords stack in one column without a gap, up to 5 rows', () => {
   const plan = songStackPlan(chords);
   assert.ok(plan.total >= 3 && plan.total <= 5, 'rows ' + plan.total);
   assert.equal(plan.total, plan.above + 1 + plan.below);
-  assert.equal(plan.minorOnTop, true, 'seven minors outnumber four happy chords');
+  assert.equal(plan.minorOnTop, false, 'minors do not move above majors');
+  function rowAt(cell) { return plan.lanes.indexOf(cell.row); }
+  const cHc = rootColumn(0, scale), fHc = rootColumn(5, scale);
+  const cMaj = plan.cells[cHc + '|' + songChordKey(chords.find(s => s.name === 'C').item)];
+  const cMin = plan.cells[cHc + '|' + songChordKey(chords.find(s => s.name === 'Cm').item)];
+  const fMaj = plan.cells[fHc + '|' + songChordKey(chords.find(s => s.name === 'F').item)];
+  const fMin = plan.cells[fHc + '|' + songChordKey(chords.find(s => s.name === 'Fm').item)];
+  assert.ok(rowAt(cMaj) < rowAt(cMin), 'C is above Cm');
+  assert.ok(rowAt(fMaj) < rowAt(fMin), 'F is above Fm');
+  [2, 3, 4, 5].forEach(max => {
+    const tight = songStackPlan([
+      { item: item(0, 'major'), hc: 0 },
+      { item: item(0, 'minor'), hc: 0 },
+      { item: item(0, 'major', { maj7: true }), hc: 0 },
+      { item: item(0, 'major', { min7: true }), hc: 0 },
+      { item: item(0, 'sus4'), hc: 0 },
+      { item: item(5, 'major'), hc: 6 },
+      { item: item(5, 'minor'), hc: 6 },
+      { item: item(5, 'major', { maj7: true }), hc: 6 }
+    ], max);
+    ['0', '6'].forEach(hc => {
+      const happy = [], minor = [];
+      Object.keys(tight.cells).forEach(k => {
+        if (k.indexOf(hc + '|') !== 0) return;
+        const cell = tight.cells[k];
+        const band = k.split('|')[1].indexOf('minor') >= 0 || k.indexOf('sus4') >= 0 ? 'minor' : 'happy';
+        (band === 'happy' ? happy : minor).push(cell);
+      });
+      happy.forEach(h => minor.forEach(m => {
+        const hr = tight.lanes.indexOf(h.row), mr = tight.lanes.indexOf(m.row);
+        assert.ok(hr <= mr, 'maxRows ' + max + ' happy row ' + hr + ' above minor ' + mr);
+        if (hr === mr) assert.ok(h.stack < m.stack, 'shared cell keeps the major first');
+      }));
+    });
+  });
   const byHc = {};
   chords.forEach(s => {
     const cell = plan.cells[s.hc + '|' + songChordKey(s.item)];

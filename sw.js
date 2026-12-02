@@ -99,6 +99,7 @@ var PRECACHE = [
   "js/theory/voicing.js",
   "js/ui/badgeslots.js",
   "js/ui/chordcue.js",
+  "js/ui/diag.js",
   "js/ui/gear.js",
   "js/ui/gtrmath.js",
   "js/ui/guitar.js",
