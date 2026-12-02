@@ -115,6 +115,13 @@ test('iPad layers: floors only, no upper caps (big windows keep growing; Sound /
   assert.match(sp, /--sh: max\(0\.75px, calc\(calc\(100 \* var\(--tc-dvh\)\) \/ 820\)\)/);
 });
 
+test('iPad Expert help circle uses the top-row height, not a shorter 44px circle', () => {
+  const ex = read('css/expert.css');
+  assert.match(ex, /--xl-help: max\(44px, var\(--xl-row\)\)/);
+  assert.doesNotMatch(ex, /--xl-help: max\(44px, calc\(var\(--xl-row\) \* 44 \/ 64\)\)/);
+  assert.match(ex, /#xGo > \.x-b \{\s*height: 100%; min-height: 44px; align-self: stretch;/);
+});
+
 test('Expert padding keeps the safe area (viewport-fit=cover). env() is 0 in CI, so the painted padding is unchanged', () => {
   const ex = read('css/expert.css');
   assert.match(ex, /padding: calc\(10px \+ env\(safe-area-inset-top\)\) calc\(8px \+ env\(safe-area-inset-right\)\) calc\(6px \+ env\(safe-area-inset-bottom\)\) calc\(8px \+ env\(safe-area-inset-left\)\) !important;/);

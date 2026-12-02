@@ -712,14 +712,14 @@ html.expert.lay-pad-port .x-cuetag.x-cuein, html.expert.lay-pad-land .x-cuetag.x
   /* The toggle's labels are centred, so a smaller side padding changes nothing where they fit (1180x820) and stops
      "Progressions" clipping at 1024-1080 wide. */
   html.expert.lay-pad-land #xTog button { padding: 0 6px; }
-  /* Help circle follows the row: 56 in a 64 row (landscape), 44 in a 64 row (portrait); never under 44. */
-  html.expert.lay-pad-land #xTop { --xl-help: max(44px, calc(var(--xl-row) * 56 / 64)); }
-  html.expert.lay-pad-port #xTop { --xl-help: max(44px, calc(var(--xl-row) * 44 / 64)); }
+  /* Help is a circle as tall as the row (D major, Pop, Expert). It used to stay near 44px
+     in a ~64px portrait row. Never under 44. The icon scales with the circle. */
+  html.expert:is(.lay-pad-land, .lay-pad-port) #xTop { --xl-help: max(44px, var(--xl-row)); }
   html.expert:is(.lay-pad-land, .lay-pad-port) #xTop .x-help {
-    flex: 0 0 var(--xl-help); width: var(--xl-help); height: var(--xl-help); min-width: var(--xl-help); min-height: var(--xl-help);
-    align-self: center; border-radius: 50%;
+    flex: 0 0 var(--xl-help); width: var(--xl-help); height: var(--xl-help); min-width: 44px; min-height: 44px;
+    align-self: stretch; border-radius: 50%;
   }
-  html.expert.lay-pad-land #xTop .x-help svg { width: calc(var(--xl-help) * 26 / 56); height: calc(var(--xl-help) * 26 / 56); }
+  html.expert:is(.lay-pad-land, .lay-pad-port) #xTop .x-help svg { width: calc(var(--xl-help) * 0.5); height: calc(var(--xl-help) * 0.5); }
   html.expert.lay-pad-land #xTop .x-slot { flex: 1 1 0; min-width: 280px; }
   html.expert.lay-pad-land #xTop .x-slot #xTog { flex: 0 1 var(--xl-tog-width); }
   html.expert:is(.lay-pad-land, .lay-pad-port) #xTog {
@@ -733,7 +733,7 @@ html.expert.lay-pad-port .x-cuetag.x-cuein, html.expert.lay-pad-land .x-cuetag.x
     height: var(--xl-go); align-items: stretch; flex-wrap: nowrap;
   }
   html.expert:is(.lay-pad-land, .lay-pad-port) #xGo > .x-b {
-    height: var(--xl-go); min-height: 44px; align-self: stretch;
+    height: 100%; min-height: 44px; align-self: stretch;
     flex: none; box-sizing: border-box;
     /* JS retains the accessible name and playback state. The glyph is a triangle
        until Play, then a stop square in the same ink; the button colour stays. */
@@ -746,7 +746,7 @@ html.expert.lay-pad-port .x-cuetag.x-cuein, html.expert.lay-pad-land .x-cuetag.x
     background-size: var(--xl-next-icon) var(--xl-next-icon);
   }
   html.expert:is(.lay-pad-land, .lay-pad-port) #xGo .x-play {
-    width: var(--xl-go); background-color: #fff;
+    width: var(--xl-go); min-width: 44px; aspect-ratio: 1; background-color: #fff;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 5v14l11-7z' fill='%232B2118'/%3E%3C/svg%3E");
     background-size: var(--xl-play-icon) var(--xl-play-icon);
   }

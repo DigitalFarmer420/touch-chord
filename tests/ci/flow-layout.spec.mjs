@@ -2591,6 +2591,34 @@ async function webkitIpadChips(port) {
           });
           const issues = report.bad.map(d => ({ kind: 'chip', el: '#suggest', detail: mode + ': ' + d }));
           if (Math.abs((report.z || 0) - 1) > 0.001) issues.push({ kind: 'zoom', el: 'html', detail: mode + ': zoom ' + report.z });
+          const uneven = await page.evaluate(() => {
+            const h = sel => {
+              const e = document.querySelector(sel);
+              if (!e) return null;
+              const s = getComputedStyle(e);
+              if (s.display === 'none' || s.visibility === 'hidden') return null;
+              const r = e.getBoundingClientRect();
+              return r.height > 1 ? r.height : null;
+            };
+            const de = document.documentElement;
+            const port = de.classList.contains('lay-pad-port');
+            const groups = de.classList.contains('expert')
+              ? [['top', ['#xKey', '#xStyle', '#xModeChip', '#xHelp']],
+                 ['transport', port ? ['#xTog', '#xNext', '#xPlay'] : ['#xNext', '#xPlay']],
+                 ...(port ? [['rail', ['#sustainBtn', '#xSound', '#xFull']]] : []),
+                 ['instrument', ['#gtrTabs button', '#xKeysChip']]]
+              : [['top', ['header.topbar .mode-chip', '#howtoBtn', '#xTog']],
+                 ['transport', ['#prog .pg-step', '#prog .pg-song']]];
+            const bad = [];
+            groups.forEach(([name, sels]) => {
+              const hs = sels.map(h).filter(v => v != null);
+              if (hs.length < 2) return;
+              const min = Math.min.apply(null, hs), max = Math.max.apply(null, hs);
+              if (max - min > 1) bad.push(name + ' ' + min.toFixed(1) + '–' + max.toFixed(1));
+            });
+            return bad;
+          });
+          uneven.forEach(d => issues.push({ kind: 'row', el: 'controls', detail: mode + ': ' + d }));
           const layout = await page.evaluate(MEASURE);
           for (const issue of layout) {
             const grid = (issue.el && (issue.el.indexOf('#suggest') >= 0 || issue.el.indexOf('ss-chip') >= 0))
