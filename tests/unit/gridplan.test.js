@@ -170,32 +170,65 @@ test('a dark chord uses the free middle row when the rows below are full', () =>
   assert.ok(rows.indexOf('s') >= 0 && rows.indexOf('n') >= 0, 'the extra dark chord uses the free middle row');
 });
 
-test('on a 3-row screen D, F and B stay in their own columns', () => {
-  const song = [
+test('D7 and Dm join the D# column, and C joins C#, on a 4-row grid', () => {
+  const plan = songStackPlan([
+    step(1, 'major', 1, { min7: true }, 'C#7'),
+    step(1, 'minor', 1, {}, 'C#m'),
+    step(0, 'major', 0, {}, 'C'),
     step(2, 'major', 2, { min7: true }, 'D7'),
-    step(2, 'minor', 2, {}, 'Dm'),
-    step(5, 'major', 6, {}, 'F'),
-    step(11, 'major', 13, {}, 'B'),
-    step(10, 'major', 12, {}, 'Bb')
-  ];
-  const plan = songStackPlan(song, 3);
-  assert.equal(plan.columns.length, 4);
-  assert.ok(plan.columns.every(c => c.kind !== 'spill'));
-  const d = plan.columns.find(c => c.hc === 2);
-  assert.deepEqual(d.chords.map(ch => ch.row), ['h', 'n']);
-  assert.equal(d.chords[0].label, 'D7');
-  assert.equal(d.chords[1].label, 'Dm');
+    step(2, 'minor', 2, {}, 'Dm')
+  ], 4);
+  const csharp = plan.columns.find(c => c.hc === 1);
+  assert.deepEqual(csharp.chords.map(ch => ch.label + '@' + ch.row), ['C#7@h', 'C@b', 'C#m@s']);
+  const dSharp = plan.columns.find(c => c.hc === 3);
+  assert.equal(dSharp.kind, 'scale');
+  assert.deepEqual(dSharp.chords.map(ch => ch.label + '@' + ch.row), ['D7@h', 'Dm@s']);
+  assert.ok(!plan.columns.some(c => c.hc === 0 || c.hc === 2));
 });
 
-test('out-of-key roots below the scale share left columns, four per column', () => {
+test('a between root uses the lower neighbour only when the upper one is full', () => {
+  const plan = songStackPlan([
+    step(3, 'major', 3, {}, 'D#'),
+    step(3, 'major', 3, { min7: true }, 'D#7'),
+    step(3, 'minor', 3, {}, 'D#m'),
+    step(2, 'major', 2, { min7: true }, 'D7'),
+    step(2, 'minor', 2, {}, 'Dm')
+  ], 4);
+  const csharp = plan.columns.find(c => c.hc === 1);
+  assert.deepEqual(csharp.chords.map(ch => ch.label + '@' + ch.row), ['D7@h', 'Dm@s']);
+  assert.ok(!plan.columns.some(c => c.hc === 2));
+  const dSharp = plan.columns.find(c => c.hc === 3);
+  assert.equal(dSharp.chords.length, 3);
+});
+
+test('All I Ask at 4 rows seats C with C# and D with D#', () => {
+  const plan = songStackPlan(expertSteps(askText), 4);
+  assert.deepEqual(plan.lanes, ['b', 'h', 'n', 's']);
+  const at = hc => plan.columns.find(c => c.hc === hc);
+  assert.deepEqual(at(1).chords.map(ch => ch.label + '@' + ch.row), ['C#7@h', 'C@b', 'C#m@s']);
+  assert.deepEqual(at(3).chords.map(ch => ch.label + '@' + ch.row), ['D7@h', 'Dm@s']);
+  assert.ok(at(7).chords.some(ch => ch.label === 'F' && ch.row === 'h'));
+  assert.ok(at(7).chords.some(ch => ch.label === 'F#m'));
+  assert.equal(at(8).kind, 'between', 'Gm fits in neither neighbour');
+  assert.ok(at(8).chords.some(ch => ch.label === 'Gm'));
+  assert.ok(at(13).chords.some(ch => ch.label === 'Bb/C' && ch.row === 'b'));
+  assert.ok(at(13).chords.some(ch => ch.label === 'B'));
+  assert.ok(!plan.columns.some(c => c.hc === 0 || c.hc === 2 || c.hc === 6 || c.hc === 12 || c.kind === 'spill'));
+  assert.equal(plan.columns.length, 8);
+});
+
+test('out-of-key roots below the scale join the first scale note while it has room', () => {
   // Lowest scale note is F, so C C# D Eb E all sit to its left.
   const scale = [5, 6, 7, 8, 9, 10, 11];
   const three = [0, 1, 2].map(pc => step(pc, 'major', rootColumn(pc, scale), {}, 'p' + pc));
   three.forEach(s => assert.equal(s.hc, 0));
   const one = songStackPlan(three);
+  const joined = one.columns.find(c => c.hc === 1);
+  assert.equal(joined.kind, 'scale');
+  assert.equal(joined.chords.length, 2, 'the two roots nearest F take its two seats above');
   const left = one.columns.filter(c => c.kind === 'left');
-  assert.equal(left.length, 3, 'each out-of-key root gets its own column first');
-  assert.ok(left.every(c => c.chords.length === 1));
+  assert.equal(left.length, 1, 'the third root keeps its own column');
+  assert.equal(left[0].chords.length, 1);
   const seven = [
     step(0, 'major', 0, {}, 'C'), step(0, 'minor', 0, {}, 'Cm'),
     step(1, 'major', 0, {}, 'C#'), step(2, 'major', 0, {}, 'D'),
@@ -203,20 +236,21 @@ test('out-of-key roots below the scale share left columns, four per column', () 
     step(4, 'minor', 0, {}, 'Em')
   ];
   const two = songStackPlan(seven);
+  const home = two.columns.find(c => c.hc === 1);
+  assert.equal(home.chords.length, 3, 'E, Em and Eb fit beside F');
   const sides = two.columns.filter(c => c.kind === 'left');
-  assert.equal(sides.length, 5, 'five roots below the scale, each in its own column');
-  assert.deepEqual(sides.map(c => c.chords.length), [2, 1, 1, 1, 2]);
-  assert.ok(sides.some(c => c.chords.some(ch => ch.row === 'n')), 'a pair uses the middle row');
-  assert.ok(sides.every(c => c.side));
-  assert.ok(sides[0].hc < sides[1].hc, 'the lower batch is further left');
+  assert.equal(sides.length, 3, 'D, C# and C no longer fit, so each keeps a column');
+  assert.deepEqual(sides.map(c => c.chords.length), [2, 1, 1]);
+  assert.ok(sides.some(c => c.chords.some(ch => ch.row === 'n')), 'a pair that keeps its own column uses the middle row');
+  assert.ok(sides[0].hc < sides[1].hc, 'the lower root is further left');
 });
 
-test('out-of-key roots above the scale share right columns, and a between-note keeps its own column', () => {
+test('out-of-key roots above the scale join the last scale note, and a full root still spills', () => {
   const scale = [0, 1, 2, 3, 4, 5, 6];
   const three = [7, 8, 9].map(pc => step(pc, 'major', rootColumn(pc, scale), {}, 'p' + pc));
   const one = songStackPlan(three);
-  assert.equal(one.columns.filter(c => c.kind === 'right').length, 3, 'each high root gets its own column');
-  assert.ok(one.columns.every(c => c.chords.length === 1));
+  assert.equal(one.columns.find(c => c.hc === 13).chords.length, 2, 'the two roots nearest B join it');
+  assert.equal(one.columns.filter(c => c.kind === 'right').length, 1);
   const seven = [0, 1, 2, 3, 4, 5, 6].map(i => step(11, i < 4 ? 'major' : 'minor', 14, { nine: i }, 'B' + i));
   const plan = songStackPlan(seven);
   assert.deepEqual(plan.columns.map(c => c.chords.length), [5, 2], 'seven chords of one root need two columns');
@@ -224,9 +258,10 @@ test('out-of-key roots above the scale share right columns, and a between-note k
   assert.equal(plan.columns[1].kind, 'right');
   assert.ok(plan.columns[0].hc < plan.columns[1].hc);
   const between = songStackPlan([step(5, 'major', rootColumn(5, D_MAJOR), {}, 'F'), step(5, 'minor', rootColumn(5, D_MAJOR), {}, 'Fm')]);
-  assert.equal(between.columns.length, 1);
-  assert.equal(between.columns[0].kind, 'between');
-  assert.equal(between.columns[0].hc, 6);
+  const host = between.columns.find(c => c.hc === 7);
+  assert.equal(host.kind, 'scale', 'F joins F#, the higher neighbour');
+  assert.deepEqual(host.chords.map(ch => ch.label), ['F', 'Fm']);
+  assert.ok(!between.columns.some(c => c.kind === 'between'));
 });
 
 test('mood colour stays on the chord and the scale columns are always in the pitch map', () => {

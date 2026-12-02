@@ -2322,13 +2322,17 @@ async function n65to70(page, vp) {
       const panned = await page.evaluate(() => {
         const g = document.getElementById('suggest');
         const note = g.querySelector('.ss-note');
-        if (!note || g.scrollWidth <= g.clientWidth + 4) return { skip: true };
+        const room = g.scrollWidth - g.clientWidth;
+        if (!note || room < 8) return { skip: true };
         const before = g.scrollLeft;
+        // A leftward drag increases scrollLeft. If the grid is already at the
+        // end, drag the other way so the check still sees the pan.
+        const dir = (room - before) >= 8 ? -48 : 48;
         const r = note.getBoundingClientRect();
-        note.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 3, clientX: r.left + 8, clientY: r.top + 8, button: 0 }));
-        note.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 3, clientX: r.left - 40, clientY: r.top + 8, button: 0 }));
-        note.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3, clientX: r.left - 40, clientY: r.top + 8, button: 0 }));
-        return { skip: false, delta: g.scrollLeft - before };
+        note.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 3, clientX: r.left + 30, clientY: r.top + 8, button: 0 }));
+        note.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 3, clientX: r.left + 30 + dir, clientY: r.top + 8, button: 0 }));
+        note.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3, clientX: r.left + 30 + dir, clientY: r.top + 8, button: 0 }));
+        return { skip: false, delta: Math.abs(g.scrollLeft - before) };
       });
       if (!panned.skip && panned.delta < 8) bad.push('grid drag did not pan (' + panned.delta + ')');
     }

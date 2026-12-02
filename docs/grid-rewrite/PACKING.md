@@ -8,21 +8,34 @@ Each root now fills its own column first. Majors take the seats above the middle
 
 ## Column counts
 
-The first "after" packed each root into four chord seats and left the middle row empty off the scale. The latest correction makes capacity the number of rows on screen. A column with no white chip uses the middle row. A scale column's capacity is one less, because the white chip takes that row. Spill happens only when a root has more chords than that.
+An out-of-key root no longer opens a column when one neighbouring scale column can hold every one of its chords. The higher neighbour is tried first (D joins D#, F joins F#, B♭ joins B). C, below the first scale note, joins C#. Majors take free seats above the white chip and minors take free seats below it. The root moves as a group. Chords already in the scale column stay put. A root gets its own column only when neither neighbour has room for the whole group.
 
-| Song | Viewport | First rewrite | Four-seat pack | Row-count pack |
-|---|---|---|---|---|
-| All I Ask | 780×360 | 13 | 12 | 12 |
-| All I Ask | 360×640 | 11 | 11 | 11 |
-| Anh Đã Ổn Hơn | 780×360 | 10 | 7 | 7 |
-| Anh Đã Ổn Hơn | 360×640 | 10 | 7 | 7 |
+Pitch columns are what the screen draws, including a scale note the song never plays. The earlier row-count pack is the "before" for this change.
 
-At 780×360 the grid opens three rows. D7 and Dm are two chords of a between-note root, so they stack in that one column, D7 above and Dm on the middle row, with no spill. F, B♭ and B are one chord each and stay in their own columns. G♯ is a scale root with three chords and only two chord seats, so it still uses two columns.
+| Song | Viewport | Row-count pack | Neighbour seats |
+|---|---|---|---|
+| All I Ask | 780×360 | 13 pitch / 12 chord | 10 |
+| All I Ask | 360×640 | 12 pitch / 11 chord | 8 |
+| Anh Đã Ổn Hơn | 780×360 | 7 | 7 |
+| Anh Đã Ổn Hơn | 360×640 | 7 | 7 |
 
-A spill column that sits next to a scale column keeps its middle row empty, so six C chords and six D chords still share the one column between them. A spill that is not beside a white chip, such as a further column on the far left or right, may use the middle row.
+At 360×640 the grid opens four rows (`b h n s`). All I Ask then draws eight columns:
+
+1. C# holds C on `b`, C#7 on `h`, the white C#, and C#m on `s`.
+2. D# holds D7 on `h`, the white D#, and Dm on `s`.
+3. E holds E/B on `b`, E on `h`, and the white E.
+4. F# holds F on `h`, the white F#, and F#m on `s`.
+5. G stays its own column. G# is already full (G#7, G#, G#m) and F#'s row below is taken by F#m, so Gm cannot join either neighbour.
+6. G# holds G#7 on `b`, G# on `h`, the white G#, and G#m on `s`.
+7. A holds A/B on `b`, A on `h`, and the white A.
+8. B holds B♭/C on `b`, B on `h`, and the white B.
+
+At 780×360 the grid opens three rows, so each scale column has only one seat above and one below. C# is already full, so C keeps its own column. D7 and Dm still join D#. F joins F#. Gm joins G#, whose below seat was freed when G#7 and G#m spilled. B♭/C fits in neither A nor B, so it keeps its own column. G# still needs a spill column, because three chords exceed the two chord seats.
+
+A chord that sits in another root's column keeps the dashed coral outline. That class is `borrowed`, set when the step is outside the key, and it does not depend on which column the chip is drawn in.
+
+A spill column that sits next to a scale column keeps its middle row empty, so six C chords and six D chords still share the one column between them. A spill that is not beside a white chip may use the middle row.
 
 The files `*-780x360.png` and `*-360x640.png` in this folder are the after renders. The `.txt` files next to them are the planner dumps of those screens.
 
-The column count did not drop again. D, F, B♭ and B were already one column each. What changed is the stack: at 780×360, D7 sits above Dm on the middle row, with no empty row between them, and neither root spills. F, B♭ and B stay one column. G♯ is a scale root with three chords and only two chord seats on that screen, so G♯ stays on its note and G♯7 with G♯m move to the next column. At 360×640 the grid opens four rows, so those three G♯ chords fit in the one scale column and the count stays 11.
-
-Song chips keep the 3px gap in both directions. The row gap is `row-gap: 3px`. The column gap is 1.5px of margin on each side, so a chip that spans two tracks is not split. `songRowsThatFit` counts the 3px, and the sideways scroll keeps each chip at least 44px wide after that margin. All I Ask at 780×360 measured a 3px gap, equal chip height 51px, and a narrowest chip of 44px. At 360×640 the gap was 3px, equal height 45.3px, narrowest chip 44px. Anh Đã Ổn Hơn measured 51px at 780×360 and 61.3px at 360×640.
+Song chips keep the 3px gap in both directions. The row gap is `row-gap: 3px`. The column gap is 1.5px of margin on each side, so a chip that spans two tracks is not split. `songRowsThatFit` counts the 3px, and the sideways scroll keeps each chip at least 44px wide after that margin. All I Ask at 780×360 measured a 3px gap, equal chip height 51px, and a narrowest chip of 52px. At 360×640 the gap was 3px, equal height 45.3px, narrowest chip 44px. Anh Đã Ổn Hơn measured 51px at 780×360 (narrowest 72.6px) and 61.3px at 360×640 (narrowest 44.7px).

@@ -10,7 +10,7 @@ The details live in `PRINCIPLES.md`. In one line each:
 - **The grid is a pure renderer.** It draws whatever layout it is handed. It decides nothing about music.
 - **Simple equals Expert for chords.** Both show exactly the chord set the song plays. A style never removes a chord.
 - **Flow-sized, equal-height chips.** One shared chip height, worked out from the space available. Never fixed pixels. 44px is the smallest tap height.
-- **Same-root stacking, up to 5 rows.** C and Cm share one column with no gaps. Rows open to the busiest column and stop at 5. Each chord has its own chip.
+- **Same-root stacking, up to 5 rows.** A column holds as many chords as the grid has open rows. The white chip counts as one in a scale column. Spill happens only when that root has more chords than that. An out-of-key root first sits, all of its chords together, in free seats of the higher neighbouring scale column (D with D#, C with C#), and opens its own column only when no neighbour can hold it. Each chord has its own chip.
 - **Happy on top, minor on the bottom.** The minor group moves to the top when the song has more minor-side chords.
 - **White base chords always visible.** The seven scale chips are never hidden.
 

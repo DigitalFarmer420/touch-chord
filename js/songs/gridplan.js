@@ -1,6 +1,6 @@
 // Pure chord-grid planner. Data in, a plan out. No DOM.
 // The screen (songgrid.js) turns the plan into chips. Jam extras stay in jam.js.
-import { wrap12 } from "../theory/quality.js?v=2026.12.02.7";
+import { wrap12 } from "../theory/quality.js?v=2026.12.02.8";
 
 // Which side of the scale a song chord belongs on. Major, maj7, add9 and an
 // unaltered dominant sit on the happy side. Minor, sus, dim and altered
@@ -147,19 +147,33 @@ export function songStackPlan(steps, maxRows) {
       half: index % 2 === 0 ? "lower" : "upper"
     };
   }
-  function packSide(list, edge) {
+  // The seven scale columns exist even when the song never plays that note,
+  // so an out-of-key root can sit in a free seat beside the white chip.
+  var SCALE_HCS = [1, 3, 5, 7, 9, 11, 13];
+  var hosts = {};
+  SCALE_HCS.forEach(function (hc) {
+    hosts[hc] = { hc: hc, kind: "scale", hasNote: true, up: [], mid: [], down: [] };
+    claim(hc);
+  });
+  function groupsOf(list) {
     var by = {}, order = [];
-    list.forEach(function (s) {
+    (list || []).forEach(function (s) {
       var pc = wrap12(s.item.rootPc);
       if (!by[pc]) { by[pc] = []; order.push(pc); }
       by[pc].push(s);
     });
-    order.sort(function (a, b) { return a - b; });
+    return order.map(function (pc) {
+      return { pc: pc, hc: by[pc][0].hc, chords: sortBands(by[pc]) };
+    });
+  }
+  function placeEdge(groups, edge) {
     var homes = [], extras = [];
-    order.forEach(function (pc) {
-      var packed = packColumn(sortBands(by[pc]), aboveCap, belowCap, true);
+    groups.slice().sort(function (a, b) { return a.pc - b.pc; }).forEach(function (g) {
+      var packed = packColumn(g.chords, aboveCap, belowCap, true);
       homes.push(packed);
-      chunkSpill(packed.extra, packedCap + 1).forEach(function (g) { extras.push(packColumn(g, aboveCap, belowCap, true)); });
+      chunkSpill(packed.extra, packedCap + 1).forEach(function (chunk) {
+        extras.push(packColumn(chunk, aboveCap, belowCap, true));
+      });
     });
     var cols = edge === "left" ? extras.concat(homes) : homes.concat(extras);
     cols.forEach(function (packed, i) {
@@ -169,8 +183,31 @@ export function songStackPlan(steps, maxRows) {
       specs.push({ hc: claim(hc), kind: edge, hasNote: false, up: packed.up, mid: packed.mid, down: packed.down });
     });
   }
-  packSide(left, "left");
-  packSide(right, "right");
+  // A guest root fits only when every one of its chords has a free seat on
+  // its own side. Majors take the rows above, minors the rows below. The
+  // middle row is the white chip, so a guest never sits there.
+  function canJoin(host, chords) {
+    var happy = 0, minor = 0;
+    chords.forEach(function (s) { if (isHappy(s)) happy++; else minor++; });
+    return host.up.length + happy <= aboveCap && host.down.length + minor <= belowCap;
+  }
+  function joinHost(host, chords) {
+    var happy = [], minor = [];
+    chords.forEach(function (s) { (isHappy(s) ? happy : minor).push(s); });
+    happy.forEach(function (s) { host.up.push(s); });
+    minor.forEach(function (s) { host.down.push(s); });
+  }
+  // Between a pair of scale notes, try the higher one first (D joins D#,
+  // F joins F#). A root below the first scale note has only the note above
+  // it (C joins C#). A root above the last scale note has only the note below.
+  function neighbourHosts(g) {
+    if (g.hc <= 0) return [hosts[1]];
+    if (g.hc >= 14) return [hosts[13]];
+    var list = [];
+    if (hosts[g.hc + 1]) list.push(hosts[g.hc + 1]);
+    if (hosts[g.hc - 1]) list.push(hosts[g.hc - 1]);
+    return list;
+  }
 
   var spillAt = {};
   function addHalf(hc, half, chords, dir) {
@@ -181,32 +218,60 @@ export function songStackPlan(steps, maxRows) {
     col[half] = col[half].concat(chords);
   }
   var pendingSpill = [];
+  var halfCap = Math.max(aboveCap, belowCap, 1);
+  function pushPacked(at, kind, note, body) {
+    if (!body.up.length && !body.mid.length && !body.down.length) return;
+    specs.push({ hc: at, kind: kind, hasNote: note, up: body.up, mid: body.mid, down: body.down });
+  }
   Object.keys(mids).forEach(function (hc) {
+    if ((+hc) % 2 !== 1) return;
     var chords = sortBands(mids[hc]);
-    var hasNote = (+hc) % 2 === 1;
-    // A between-note column has no base chip, so the middle row can hold a chord.
-    // A scale column's middle row is the base chip, so chord capacity is one less.
-    var packed = packColumn(chords, aboveCap, belowCap, !hasNote);
-    var halfCap = Math.max(aboveCap, belowCap, 1);
-    function pushPacked(at, kind, note, body) {
-      if (!body.up.length && !body.mid.length && !body.down.length) return;
-      specs.push({ hc: at, kind: kind, hasNote: note, up: body.up, mid: body.mid, down: body.down });
-    }
-    if (!hasNote) {
-      pushPacked(claim(+hc), "between", false, packed);
-      // This spill sits beside the scale, so its middle row stays clear.
-      chunkSpill(packed.extra, Math.max(1, aboveCap + belowCap)).forEach(function (g, i) {
-        pushPacked(claim(+hc + (i + 1) * 0.5), "spill", false, packColumn(g, aboveCap, belowCap, false));
-      });
-      return;
-    }
-    if (packed.up.length || packed.mid.length || packed.down.length) pushPacked(claim(+hc), "scale", true, packed);
-    else claim(+hc);
+    var packed = packColumn(chords, aboveCap, belowCap, false);
+    var host = hosts[+hc];
+    host.up = packed.up;
+    host.down = packed.down;
+    host.mid = packed.mid;
     if (packed.extra.length && packed.extra.length <= halfCap) pendingSpill.push({ hc: +hc, i: 0, chords: packed.extra });
     else chunkSpill(packed.extra, Math.max(1, aboveCap + belowCap)).forEach(function (g, i) {
       var slot = spillSlot(+hc, i);
       pushPacked(claim(slot.hc, slot.half === "lower" ? -1 : 1), "spill", false, packColumn(g, aboveCap, belowCap, false));
     });
+  });
+  var guests = [];
+  Object.keys(mids).forEach(function (hc) {
+    if ((+hc) % 2 === 1) return;
+    groupsOf(mids[hc]).forEach(function (g) { guests.push(g); });
+  });
+  var leftGroups = groupsOf(left);
+  var rightGroups = groupsOf(right);
+  // Nearer roots claim a scale seat before a root further from that note.
+  guests.sort(function (a, b) { return a.hc - b.hc || a.pc - b.pc; });
+  leftGroups.sort(function (a, b) { return b.pc - a.pc; });
+  rightGroups.sort(function (a, b) { return a.pc - b.pc; });
+  function seatGuest(g) {
+    var hostsToTry = neighbourHosts(g);
+    for (var i = 0; i < hostsToTry.length; i++) {
+      if (canJoin(hostsToTry[i], g.chords)) { joinHost(hostsToTry[i], g.chords); return true; }
+    }
+    return false;
+  }
+  var leftOwn = [], rightOwn = [];
+  leftGroups.forEach(function (g) { if (!seatGuest(g)) leftOwn.push(g); });
+  rightGroups.forEach(function (g) { if (!seatGuest(g)) rightOwn.push(g); });
+  guests.forEach(function (g) {
+    if (seatGuest(g)) return;
+    var packed = packColumn(g.chords, aboveCap, belowCap, true);
+    pushPacked(claim(g.hc), "between", false, packed);
+    chunkSpill(packed.extra, Math.max(1, aboveCap + belowCap)).forEach(function (chunk, i) {
+      pushPacked(claim(g.hc + (i + 1) * 0.5), "spill", false, packColumn(chunk, aboveCap, belowCap, false));
+    });
+  });
+  placeEdge(leftOwn, "left");
+  placeEdge(rightOwn, "right");
+  SCALE_HCS.forEach(function (hc) {
+    var host = hosts[hc];
+    if (!host.up.length && !host.down.length && !host.mid.length) return;
+    specs.push({ hc: hc, kind: "scale", hasNote: true, up: host.up, mid: host.mid, down: host.down });
   });
   pendingSpill.forEach(function (p) {
     var slot = spillSlot(p.hc, p.i);
