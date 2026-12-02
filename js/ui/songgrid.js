@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.12.01.3";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, placeSongChords, songRowsThatFit, pitchColumns, songBands } from "../songs/jam.js?v=2026.12.01.3";
-import { sameChord } from "../songs/presets.js?v=2026.12.01.3";
-import { upSelected } from "../songs/song.js?v=2026.12.01.3";
-import { state, shared, scheduleSave } from "../state.js?v=2026.12.01.3";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.01.3";
+import { prog } from "../songs/playback.js?v=2026.12.02.1";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songRowsThatFit, pitchColumns, songStackPlan, songStackTemplate, songChordKey } from "../songs/jam.js?v=2026.12.02.1";
+import { sameChord } from "../songs/presets.js?v=2026.12.02.1";
+import { upSelected } from "../songs/song.js?v=2026.12.02.1";
+import { state, shared, scheduleSave } from "../state.js?v=2026.12.02.1";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.02.1";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -380,26 +380,22 @@ function chordPackKey(item) {
   return bits.join("|");
 }
 
-// One chord band above the scale and one below, plus the scale row. A short
-// grid that cannot hold three 44px rows keeps a single chord band and scrolls
-// only when even that would drop under 44px. Empty mood tracks are not opened.
+// As many rows as the busiest root column needs, and never more than 5.
+// A short grid opens fewer rows so each one can stay at 44px; the chords
+// that no longer have a row share the edge cell instead of covering the piano.
 export function songPackRows(el, steps) {
-  if (!el || !el.clientHeight) return { name: null, rows: null };
+  if (!el || !el.clientHeight) return { name: null, rows: null, plan: null };
   var root = document.documentElement;
-  if (root.classList.contains("kv")) return { name: null, rows: null };
-  if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land") && !root.classList.contains("lay-pad-port") && !root.classList.contains("lay-pad-land")) return { name: null, rows: null };
+  if (root.classList.contains("kv")) return { name: null, rows: null, plan: null };
+  if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land") && !root.classList.contains("lay-pad-port") && !root.classList.contains("lay-pad-land")) return { name: null, rows: null, plan: null };
   var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
-  var heightRows = songRowsThatFit(el.clientHeight, 44, gap);
-  if (heightRows < 2) return { name: null, rows: null };
-  var band = songBands(steps);
-  var want = 1 + (band.happy ? 1 : 0) + (band.minor ? 1 : 0);
-  if (want < 2) want = 2;
-  var total = Math.max(2, Math.min(heightRows, want));
-  if (total >= 5) return { name: null, rows: null };
-  return { name: "song-rows-" + total, rows: total === 2 ? ["happy"] : ["happy", "sad"] };
+  var fit = songRowsThatFit(el.clientHeight, 44, gap);
+  var plan = songStackPlan(steps, fit < 2 ? 2 : fit);
+  if (!plan.total) return { name: null, rows: null, plan: null };
+  return { name: "song-stack", rows: plan.lanes, plan: plan, template: songStackTemplate(plan.lanes) };
 }
 
-export function decorateSongGrid(el, chipEls, noteEls, rows) {
+export function decorateSongGrid(el, chipEls, noteEls, rows, planIn) {
   unwrapShares(el);
   var groups = [];
   var claimed = [];
@@ -437,7 +433,10 @@ export function decorateSongGrid(el, chipEls, noteEls, rows) {
     groups.push(fresh);
     pending.push(fresh);
   });
-  var placed = placeSongChords(pending.map(function (g) { return { row: g.step.row, hc: g.step.hc, item: g.step.item }; }), claimed, rows, songBands(prog.steps));
+  var plan = planIn || songStackPlan(prog.steps);
+  var placed = { cells: pending.map(function (g) {
+    return plan.cells[g.step.hc + "|" + songChordKey(g.step.item)] || { row: "h", hc: g.step.hc, line: "h", stack: 0 };
+  }), halves: 14 };
   pending.forEach(function (g, i) {
     var cell = placed.cells[i];
     if (g.el) {

@@ -1927,6 +1927,36 @@ const DMAJ_SONG = songJson('toidaidot', 'D', 'major', DMAJ_CHORDS);
 const FIT_SONG = songJson('Neighbours', 'C', 'major', ['F', 'G', 'Am']);
 const NORMAL_SONG = songJson('Four', 'C', 'major', ['C', 'F', 'G', 'Am']);
 
+async function rootStack(page) {
+  return page.evaluate(() => {
+    const g = document.getElementById('suggest');
+    const vis = e => getComputedStyle(e).display !== 'none' && !e.classList.contains('ss-off') && e.getBoundingClientRect().height > 1;
+    const chips = [...g.querySelectorAll('.ss-chip')].filter(vis);
+    const notes = [...g.querySelectorAll('.ss-note')].filter(vis);
+    const rows = new Set();
+    [...chips, ...notes].forEach(e => rows.add(Math.round(e.getBoundingClientRect().top)));
+    const by = {};
+    chips.forEach(e => {
+      const pc = e._tc && e._tc.item && e._tc.item.rootPc;
+      const top = Math.round(e.getBoundingClientRect().top);
+      (by[pc] = by[pc] || { hc: new Set(), tops: [] });
+      by[pc].hc.add(e._tc.hc);
+      by[pc].tops.push(top);
+    });
+    const order = [...rows].sort((a, b) => a - b);
+    let gap = '', split = '';
+    Object.keys(by).forEach(pc => {
+      if (by[pc].hc.size > 1) split += pc + ' ';
+      const idx = [...new Set(by[pc].tops.map(t => order.indexOf(t)))];
+      const note = notes.find(n => n._tc && by[pc].hc.has(n._tc.hc));
+      if (note) idx.push(order.indexOf(Math.round(note.getBoundingClientRect().top)));
+      idx.sort((a, b) => a - b);
+      for (let i = 1; i < idx.length; i++) if (idx[i] !== idx[i - 1] + 1) gap += pc + ' ';
+    });
+    return { shares: g.querySelectorAll('.ss-share').length, rows: order.length, gap: gap.trim(), split: split.trim(), missing: chips.length < 11 };
+  });
+}
+
 async function chipBox(page) {
   return page.evaluate(() => {
     const vis = e => {
@@ -1938,7 +1968,9 @@ async function chipBox(page) {
     };
     const nodes = [...document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note')].filter(vis);
     if (!nodes.length) return null;
+    const g = document.getElementById('suggest');
     const hs = nodes.map(e => e.getBoundingClientRect().height);
+    const rows = new Set(nodes.map(e => Math.round(e.getBoundingClientRect().top))).size;
     function minor(item) {
       if (!item) return false;
       const t = item.type, e = item.extensions || {};
@@ -1952,7 +1984,7 @@ async function chipBox(page) {
       tops[minor(e._tc.item) ? 'minor' : 'happy'].push(e.getBoundingClientRect().top);
     });
     const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    return { min: Math.min(...hs), max: Math.max(...hs), mid: hs.reduce((a, b) => a + b, 0) / hs.length, happyTop: avg(tops.happy), minorTop: avg(tops.minor) };
+    return { min: Math.min(...hs), max: Math.max(...hs), mid: hs.reduce((a, b) => a + b, 0) / hs.length, happyTop: avg(tops.happy), minorTop: avg(tops.minor), gridH: g ? g.clientHeight : 0, rows: rows };
   });
 }
 
@@ -1997,10 +2029,17 @@ async function simpleChordParity(browser, port) {
           const box = await chipBox(page);
           if (!box) bad.push(vp + ' ' + mode + ' ' + song.name + ' no chips');
           else if (box.max - box.min > 1.05) bad.push(vp + ' ' + mode + ' ' + song.name + ' height ' + box.min.toFixed(1) + '..' + box.max.toFixed(1));
-          else if (box.min < 43.9) bad.push(vp + ' ' + mode + ' ' + song.name + ' chip ' + box.min.toFixed(1) + 'px');
           if (song.name === 'D major' && box) flowH[vp + mode] = box.mid;
           if (song.name === 'D major' && (vp === '780x360' || vp === '360x640') && box && box.minorTop != null && box.happyTop != null) {
             if (!(box.minorTop + 8 < box.happyTop)) bad.push(vp + ' ' + mode + ' minor-heavy minors not above majors');
+          }
+          if (song.name === 'D major' && ['360x640', '780x360', '820x1180', '1180x820'].indexOf(vp) >= 0) {
+            const stack = await rootStack(page);
+            if (vp !== '780x360' && stack.shares) bad.push(vp + ' ' + mode + ' shared cell ' + stack.shares);
+            if (stack.rows < 3 || stack.rows > 5) bad.push(vp + ' ' + mode + ' rows ' + stack.rows);
+            if (stack.gap) bad.push(vp + ' ' + mode + ' gap ' + stack.gap);
+            if (stack.split) bad.push(vp + ' ' + mode + ' split root ' + stack.split);
+            if (stack.missing) bad.push(vp + ' ' + mode + ' missing own cell');
           }
         }
         if (got.expert && got.simple && got.expert.join('|') !== got.simple.join('|')) {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const V = readFileSync(new URL('../../js/version.js', import.meta.url), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
-const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn, progressionRows, pitchColumns, songBand, songBands } = await import(`../../js/songs/jam.js?v=${V}`);
+const { songMood, placeSongChords, songRowTemplate, scaleRowGutters, songRowsThatFit, rootColumn, progressionRows, pitchColumns, songBand, songBands, songStackPlan, songChordKey } = await import(`../../js/songs/jam.js?v=${V}`);
 const { scaleDegrees } = await import(`../../js/theory/keys.js?v=${V}`);
 const LOOK = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
 
@@ -271,6 +271,39 @@ test('song bands put majors above the scale unless the minor side is larger', ()
   assert.equal(swapped.cells[3].row, 'happy');
   assert.equal(placed.cells[0].hc, 1);
   assert.equal(placed.cells[1].hc, 11);
+});
+
+test('same-root chords stack in one column without a gap, up to 5 rows', () => {
+  const scale = [1, 2, 4, 6, 7, 9, 11];
+  const item = (pc, type, extra) => ({ rootPc: pc, type: type, extensions: Object.assign(ext(), extra || {}) });
+  const chords = [
+    ['C', 0, 'major'], ['Dm7', 2, 'minor', { min7: true }], ['E7', 4, 'major', { min7: true }],
+    ['F', 5, 'major'], ['Gmaj7', 7, 'major', { maj7: true }], ['Am7', 9, 'minor', { min7: true }],
+    ['Cm', 0, 'minor'], ['Dm', 2, 'minor'], ['Em7', 4, 'minor', { min7: true }],
+    ['Fm', 5, 'minor'], ['Am', 9, 'minor']
+  ].map(([name, pc, type, extra]) => ({ item: item(pc, type, extra), hc: rootColumn(pc, scale), name: name }));
+  const plan = songStackPlan(chords);
+  assert.ok(plan.total >= 3 && plan.total <= 5, 'rows ' + plan.total);
+  assert.equal(plan.total, plan.above + 1 + plan.below);
+  assert.equal(plan.minorOnTop, true, 'seven minors outnumber four happy chords');
+  const byHc = {};
+  chords.forEach(s => {
+    const cell = plan.cells[s.hc + '|' + songChordKey(s.item)];
+    assert.equal(cell.hc, s.hc, s.name);
+    assert.equal(cell.stack, 0, s.name + ' has its own cell');
+    (byHc[s.hc] = byHc[s.hc] || []).push(plan.lanes.indexOf(cell.row));
+  });
+  Object.keys(byHc).forEach(hc => {
+    const rows = byHc[hc].slice();
+    if ((+hc) % 2 === 1) rows.push(plan.lanes.indexOf('n'));
+    rows.sort((a, b) => a - b);
+    for (let i = 1; i < rows.length; i++) assert.equal(rows[i], rows[i - 1] + 1, 'gap in column ' + hc);
+  });
+  const cRows = byHc[rootColumn(0, scale)];
+  assert.equal(cRows.length, 2);
+  const six = songStackPlan(Array.from({ length: 6 }, (_, i) => ({ item: item(0, i < 3 ? 'major' : 'minor', { nine: i }), hc: 0 })));
+  assert.equal(six.total, 5);
+  assert.ok(Object.keys(six.cells).some(k => six.cells[k].stack > 0), 'a sixth chord shares the edge cell');
 });
 
 test('N52 portrait song columns stay flexible so the white row keeps its gutter', () => {
