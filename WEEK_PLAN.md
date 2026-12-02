@@ -6,7 +6,7 @@ Written after the Dec 1 discussion with Vinh. Plain language for anyone joining 
 
 The details live in `PRINCIPLES.md`. In one line each:
 
-- **The chord engine is pure data in, data out.** Give it a song and a key; it gives back chords. No screen, no sound, no saved state inside it.
+- **The chord engine is pure data in, data out.** The input is the song's JSON: the beats, tempo, genre (jazz, R&B and so on), lyrics, chords, and the timetable for when the lyrics and chords play. The JSON can be expanded later. The output is every chord and how it renders on the chord grid. No screen, no sound, no saved state inside the engine.
 - **The grid is a pure renderer.** It draws whatever layout it is handed. It decides nothing about music.
 - **Simple equals Expert for chords.** Both show exactly the chord set the song plays. A style never removes a chord.
 - **Flow-sized, equal-height chips.** One shared chip height, worked out from the space available. Never fixed pixels. 44px is the smallest tap height.
