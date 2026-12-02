@@ -59,6 +59,7 @@ Traced from the code on `develop` (version 2026.12.02.1) and written up in plain
 
 **Fields the app keeps:**
 - `song`: `title`, `artist`, `key` (`tonic`, `mode`), and optionally `album`, `year`, `capo`, `sources`.
+- **Planned, not in the code yet:** `song.genre`, an optional string for the type of music (for example `jazz`, `R&B`, `lofi`) that the chord engine can use as input. The value list stays open so more genres can be added later. Tracked in [issue #114](https://github.com/DigitalFarmer420/touch-chord/issues/114).
 - `timing`: `bpm` and `timeSignature`.
 - `sections[]`: `id`, `type`, `label`, optional `key`, `repeat`, then `chords[]` (`chord`, `durationBeats`, `confidence`, `alternates`, `borrowed`, `roman`, `position`) and `lyrics[]` (`text`, and `markers[]` of `charIndex` and `chordIndex`).
 - `sectionsFull[]`: an optional second chart used by Expert.
