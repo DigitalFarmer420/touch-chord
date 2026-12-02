@@ -1959,6 +1959,36 @@ async function rootStack(page) {
   });
 }
 
+async function pairOrder(page) {
+  return page.evaluate(() => {
+    const chips = [...document.querySelectorAll('#suggest .ss-chip')].filter(e => getComputedStyle(e).display !== 'none' && !e.classList.contains('ss-off'));
+    const rows = [...new Set(chips.map(e => Math.round(e.getBoundingClientRect().top)))].sort((a, b) => a - b);
+    function isHappy(item) {
+      if (!item) return true;
+      const t = item.type, ext = item.extensions || {};
+      if (t === 'minor' || t === 'dim' || t === 'sus2' || t === 'sus4' || ext.sus2 || ext.flat9 || ext.sharp9 || ext.flat5 || ext.sharp5) return false;
+      return true;
+    }
+    const by = {};
+    chips.forEach(e => {
+      const item = e._tc && e._tc.item;
+      if (!item) return;
+      const share = e.closest('.ss-share');
+      const stack = share ? [...share.children].indexOf(e) : 0;
+      const rec = { happy: isHappy(item), row: rows.indexOf(Math.round(e.getBoundingClientRect().top)), stack };
+      (by[item.rootPc] = by[item.rootPc] || []).push(rec);
+    });
+    const bad = [];
+    Object.keys(by).forEach(pc => {
+      by[pc].filter(x => x.happy).forEach(h => by[pc].filter(x => !x.happy).forEach(m => {
+        if (h.row > m.row) bad.push({ bad: 'root ' + pc + ' major is below its minor' });
+        else if (h.row === m.row && h.stack > m.stack) bad.push({ bad: 'root ' + pc + ' major follows its minor in a shared cell' });
+      }));
+    });
+    return bad;
+  });
+}
+
 async function chipBox(page) {
   return page.evaluate(() => {
     const vis = e => {
@@ -2032,8 +2062,11 @@ async function simpleChordParity(browser, port) {
           if (!box) bad.push(vp + ' ' + mode + ' ' + song.name + ' no chips');
           else if (box.max - box.min > 1.05) bad.push(vp + ' ' + mode + ' ' + song.name + ' height ' + box.min.toFixed(1) + '..' + box.max.toFixed(1));
           if (song.name === 'D major' && box) flowH[vp + mode] = box.mid;
-          if (song.name === 'D major' && (vp === '780x360' || vp === '360x640') && box && box.minorTop != null && box.happyTop != null) {
-            if (!(box.minorTop + 8 < box.happyTop)) bad.push(vp + ' ' + mode + ' minor-heavy minors not above majors');
+          if (song.name === 'D major' && (vp === '780x360' || vp === '360x640' || vp === '780x310' || vp === '780x320') && box) {
+            const order = await pairOrder(page);
+            order.forEach(p => {
+              if (p.bad) bad.push(vp + ' ' + mode + ' ' + p.bad);
+            });
           }
           if (song.name === 'D major' && ['360x640', '780x360', '820x1180', '1180x820'].indexOf(vp) >= 0) {
             const stack = await rootStack(page);

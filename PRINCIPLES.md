@@ -34,7 +34,7 @@ The chord grid reads like a keyboard.
 
 - **Major and happy chords (major, maj7, add9, plain dominant 7) go above the scale row.**
 - **Minor, sus and dim chords (and altered tension chords such as b9, #9, b5, #5) go below the scale row.**
-- **If a song has more distinct minor-side chords than happy-side chords, the two swap**: the minor group goes on top and the happy group goes underneath. A tie keeps happy on top.
+- **Happy always stays above the minor of the same root.** A song with more minor chords does not flip the stack. If a short grid makes them share a cell, the major is still first in that cell.
 - Colour follows quality: mint for major, periwinkle for minor, taupe for dominant 7, sus and dim. A chord outside the key keeps its colour but gets a dashed outline.
 
 ## 3. Simple and Expert show the same chords
@@ -127,7 +127,7 @@ Files: `strip.js`, `songgrid.js`, `playback.js`, `jam.js`, `strip.css`, `look.cs
 
 - `strip.js` builds the grid for the current key and style: the seven white scale chips plus the style's colour chips, in rows (bright, happy, scale, sad, tension). It owns what a tap on a chip does (`wireStripTap`) and chip labels (`stripLabel`).
 - `playback.js` (`progDecorate`) runs after the grid is built. When a song is loaded it calls the song layout; otherwise it places the current progression's chords and numbered badges on the style's own chips.
-- `jam.js` is the pure part of the layout engine (no DOM). `songStackPlan` decides which row and column each chord goes in. `songBand` and `songBands` decide happy side vs minor side and when to swap. `songRowsThatFit` counts how many 44px rows fit. `rootColumn` and `pitchColumns` turn pitches into columns.
+- `jam.js` is the pure part of the layout engine (no DOM). `songStackPlan` decides which row and column each chord goes in. `songBand` puts major, maj7, add9 and plain dominant 7 above the scale, and minor, sus, dim and altered tension below. A short grid may share a cell, but the major of a root stays above its minor. `songRowsThatFit` counts how many 44px rows fit. `rootColumn` and `pitchColumns` turn pitches into columns.
 - `songgrid.js` is the DOM half. `layoutSongGrid` hides style chips the song does not play (class `ss-off`). `decorateSongGrid` seats every played chord on a chip (re-using a matching style chip or making a new one). It also sizes squeezed columns (`sizePitchColumns`), puts chords that share a cell into a scrolling mini-cell (`ss-share`), and keeps the playing chord scrolled into view (`revealFocus`).
 - The CSS in `look.css` turns the row plan into CSS grid tracks. Jam (extra suggested chords beside a song) is coded but switched off (`JAM_IN_SONG = false`).
 
