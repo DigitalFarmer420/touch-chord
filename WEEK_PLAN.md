@@ -30,7 +30,7 @@ We split the app into layers. Each layer has one job, one input shape and one ou
 
 **Unit tests per module**, using Vinh's screenshot songs as regression fixtures:
 
-- **The D-major 11-chord song ("toidaidot - GREY D", Lofi/Funk, phone landscape).** This one is **not in the repo yet**. Day 1 transcribes it from Vinh's screenshots into `tests/fixtures/songs/` (chord list, key, tempo). Ask Vinh to confirm the chord list.
+- **The D-major 11-chord song ("toidaidot - GREY D", Lofi/Funk, phone landscape).** This one is **not in the repo yet**. Day 1 transcribes it from Vinh's screenshots into `tests/fixtures/songs/` (chord list, key, tempo). Ask Vinh to confirm the chord list. A first reconstruction used in a probe run shows 11 chords: Am, Am7, C, Cm, Dm, Dm7, E7, Em7, F, Fm, Gmaj7 (the labels the grid shows). Treat it as unconfirmed.
 - **All I Ask (Adele, E major).** Already in the repo as `tests/fixtures/songs/all-i-ask.json`, with `tests/unit/all-i-ask.test.js`.
 - Existing fixtures such as `tests/fixtures/upload/anh-v13.json` stay as extra cases.
 
