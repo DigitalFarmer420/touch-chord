@@ -76,13 +76,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: Install Chromium
+          key: pw-chromium-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium and WebKit
         if: steps.pwcache.outputs.cache-hit != 'true'
-        run: npx playwright-core install --with-deps chromium
-      - name: Install Chromium system deps (cache hit)
+        run: npx playwright-core install --with-deps chromium webkit
+      - name: Install browser system deps (cache hit)
         if: steps.pwcache.outputs.cache-hit == 'true'
-        run: npx playwright-core install-deps chromium
+        run: npx playwright-core install-deps chromium webkit
       # tests/ci/smoke.mjs serves the repo root itself (static, no build) and runs the checks.
       # A failing check writes tests/ci/out/<name>.png before the process exits.
       - name: Smoke tests

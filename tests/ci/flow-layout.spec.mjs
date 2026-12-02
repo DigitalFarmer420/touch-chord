@@ -7,6 +7,8 @@
 // Matrix: Kids, Simple, Expert; Song and Progressions; Piano and Guitar; with lyrics (Anh Đã Ổn Hơn, Eb)
 // and without; a long song (All I Ask) and a 6-row chord grid; menus and sheets open.
 // Viewports: 360x640, 384x700, 412x760, 412x915, 780x360, 820x1180, 1180x820, plus 390x844 and 360x780.
+// WebKit (iPad Safari's layout engine, not iPadOS itself): 820x1180, 1180x820, 768x1024, 834x1194,
+// Simple and Expert, the 11-chord D-major song. Equal chip heights within 1px, and no page overflow.
 //
 // A hit fails the run unless it is listed in flow-layout.known.json. A known id that nothing hits
 // also fails, so a fix has to drop its line.
@@ -15,7 +17,7 @@ import { createServer } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = join(ROOT, 'tests/ci/out');
@@ -2476,6 +2478,108 @@ async function compareSongFaces(page, vp) {
   }
 }
 
+// The 11-chord D-major song from the iPad Safari report (reconstructed; Vinh has not confirmed the list).
+const DM11_CHORDS = ['C', 'Dm7', 'E7', 'F', 'Gmaj7', 'Am7', 'Cm', 'Dm', 'Em7', 'Fm', 'Am'];
+const DM11 = JSON.stringify({
+  contractVersion: '1.3',
+  songs: [{
+    song: {
+      title: 'Grey D', artist: 'QA', year: 2026,
+      key: { tonic: 'D', mode: 'major', display: 'D major', confidence: 0.95, source: 'akor' },
+      capo: 0,
+      sources: [{ id: 'akor', url: 'https://example.com/grey-d', title: 'chart', kind: 'chord-chart' }]
+    },
+    timing: { bpm: 90, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 80, timingSource: 'from-source' },
+    form: ['verse1'],
+    sections: [{
+      id: 'verse1', type: 'verse',
+      bars: DM11_CHORDS.map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] }))
+    }]
+  }]
+});
+
+// WebKit at the iPad sizes. Playwright's WebKit is Safari's layout engine, not iPadOS Safari.
+// Equal chip heights (within 1px) and nothing off the page. Chord-grid internals stay with the grid rewrite.
+async function webkitIpadChips(port) {
+  let wk;
+  try { wk = await webkit.launch(); }
+  catch (err) {
+    add('webkit', 'webkit-ipad', [{ kind: 'thrown', el: 'webkit', detail: String(err && err.message || err).split('\n')[0].slice(0, 160) }]);
+    return;
+  }
+  const sizes = [[820, 1180], [1180, 820], [768, 1024], [834, 1194]];
+  try {
+    for (const [w, h] of sizes) {
+      const vp = 'wk-' + w + 'x' + h;
+      const ctx = await wk.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+      ctx._flowPort = port;
+      await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
+      const page = await ctx.newPage();
+      page.context()._flowPort = port;
+      page.on('pageerror', e => add(vp, 'webkit-ipad', [{ kind: 'pageerror', el: 'window', detail: String(e).split('\n')[0].slice(0, 160) }]));
+      for (const mode of ['expert', 'simple']) {
+        const state = 'webkit-ipad-' + mode;
+        try {
+          await boot(page, 'test=1&hour=12&expert=1');
+          if (mode === 'simple') await toSimple(page);
+          await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="lofi"]'); if (b) b.click(); });
+          if (!(await loadSong(page, DM11))) {
+            add(vp, state, [{ kind: 'load', el: 'grey-d', detail: mode + ' upload failed' }]);
+            continue;
+          }
+          await page.evaluate(() => { if (window.__setKey) window.__setKey(2, 'major'); });
+          await showSong(page);
+          await page.waitForTimeout(300);
+          const report = await page.evaluate(() => {
+            const shown = e => {
+              if (!e || e.hidden || (e.closest && e.closest('[hidden]'))) return false;
+              const s = getComputedStyle(e);
+              if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) return false;
+              const r = e.getBoundingClientRect();
+              return r.width >= 1 && r.height >= 1;
+            };
+            const chips = [...document.querySelectorAll('#suggest .ss-chip')].filter(shown);
+            const hs = chips.map(e => e.getBoundingClientRect().height);
+            const min = hs.length ? Math.min(...hs) : 0;
+            const max = hs.length ? Math.max(...hs) : 0;
+            const de = document.documentElement;
+            const app = document.getElementById('app').getBoundingClientRect();
+            const bad = [];
+            if (chips.length < 11) bad.push('visible chips ' + chips.length);
+            if (!hs.length || max - min > 1) bad.push('chip height ' + min.toFixed(2) + '–' + max.toFixed(2));
+            if (de.scrollWidth > de.clientWidth + 1 || de.scrollHeight > de.clientHeight + 1) bad.push('page scrolls ' + (de.scrollWidth - de.clientWidth) + '×' + (de.scrollHeight - de.clientHeight));
+            if (app.left < -1 || app.top < -1 || app.right > innerWidth + 1 || app.bottom > innerHeight + 1) bad.push('app outside ' + [app.left, app.top, app.right, app.bottom].map(n => Math.round(n)).join(','));
+            const off = chips.filter(e => {
+              const r = e.getBoundingClientRect();
+              return r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1;
+            });
+            if (off.length) bad.push(off.length + ' chips outside the viewport');
+            return { bad, n: chips.length, min, max, z: window.tcZoom };
+          });
+          const issues = report.bad.map(d => ({ kind: 'chip', el: '#suggest', detail: mode + ': ' + d }));
+          if (Math.abs((report.z || 0) - 1) > 0.001) issues.push({ kind: 'zoom', el: 'html', detail: mode + ': zoom ' + report.z });
+          const layout = await page.evaluate(MEASURE);
+          for (const issue of layout) {
+            const grid = (issue.el && (issue.el.indexOf('#suggest') >= 0 || issue.el.indexOf('ss-chip') >= 0))
+              || (issue.detail && issue.detail.indexOf('#suggest') >= 0);
+            if (grid && issue.kind !== 'viewport') continue;
+            issues.push({ ...issue, detail: mode + ': ' + issue.detail });
+          }
+          add(vp, state, issues);
+          if (issues.length) await shot(page, vp + ' ' + mode);
+          else console.log(vp + ' ' + mode + '  chips ' + report.n + '  ' + report.min.toFixed(1) + '–' + report.max.toFixed(1) + '  zoom ' + report.z);
+        } catch (err) {
+          add(vp, state, [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+          await shot(page, vp + ' ' + mode);
+        }
+      }
+      await ctx.close();
+    }
+  } finally {
+    await wk.close();
+  }
+}
+
 const known = existsSync(KNOWN_PATH) ? JSON.parse(readFileSync(KNOWN_PATH, 'utf8')) : [];
 
 let srv;
@@ -2685,6 +2789,7 @@ try {
   }
   await simpleChordParity(browser, port);
   await ipadGrid(browser, port);
+  await webkitIpadChips(port);
 } finally {
   await browser.close();
   srv.close();

@@ -1418,7 +1418,11 @@ try {
   //    tap at a chord chip's screen position still plays that chip. Up to the reference sizes the zoom is 1.
   // Rects come back in page px (boot-early.js), so they are compared with tcVW / tcVH, never with innerWidth.
   const FLOW_VPS = [[390, 844], [844, 390], [744, 1133], [820, 1180], [1180, 820], [1920, 1080]];
-  const flowZoom = (w, h) => { const z = w > h ? Math.min(w / 1180, h / 820) : Math.min(w / 820, h / 1180); return z > 1 ? Math.round(z * 1000) / 1000 : 1; };
+  const flowZoom = (w, h) => {
+    const z = w > h ? Math.min(w / 1180, h / 820) : Math.min(w / 820, h / 1180);
+    const r = z > 1 ? Math.round(z * 1000) / 1000 : 1;
+    return r < 1.05 ? 1 : r;   // boot-early.js: a factor under 1.05 (iPad Pro 11", about 1.012) stays at 1
+  };
   async function flowCell(w, h, mode) {
     const size = w + 'x' + h, where = 'FLOW ' + size + ' ' + mode;
     const { ctx, page, bag } = await n20Fresh(w, h, where);
