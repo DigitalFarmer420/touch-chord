@@ -1,6 +1,6 @@
 // Pure chord-grid planner. Data in, a plan out. No DOM.
 // The screen (songgrid.js) turns the plan into chips. Jam extras stay in jam.js.
-import { wrap12 } from "../theory/quality.js?v=2026.12.02.5";
+import { wrap12 } from "../theory/quality.js?v=2026.12.02.6";
 
 // Which side of the scale a song chord belongs on. Major, maj7, add9 and an
 // unaltered dominant sit on the happy side. Minor, sus, dim and altered
@@ -342,11 +342,17 @@ export function pitchColumns(hcs) {
   return { slots: slots, start: start, halves: slots.length * 2 };
 }
 
-// True when `columns` chips across `room` pixels would each be under 44px,
-// which is when the grid must scroll sideways instead of squeezing further.
-export function pitchScrolls(room, columns) {
+// Space between song chips, in both directions. Horizontal space is chip
+// margin (a column-gap would split a chip that spans two half-columns).
+export var SONG_GAP = 3;
+
+// True when `columns` chips across `room` pixels would each be under 44px
+// after `gap` px of space between them. That is when the grid scrolls
+// sideways instead of squeezing further.
+export function pitchScrolls(room, columns, gap) {
   if (!(columns > 0) || !(room > 0)) return false;
-  return room / columns < 44;
+  gap = gap || 0;
+  return (room - columns * gap) / columns < 44;
 }
 
 export function songRowTemplate(extra) {

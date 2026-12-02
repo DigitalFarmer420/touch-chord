@@ -238,6 +238,19 @@ test('the grid scrolls only when a column would be under 44px', () => {
   assert.equal(songRowsThatFit(150, 44, 0), 3);
 });
 
+test('a 3px song gap is counted in the row fit and the 44px column floor', () => {
+  const look = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
+  assert.match(look, /#suggest\.ss\.song-on \{ row-gap: 3px; \}/);
+  assert.match(look, /song-on \.ss-note \{ margin-left: 1\.5px; margin-right: 1\.5px; \}/);
+  // 5 rows of 44 with 3px between them is 5*44 + 4*3 = 232. One pixel less fits 4.
+  assert.equal(songRowsThatFit(232, 44, 3), 5);
+  assert.equal(songRowsThatFit(231, 44, 3), 4);
+  assert.equal(songRowsThatFit(185, 44, 3), 4);
+  assert.equal(songRowsThatFit(184, 44, 3), 3);
+  assert.equal(pitchScrolls(7 * 44 + 7 * 3, 7, 3), false);
+  assert.equal(pitchScrolls(7 * 44 + 7 * 3 - 1, 7, 3), true);
+});
+
 function expertSteps(text) {
   const b = U.upLoadBegin(text, { defer: true });
   let song = b.pending && b.pending.song;

@@ -434,8 +434,16 @@ html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-2,
 html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-2 {
   grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
 }
+/* 3px between song chips in both directions. Horizontal space is margin,
+   because a column-gap would open a slit inside a chip that spans two tracks.
+   1.5px on each side is 3px between neighbours. The row gap is the same 3px,
+   and songRowsThatFit counts it so the 44px rows still fit. */
+html.simple:where(:not(.kv)) #suggest.ss.song-on,
+html.expert:where(:not(.kv)) #suggest.ss.song-on { row-gap: 3px; }
 html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-chip,
-html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-note { margin-left: 0; margin-right: 0; }
+html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-note,
+html.expert:where(:not(.kv)) #suggest.ss.song-on .ss-chip,
+html.expert:where(:not(.kv)) #suggest.ss.song-on .ss-note { margin-left: 1.5px; margin-right: 1.5px; }
 /* Song rows share the grid. Each open track is 1fr with a 44px floor, so the
    chip height is whatever space is left, the same on every row. A fixed note
    height or a 92px cap would leave the scale row short. Scroll only when the
@@ -505,15 +513,15 @@ html.expert.lay-pad-land:where(:not(.kv)) #suggest.ss.song-on .ss-share > .ss-ch
 html.expert.lay-pad-port:where(:not(.kv)) #suggest.ss.song-on .ss-share > .ss-chip {
   height: 100% !important; max-height: none !important; align-self: stretch !important; flex: 0 0 100%;
 }
-html:where(:not(.kv)) #suggest.ss.ss-pitch .ss-chip,
-html:where(:not(.kv)) #suggest.ss.ss-pitch .ss-note {
+html:where(:not(.kv)) #suggest.ss.ss-pitch:not(.song-on) .ss-chip,
+html:where(:not(.kv)) #suggest.ss.ss-pitch:not(.song-on) .ss-note {
   margin-left: 0; margin-right: 0;
 }
 html:where(:not(.kv)) #suggest.ss.ss-pan .ss-chip,
 html:where(:not(.kv)) #suggest.ss.ss-pan .ss-note {
   touch-action: none;
 }
-html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
+html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 1.5px; margin-right: 1.5px; min-height: 44px; }
 html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
 /* Day: the same hues, dark enough to read on the cream grid. */
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor,

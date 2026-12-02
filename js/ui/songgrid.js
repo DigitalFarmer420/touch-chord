@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.12.02.5";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, pitchScrolls, songStackPlan, songStackTemplate, songChordKey, planLayoutText } from "../songs/jam.js?v=2026.12.02.5";
-import { sameChord } from "../songs/presets.js?v=2026.12.02.5";
-import { upSelected } from "../songs/song.js?v=2026.12.02.5";
-import { state, shared, scheduleSave } from "../state.js?v=2026.12.02.5";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.02.5";
+import { prog } from "../songs/playback.js?v=2026.12.02.6";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, pitchScrolls, SONG_GAP, songStackPlan, songStackTemplate, songChordKey, planLayoutText } from "../songs/jam.js?v=2026.12.02.6";
+import { sameChord } from "../songs/presets.js?v=2026.12.02.6";
+import { upSelected } from "../songs/song.js?v=2026.12.02.6";
+import { state, shared, scheduleSave } from "../state.js?v=2026.12.02.6";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.02.6";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -203,8 +203,9 @@ export function sizePitchColumns(el) {
   var room = el.clientWidth - (lbl ? lbl.offsetWidth : 0);
   if (room < 80) return;
   var slots = halves / 2;
-  var scroll = pitchScrolls(room, slots);
-  var min = scroll ? 22 : 0;
+  var gap = el.classList.contains("song-on") ? SONG_GAP : 0;
+  var scroll = pitchScrolls(room, slots, gap);
+  var min = scroll ? (44 + gap) / 2 : 0;
   el.style.setProperty("--song-halves", String(halves));
   el.style.setProperty("grid-template-columns", "var(--ss-lbl) 0px repeat(" + halves + ", minmax(" + min + "px, 1fr)) 0px", "important");
   if (scroll) el.style.setProperty("overflow-x", "auto", "important");
