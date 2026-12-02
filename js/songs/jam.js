@@ -1,9 +1,9 @@
 // Jam extras: the chords offered beside a loaded song. Pure (no DOM).
 // A later idea, not built here: context-aware "best next moves" from the chord that is sounding.
-import { keyRootSpell } from "../keys.js?v=2026.12.01.3";
-import { scaleDegrees } from "../theory/keys.js?v=2026.12.01.3";
-import { wrap12, blankExt } from "../theory/quality.js?v=2026.12.01.3";
-import { spellRoot, noteName } from "../theory/spelling.js?v=2026.12.01.3";
+import { keyRootSpell } from "../keys.js?v=2026.12.02.1";
+import { scaleDegrees } from "../theory/keys.js?v=2026.12.02.1";
+import { wrap12, blankExt } from "../theory/quality.js?v=2026.12.02.1";
+import { spellRoot, noteName } from "../theory/spelling.js?v=2026.12.02.1";
 
 export const JAM_CAP = 6;
 var EXT_KEYS = ["six", "min7", "maj7", "nine", "sus2", "flat9", "sharp9", "thirteen", "over", "sharp5", "flat5"];
@@ -210,12 +210,14 @@ export function songBand(item) {
   return "happy";
 }
 
-function bandKey(item) {
+export function songChordKey(item) {
+  if (!item) return "";
   var e = item.extensions || {};
   var bits = [item.rootPc, item.type, item.bassPc || 0];
   Object.keys(e).sort().forEach(function (k) { if (e[k]) bits.push(k + "=" + e[k]); });
   return bits.join("|");
 }
+function bandKey(item) { return songChordKey(item); }
 
 // Happy stays above the scale. When the minor side has more distinct chords
 // than the happy side, that group moves above the scale and happy moves below.
@@ -229,6 +231,92 @@ export function songBands(steps) {
   });
   var nH = Object.keys(happy).length, nM = Object.keys(minor).length;
   return { happy: nH, minor: nM, minorOnTop: nM > nH };
+}
+
+// Rows above the scale, closest first, then the ones further up. Below, closest first.
+var STACK_ABOVE = ["h", "b", "a", "e"];
+var STACK_BELOW = ["s", "t", "u", "v"];
+
+// How many rows a song needs. Each root column stacks its own chords, with the
+// scale note kept on the middle track when that column has one. The grid is
+// tall enough for the busiest column and no taller, and never past 5. A sixth
+// chord in one column shares the edge cell of its side.
+export function songStackPlan(steps, maxRows) {
+  var band = songBands(steps);
+  var cols = {};
+  (steps || []).forEach(function (s) {
+    if (!s || !s.item || typeof s.hc !== "number") return;
+    var id = bandKey(s.item);
+    var col = cols[s.hc] || (cols[s.hc] = { top: [], bot: [], seen: {} });
+    if (col.seen[id]) return;
+    col.seen[id] = 1;
+    var top = songBand(s.item) === "happy";
+    if (band.minorOnTop) top = !top;
+    (top ? col.top : col.bot).push(s);
+  });
+  var above = 0, below = 0;
+  Object.keys(cols).forEach(function (hc) {
+    if (cols[hc].top.length > above) above = cols[hc].top.length;
+    if (cols[hc].bot.length > below) below = cols[hc].bot.length;
+  });
+  var cap = maxRows > 1 ? Math.min(5, maxRows) : 5;
+  var over = above + below - (cap - 1);
+  while (over > 0) {
+    if (above >= below && above > 0) above--;
+    else if (below > 0) below--;
+    else break;
+    over--;
+  }
+  var lanes = [];
+  for (var i = above - 1; i >= 0; i--) lanes.push(STACK_ABOVE[i]);
+  var nAt = lanes.length;
+  lanes.push("n");
+  for (var j = 0; j < below; j++) lanes.push(STACK_BELOW[j]);
+  var cells = {};
+  function put(s, row, stack) {
+    cells[s.hc + "|" + bandKey(s.item)] = { row: row, hc: s.hc, line: row, stack: stack || 0 };
+  }
+  Object.keys(cols).forEach(function (hc) {
+    var col = cols[hc];
+    var note = (+hc) % 2 === 1;
+    if (note) {
+      col.top.forEach(function (s, idx) {
+        var row = idx < above ? STACK_ABOVE[idx] : STACK_ABOVE[Math.max(0, above - 1)];
+        put(s, row, idx < above ? 0 : idx - above + 1);
+      });
+      col.bot.forEach(function (s, idx) {
+        var row = idx < below ? STACK_BELOW[idx] : STACK_BELOW[Math.max(0, below - 1)];
+        put(s, row, idx < below ? 0 : idx - below + 1);
+      });
+      return;
+    }
+    var seq = col.top.concat(col.bot);
+    var start = col.top.length ? nAt - col.top.length : nAt;
+    if (start < 0) start = 0;
+    if (start + seq.length > lanes.length) start = Math.max(0, lanes.length - seq.length);
+    var used = {};
+    seq.forEach(function (s, idx) {
+      var at = Math.min(start + idx, lanes.length - 1);
+      var row = lanes[at];
+      var stack = used[row] || 0;
+      used[row] = stack + 1;
+      put(s, row, stack);
+    });
+  });
+  return { above: above, below: below, total: lanes.length, minorOnTop: band.minorOnTop, lanes: lanes, cells: cells };
+}
+
+export function songStackTemplate(lanes) {
+  var out = "";
+  lanes = lanes || [];
+  for (var i = 0; i < lanes.length; i++) {
+    var name = lanes[i];
+    if (i === 0) out += "[" + name + "-start g-start] ";
+    else out += "[" + lanes[i - 1] + "-end " + name + "-start] ";
+    out += "minmax(0, 1fr) ";
+    if (i === lanes.length - 1) out += "[" + name + "-end g-end]";
+  }
+  return out;
 }
 
 // One cell per song chord. The seven odd half-columns are the note columns; a chip

@@ -1,29 +1,29 @@
 // The progression player: walk, Play song, step state, song key, progSet.
-import { api as ChordAudio } from "../audio/index.js?v=2026.12.01.3";
-import { unlock } from "../audio/unlock.js?v=2026.12.01.3";
-import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.12.01.3";
-import { stopPlayback } from "../loop.js?v=2026.12.01.3";
-import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.12.01.3";
-import { upSave } from "./library.js?v=2026.12.01.3";
-import { magicReset, progBadge } from "./magic.js?v=2026.12.01.3";
-import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.12.01.3";
-import { progHold, progLockPick } from "./proghold.js?v=2026.12.01.3";
-import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.12.01.3";
-import { state, loop, scheduleSave, shared } from "../state.js?v=2026.12.01.3";
-import { wrap12 } from "../theory/quality.js?v=2026.12.01.3";
-import { paHintHide } from "../ui/hints.js?v=2026.12.01.3";
-import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.12.01.3";
-import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.12.01.3";
-import { updateSymbol } from "../ui/nowbox.js?v=2026.12.01.3";
-import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.12.01.3";
-import { paintProg } from "../ui/progbar.js?v=2026.12.01.3";
-import { fxStepPulse } from "../ui/pulse.js?v=2026.12.01.3";
-import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.12.01.3";
-import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords, progressionRows } from "./jam.js?v=2026.12.01.3";
-import { layoutSongGrid, decorateSongGrid, songChordRows, songPackRows, unwrapShares, seatChip, groupShares, applyPitchGrid, sizePitchColumns, syncScrollCues, revealFocus, setShareScrollHook } from "../ui/songgrid.js?v=2026.12.01.3";
-import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.12.01.3";
-import { sustainPool } from "../ui/sustain.js?v=2026.12.01.3";
-import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.12.01.3";
+import { api as ChordAudio } from "../audio/index.js?v=2026.12.02.1";
+import { unlock } from "../audio/unlock.js?v=2026.12.02.1";
+import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.12.02.1";
+import { stopPlayback } from "../loop.js?v=2026.12.02.1";
+import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.12.02.1";
+import { upSave } from "./library.js?v=2026.12.02.1";
+import { magicReset, progBadge } from "./magic.js?v=2026.12.02.1";
+import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.12.02.1";
+import { progHold, progLockPick } from "./proghold.js?v=2026.12.02.1";
+import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.12.02.1";
+import { state, loop, scheduleSave, shared } from "../state.js?v=2026.12.02.1";
+import { wrap12 } from "../theory/quality.js?v=2026.12.02.1";
+import { paHintHide } from "../ui/hints.js?v=2026.12.02.1";
+import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.12.02.1";
+import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.12.02.1";
+import { updateSymbol } from "../ui/nowbox.js?v=2026.12.02.1";
+import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.12.02.1";
+import { paintProg } from "../ui/progbar.js?v=2026.12.02.1";
+import { fxStepPulse } from "../ui/pulse.js?v=2026.12.02.1";
+import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.12.02.1";
+import { songGridOn, scaleRowGutters, songRowsThatFit, songChipFace, placeSongChords, progressionRows } from "./jam.js?v=2026.12.02.1";
+import { layoutSongGrid, decorateSongGrid, songChordRows, songPackRows, unwrapShares, seatChip, groupShares, applyPitchGrid, sizePitchColumns, syncScrollCues, revealFocus, setShareScrollHook } from "../ui/songgrid.js?v=2026.12.02.1";
+import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.12.02.1";
+import { sustainPool } from "../ui/sustain.js?v=2026.12.02.1";
+import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.12.02.1";
 
 export const prog = { style: null, mode: null, keySig: null, key: null, idx: 0, list: [], steps: [], targets: [], badges: [], badgeOverflow: [], badgeReport: null,
   cur: -1, playing: false, paused: false, pauseSnap: null, walkHome: null, playTapAt: 0, timer: 0, si: 0, nextT: 0, groups: [], gid: 0, uiT: [], flashT: 0, log: [], tmp: 0, unplaced: 0, model: null,
@@ -159,9 +159,13 @@ export function progDecorate(el, model) {
     // A short portrait grid cannot hold five 44px rows, so the extra chords go to
     // columns that scroll sideways instead of a row that would be clipped.
     var pack = songPackRows(el, prog.steps);
-    el.classList.remove("song-rows-2", "song-rows-3", "song-rows-4");
-    if (pack.name) el.classList.add(pack.name);
-    var songPlace = decorateSongGrid(el, chipEls, noteEls, pack.rows);
+    el.classList.remove("song-rows-2", "song-rows-3", "song-rows-4", "song-stack");
+    if (pack.template) {
+      el.style.setProperty("grid-template-rows", pack.template, "important");
+      el.classList.add("song-stack");
+    } else el.style.removeProperty("grid-template-rows");
+    if (pack.name && pack.name !== "song-stack") el.classList.add(pack.name);
+    var songPlace = decorateSongGrid(el, chipEls, noteEls, pack.rows, pack.plan);
     groups = songPlace.groups;
     occ = songPlace.occ;
   } else {
