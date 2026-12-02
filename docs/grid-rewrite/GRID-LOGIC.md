@@ -6,215 +6,202 @@ The screen draws the plan. It does not invent columns. Sustain stays on the left
 
 ## General rules
 
-1. A column holds one chord per open row. On a scale column the white chip uses one seat, so the chord count there is one less.
-2. Light chords take seats above the white key. Dark chords take seats below. A full side uses a free seat on the other side.
-3. Earlier chords of the same side sit closer to the white key.
-4. A root spills only when its chord count exceeds the seats of the column it already owns. One leftover takes the furthest home chord with it.
-5. Out-of-key roots are seated after that. A root moves as a whole into the higher neighbour if that column has enough free seats, otherwise the lower neighbour, otherwise its own column.
-6. A root left of every scale column has only the leftmost scale column. A root right of every scale column has only the rightmost. Columns do not wrap.
-7. A column with no chip is removed. A white chip counts, so an unused scale note stays. An empty cell inside a column is allowed.
-8. Song mode never puts two chords in one cell.
+1. A column holds one chord per open row. On a scale column the white chip uses one seat, so the chord capacity is the row count minus one.
+2. Light chords take seats above the white key. Dark chords take seats below. A full side uses a free seat on the other side. Earlier chords of one side sit closer to the white key.
+3. A root spills only when its count exceeds the seats of the column it already owns. One leftover takes the furthest home chord with it. The home column is never left empty.
+4. Out-of-key roots are seated after scale packing. A root moves as a whole into the higher neighbour when the free seats are enough, otherwise the lower neighbour, otherwise its own column. It never splits, and it never moves a chord already seated.
+5. A root left of every scale column has only the leftmost scale column. A root right of every scale column has only the rightmost. The ends do not wrap.
+6. Out-of-key roots do not take seats in a spill column.
+7. A column with no chip is removed. A white chip counts, so an unused scale note stays. An empty cell is allowed.
+8. Song mode never puts two chords in one cell. The same chord played again is one chip.
 
-## 1. What goes in, what comes out
+## 1. Inputs
 
-In: each distinct chord, with its root pitch class, its quality class (light or dark), its bass pitch class if the bass differs from the root, and the pitch column of its root. The same chord played again, in another bar or another section, is one chip. A chord with no root is not placed.
+Each distinct chord has a root pitch class, a quality class (light or dark), and a bass pitch class when the bass differs from the root. A chord with no root is skipped. A slash chord's column is its root's column.
 
-Out: columns from left to right, and the row of every chip. Every chord is in exactly one cell.
+The seven scale columns are the scale pitch classes, sorted low to high, left to right. The higher neighbour is the scale column immediately to the right. The lower neighbour is the one immediately to the left.
 
-The seven scale columns are the scale pitch classes, sorted from low to high, left to right. The higher neighbour of a column is the scale column immediately to its right. The lower neighbour is the one immediately to its left. The leftmost scale column is not a neighbour of the rightmost.
+Light: major, maj7, add9, and a plain dominant 7. Dark: minor, sus, dim, and altered tension (♭9, ♯9, ♭5, ♯5). A plain 7 is light. A 13 with no altered tone is light. ♯9 is dark. Colour does not choose the side.
 
-A slash chord's column is its root's column. The bass does not pick the column.
+An out-of-key chip keeps the dashed coral outline in whatever column it sits.
 
-Light: major, maj7, add9, and a plain dominant 7. Dark: minor, sus, dim, and altered tension (♭9, ♯9, ♭5, ♯5). A plain 7 is light even though its colour is taupe. A 13 with no altered tone is light. ♯9 is dark.
+## 2. Rows
 
-An out-of-key chip keeps the dashed coral outline, including when it sits in another root's column.
+At most five rows, never a sixth. The middle row is the base row, where a scale column's white chip sits. A short landscape phone opens three rows. A phone portrait opens four. A tall screen opens five. Two rows is the smallest.
 
-## 2. Rows and seats
+| Open rows | Top to bottom | Seats above | Seats below | Scale capacity | Own-column capacity |
+|---|---|---|---|---|---|
+| 2 | h, base | 1 | 0 | 1 | 2 |
+| 3 | h, base, s | 1 | 1 | 2 | 3 |
+| 4 | b, h, base, s | 2 | 1 | 3 | 4 |
+| 5 | b, h, base, s, t | 2 | 2 | 4 | 5 |
 
-The screen opens at most five rows, and never a sixth. The middle row is the white-key row, called the base row. Short screens open fewer. A short landscape phone opens three. A phone portrait opens four. A tall phone or a tablet opens five.
+Closest to the white key comes first: h then b above, s then t below. A row no chord uses is not opened. The base row is always opened.
 
-| Open rows | Rows, top to bottom | Seats above | Seats below |
-|---|---|---|---|
-| 2 | h, base | 1 | 0 |
-| 3 | h, base, s | 1 | 1 |
-| 4 | b, h, base, s | 2 | 1 |
-| 5 | b, h, base, s, t | 2 | 2 |
+## 3. Fill one column
 
-Closest to the white key comes first: h, then b, above; s, then t, below.
+Call this with the column's above seats, below seats, and whether the base row may hold a chord. A scale column may not use the base row. An own out-of-key column may. A spill column directly between two scale columns may not.
 
-A row that no chord uses is not opened, even when the screen could fit it.
+1. Light chords take free above seats, earlier chords closer to the white key.
+2. Dark chords take free below seats the same way.
+3. If the base row may hold a chord and is empty, the next unplaced light chord takes it, otherwise the next unplaced dark chord.
+4. Unplaced light chords take free below seats.
+5. Unplaced dark chords take free above seats.
+6. If the base row may hold a chord, is still empty, both sides hold a chord, and nothing is unplaced, move the closest below chord onto the base row.
+7. What is still unplaced is the overflow.
+8. If the overflow is exactly one chord and the column still holds at least two, move one home chord with it. Choose the home chord furthest from the white key. If two are equally far, choose the one on its non-preferred side. If still tied, choose the later one in the song. Never leave the column with zero chords.
 
-A scale column's chord capacity is the row count minus one. A column with no white chip holds one chord per open row, and the base row is a chord seat there.
+## 4. The steps
 
-## 3. The steps, in order
+**Step A. Scale roots.** Fill each scale root in its own column. The base row is not a chord seat.
 
-**Step 1. Scale columns.** Each scale root is packed into its own white-key column. Nothing else is in that column yet.
+**Step B. Spill.** An even scale slot's overflow goes to the gap on its right. An odd scale slot's overflow goes to the gap on its left. The two scale roots that share a gap therefore aim at one column.
 
-1. Light chords take free seats above, closest first.
-2. Dark chords take free seats below, closest first.
-3. A light chord that no longer fits above takes a free seat below.
-4. A dark chord that no longer fits below takes a free seat above.
-5. Anything still left is the overflow.
+If only one of them has overflow, fill that overflow in the shared column with section 3, base row not usable.
 
-If the overflow is exactly one chord, and the home column still has two or more chords, the chord furthest from the white key moves over with it. The spill is then a pair. The home column is not unpacked any further.
+If both have overflow, the higher root is limited to the above seats and the lower root to the below seats. Do not mix them. Overflow past a half, and overflow past a column that is not shared, goes to a private further column on the same side of the home, further out. That further column may use the base row. Rule 8 of section 3 applies at every boundary, and the source chunk keeps at least one chord.
 
-**Step 2. Spill columns.** Overflow of a scale root goes to a new column in the gap beside that white key. An even scale slot spills to the right, an odd scale slot spills to the left, so the two scale roots that share a gap use one spill column: the higher root's chords above the empty base row, the lower root's chords below it. That base row stays empty because the column sits next to a white key. A further spill that is not beside a white key may put a chord on the base row.
+**Step C. Out-of-key roots.** This starts only after step B. Group by root pitch class. Walk left to right. In the pile left of every scale column, take the root nearest the scale first. In the pile right of every scale column, take the root nearest the scale first.
 
-**Step 3. Out-of-key roots, after step 2.** Group them by root pitch class. Walk the columns from left to right. Roots that share the far-left pile are taken nearest the scale first. Roots that share the far-right pile are taken nearest the scale first.
+Try the higher neighbour, then the lower one. Count free above seats and free below seats together. The white chip is not free. A spill column is not a neighbour. Chords already seated stay.
 
-For each root, try the higher neighbouring scale column, then the lower one. A root left of every scale column has only the leftmost. A root right of every scale column has only the rightmost.
+Place the visitor with rules 1, 2, 4, and 5 only. If any of its chords would remain unplaced, place none of them. If neither neighbour can hold the whole root, it does not join.
 
-The whole root moves, or none of it does. Free seats are the unused chord seats above and below, counted together. The white key is not a free seat. Chords already there stay. The root joins when its count is less than or equal to those free seats:
+**Step D. Own column.** The root fills a column at its own pitch. The base row may hold a chord. Capacity is the row count. Overflow uses step B.
 
-1. Light chords take the free seats above, closest first.
-2. Dark chords take the free seats below, closest first.
-3. What remains uses a free seat on the other side.
-
-If neither neighbour can hold the whole root, it keeps its own column at its own pitch (step 4). A neighbour is never given part of the root.
-
-**Step 4. An out-of-key column of its own.** Capacity is the row count, because there is no white chip. Same fill as step 1, and the base row is used once both sides have a chord, so the stack has no hole. Overflow spills the same way as step 2. Several roots that all missed the end scale column each keep their own column, nearer roots closer to the scale.
-
-**Step 5. Drop empty columns.** A column with no chip at all is removed, and the columns close up. This includes a between-note slot whose chords have all moved into a neighbour. A scale column with no song chord stays: the white chip is a chip. An empty cell inside a column is allowed. An empty column is not.
-
-## 4. After the plan
-
-Chips in a column are the same height. The gap between chips is 3px in both directions. The sideways gap is 1.5px of margin on each chip, so a chip that spans two tracks is not split. A column is at least 44px wide. The grid scrolls sideways only when the columns, at 44px plus the 3px gap, are wider than the grid. Kids is untouched.
+**Step E. Drop empty columns.** Remove a column with no chip, and close the gap. A between-note slot whose chords all moved is removed. A scale column with only its white chip stays.
 
 ## 5. Illustrations
 
-The tables below are not extra rules. Each one is a song run through sections 1–3 by hand. The lines under a table name the general rule that placed each group. A star marks an out-of-key chip. `base` is the white key.
+These tables are not rules. Each song was run by hand through sections 3 and 4. The notes name the rule. A star is an out-of-key chip.
 
-### Illustration A. Three open rows, one song with out-of-key roots
+First appearance in the first song, which fixes closeness: E, G♯m, A, B, G♯, C♯m, E/B, F♯m, A/B, C♯7, G♯7, F, D7, Gm, B♭/C, C, Dm.
 
-Rules that fire:
+Scale columns, low to high: C♯, D♯, E, F♯, G♯, A, B. Out-of-key roots, left to right: C (left of all), D (between the 1st and 2nd), F (between the 3rd and 4th), G (between the 4th and 5th), B♭ (between the 6th and 7th).
 
-- Step 1 fills each scale root. Two light chords and one seat above: the later light chord crosses below.
-- Steps 1–2: three chords of one scale root and two seats. One leftover pulls the furthest home chord (the dark one) into the gap on the right. The home column keeps the remaining light chord. The spill column has the dark chord below and the other light chord above, with an empty base cell.
-- Step 3, then step 4: the root left of every scale column finds the leftmost scale column already full, so it keeps its own column.
-- Step 3: the between-note root whose higher neighbour has two free seats joins it, light above and dark below. Its old slot is not a column (step 5).
-- Step 3: a single light out-of-key root takes the free seat above on its higher neighbour.
-- Step 3: a single dark out-of-key root takes the seat the pair-spill freed below its higher neighbour.
-- Step 3: a single light out-of-key root finds its higher neighbour's upper seat taken and its lower seat free, so it crosses below.
+### Three rows
 
-Nine columns. No zero-chip column.
+- Step A. One light above, one dark below, on the 1st scale column. Two lights on the 3rd: the earlier stays above, the later crosses below. One dark below on the 4th. Three chords on the 5th and two seats: one light stays above, the other light and the dark become a pair-spill (rule 8 moves the dark, the furthest). Two lights on the 6th: earlier above, later crosses below. One light above on the 7th.
+- Step B. Only the 5th scale column spills, into the gap on its right. It is the only user of that column, so both sides are available and the base cell stays empty. The earlier spill chord is dark and sits below. The later one is light and sits above.
+- Step C. The root left of all finds the 1st scale column full (2 of 2), so step D gives it a column. The root between the 1st and 2nd finds its higher neighbour empty (2 free) and joins. The root between the 3rd and 4th takes the free above seat on the 4th. The root between the 4th and 5th takes the below seat the pair-spill freed on the 5th. The root between the 6th and 7th finds the 7th column's above seat taken and its below seat free, and crosses below.
+- Step E. Those four roots leave no slot behind. Nine columns: seven scale, one own, one spill.
 
 | | h | base | s |
 |---|---|---|---|
 | own | C* | | |
-| scale | C♯7 | base | C♯m |
-| scale | D7* | base | Dm* |
-| scale | E | base | E/B |
-| scale | F* | base | F♯m |
-| scale | G♯ | base | Gm* |
+| 1st | C♯7 | base | C♯m |
+| 2nd | D7* | base | Dm* |
+| 3rd | E | base | E/B |
+| 4th | F* | base | F♯m |
+| 5th | G♯ | base | Gm* |
 | spill | G♯7 | | G♯m |
-| scale | A | base | A/B |
-| scale | B | base | B♭/C* |
+| 6th | A | base | A/B |
+| 7th | B | base | B♭/C* |
 
-### Illustration B. Four open rows, the same song
+### Four rows
 
-Rules that fire:
+Two above seats and one below. The 5th scale column's three chords fit (two light above, one dark below), so there is no spill and no freed seat.
 
-- Step 1: two light chords and two seats above stay above. One light and one dark fill one above and the one below. Three chords and three seats fill the column. No spill.
-- Step 3: the root left of the scale finds one free seat above on the leftmost scale column and takes it.
-- Step 3: two out-of-key chords (one light, one dark) fit the higher neighbour's free seats.
-- Step 3: the higher neighbour of a single dark root is full. The lower neighbour has a free seat on the light side only, so the dark chord crosses onto it.
-- Step 3: a single light root finds the closest seat above taken and the outer seat above free, so it stays on the light side.
+- The root left of all finds one free above seat on the 1st column (the outer one) and takes it.
+- The root between the 1st and 2nd finds three free seats on its higher neighbour. Its light chord takes the closer above seat, its dark chord the below seat.
+- The root between the 3rd and 4th takes the closer free above seat on the 4th.
+- The root between the 4th and 5th finds its higher neighbour full. The lower neighbour has one free seat, and it is above. The dark chord crosses onto it.
+- The root between the 6th and 7th finds a free above seat on its higher neighbour (the outer one). It stays on the light side.
 
-Seven columns.
+Seven columns. Every out-of-key root joined. No spill.
 
 | | b | h | base | s |
 |---|---|---|---|---|
-| scale | C* | C♯7 | base | C♯m |
-| scale | | D7* | base | Dm* |
-| scale | E/B | E | base | |
-| scale | Gm* | F* | base | F♯m |
-| scale | G♯7 | G♯ | base | G♯m |
-| scale | A/B | A | base | |
-| scale | B♭/C* | B | base | |
+| 1st | C* | C♯7 | base | C♯m |
+| 2nd | | D7* | base | Dm* |
+| 3rd | E/B | E | base | |
+| 4th | Gm* | F* | base | F♯m |
+| 5th | G♯7 | G♯ | base | G♯m |
+| 6th | A/B | A | base | |
+| 7th | B♭/C* | B | base | |
 
-### Illustration C. Five open rows, the same song
+### Five rows
 
-Rules that fire:
-
-- Step 1: two seats below, so the dark chord of a three-chord scale root stays below. No spill.
-- Step 3: the single dark out-of-key root now finds a free dark seat on its higher neighbour (the further seat below) and does not cross.
-
-Seven columns. The second dark seat is what changes illustration B.
+Two seats below. The 5th scale column keeps its dark chord and has one free seat further below. The dark out-of-key root between the 4th and 5th takes that seat, on its preferred side. No spill. Seven columns, all five rows used.
 
 | | b | h | base | s | t |
 |---|---|---|---|---|---|
-| scale | C* | C♯7 | base | C♯m | |
-| scale | | D7* | base | Dm* | |
-| scale | E/B | E | base | | |
-| scale | | F* | base | F♯m | |
-| scale | G♯7 | G♯ | base | G♯m | Gm* |
-| scale | A/B | A | base | | |
-| scale | B♭/C* | B | base | | |
+| 1st | C* | C♯7 | base | C♯m | |
+| 2nd | | D7* | base | Dm* | |
+| 3rd | E/B | E | base | | |
+| 4th | | F* | base | F♯m | |
+| 5th | G♯7 | G♯ | base | G♯m | Gm* |
+| 6th | A/B | A | base | | |
+| 7th | B♭/C* | B | base | | |
 
-### Illustration D. A song whose every root is a scale pitch class
+### A song with no out-of-key root
 
-Steps 3 and 4 do nothing. No root exceeds the scale capacity, so nothing spills. With one seat below (three open rows, and also four), the later dark chord of a pair crosses above. With two seats below (five open rows), both dark chords stay below, the earlier one closer to the white key. Row b is unused at five, so it is not opened.
+First appearance: E♭maj7, G7♯9, Cm9, Fm7♭5, Gm7, Fm7, B♭13, A♭maj7, A♭m9, Cm7, Dm7♭5. Every root is a scale pitch class. The out-of-key steps do nothing. Nothing exceeds capacity.
 
-Three open rows and four open rows. Seven columns.
+Three rows, and also four rows. Four rows still have one seat below, so the later dark chord of a pair crosses above, and row b is unused and not opened. The drawn picture is three rows. Seven columns.
 
 | | h | base | s |
 |---|---|---|---|
-| scale | Cm7 | base | Cm9 |
-| scale | | base | Dm7♭5 |
-| scale | E♭maj7 | base | |
-| scale | Fm7 | base | Fm7♭5 |
-| scale | Gm7 | base | G7♯9 |
-| scale | A♭maj7 | base | A♭m9 |
-| scale | B♭13 | base | |
+| 1st | Cm7 | base | Cm9 |
+| 2nd | | base | Dm7♭5 |
+| 3rd | E♭maj7 | base | |
+| 4th | Fm7 | base | Fm7♭5 |
+| 5th | Gm7 | base | G7♯9 |
+| 6th | A♭maj7 | base | A♭m9 |
+| 7th | B♭13 | base | |
 
-Five open rows, four of them used. Seven columns.
+Five rows. Both dark chords of a pair stay below, earlier closer to the white key. Row b is unused and not opened. Seven columns, four rows drawn.
 
 | | h | base | s | t |
 |---|---|---|---|---|
-| scale | | base | Cm9 | Cm7 |
-| scale | | base | Dm7♭5 | |
-| scale | E♭maj7 | base | | |
-| scale | | base | Fm7♭5 | Fm7 |
-| scale | | base | G7♯9 | Gm7 |
-| scale | A♭maj7 | base | A♭m9 | |
-| scale | B♭13 | base | | |
+| 1st | | base | Cm9 | Cm7 |
+| 2nd | | base | Dm7♭5 | |
+| 3rd | E♭maj7 | base | | |
+| 4th | | base | Fm7♭5 | Fm7 |
+| 5th | | base | G7♯9 | Gm7 |
+| 6th | A♭maj7 | base | A♭m9 | |
+| 7th | B♭13 | base | | |
 
-## 6. Edge cases
+## 6. Stress cases
 
-- **Duplicate, or the same chord in another section.** One chip. The plan keys a chord by root, quality, bass, and extensions.
-- **Slash chord.** The root picks the column. The bass does not.
-- **No root.** The chord is skipped.
-- **No out-of-key roots.** Steps 3 and 4 do nothing.
-- **More chords than a neighbour can hold.** The root does not split. It takes its own column, then spills only past that column's capacity. Six chords of one scale root at five rows: four stay, and the single leftover pulls one more with it, so the spill is two.
-- **Two out-of-key roots want the same scale column.** The earlier one in the step-3 order takes the seats. The later one sees what is left, tries its other neighbour, then takes its own column.
-- **Ends of the scale.** A root left of every scale column tries only the leftmost. A root right of every scale column tries only the rightmost. The two ends are not neighbours.
-- **Two rows.** One chord seat, above the white key. A dark chord crosses above. An out-of-key column holds two, using the base row.
-- **Taller than five.** The rows get taller. A sixth row is not opened.
-- **Minor key.** The same steps. The seven columns are that key's scale pitch classes, still left to right from low to high.
-- **One or two chords.** They sit on their side of their column. Unused rows are not opened. The white keys remain.
-- **Key change.** The pitch columns are recomputed for the sounding key, then these steps run again.
-- **Kids.** This plan is not used.
-- **Progressions.** A crowded cell may still be shared. Song mode does not share a cell.
+Abstract columns. S1 is the leftmost scale column, S7 the rightmost. These are executions, not rules.
 
-## 7. Where two rules meet
+**Full column, out-of-key roots on both sides. Three rows.** S2 is full (one light above, one dark below). X, one light, sits between S1 and S2. Y, one dark, sits between S2 and S3. S1 and S3 are empty.
 
-1. **Preferred side, and a free seat on the other side.** The chord takes the preferred side while it has room. A further chord of that root uses the other side. Joining a neighbour uses the same three placements as step 3.
-2. **Neighbour first, and a root's own column.** The neighbour is tried first. The own column exists only when neither neighbour can hold every chord of that root.
-3. **All-or-nothing, and spill.** Spill is only inside the column the root already owns. A neighbour never receives a piece of the root.
-4. **A one-chord spill, and a full home.** The furthest home chord moves with the leftover, so the spill is a pair. The home is not unpacked past that.
-5. **Guests, and that move.** Scale packing, including the pair-spill, finishes before any out-of-key root looks for a seat. A seat freed by the move is a free seat.
-6. **The white keys, and no empty column.** A white chip counts as a chip, so every scale column stays. A track with zero chips is deleted, including a between-note slot whose chords have all moved.
-7. **An empty cell, and an empty column.** A spill beside a white key leaves the base row empty on purpose. The column still has chords, so it stays.
-8. **Rows that fit, and rows that are used.** The screen's height caps the rows. Within that cap the grid opens only the rows a chord uses.
-9. **Two roots in one column.** The column stays the scale root's column. The visiting chip keeps its dashed outline.
-10. **Four open rows have only one seat below.** A second dark chord crosses above, the same as with three rows. The second seat below appears at five rows.
+X tries S2 (full), then S1 (two free), and joins S1 above. Y tries S3 (two free) and joins S3 below. No own column. Order does not matter here, because each root's higher neighbour is free or, for X, the fallback is a different column from Y's first choice.
+
+**Two roots compete for one white key. Three rows.** S2 has one free seat. S1 and S3 are full. X (one light, between S1 and S2) and Y (one light, between S2 and S3).
+
+Left to right: X tries S2, crosses onto the free below seat, and joins. Y tries S3 (full), then S2 (now full), and takes its own column. The other order would put Y in S2 and leave X outside. The spec's left-to-right order is what makes one result.
+
+**One root at each end. Three rows.** P is one light, left of S1. Q is one dark, right of S7. S1 already has one light. S7 is empty. P joins S1 and crosses below, because the above seat is taken. Q joins S7 below. They do not meet. No wrap.
+
+**More chords than any column. Five rows. Six light chords, one out-of-key root.** Neighbour capacity is 4, so it does not join. Own capacity is 5. Fill: two above, the third on the base row, two below, one overflow. Rule 8 moves the furthest below chord with that leftover. Home keeps four. The private spill holds two. A scale root with the same six chords keeps four (no base-row seat) and spills two, with no pair move, because the overflow is already two.
+
+**All light, and all dark. Three rows. One scale root.** Two lights: earlier above, later below. Two darks: earlier below, later above. Three lights: one stays above, and the other two form the pair-spill (rule 8 moves the crossed chord, which is equally far and on the non-preferred side). Three darks: one stays below, and the pair-spill takes the crossed chord plus the leftover.
+
+**One chord.** A single light scale chord sits above its white key. The other six scale columns stay, each with only its white chip. Rows opened: h and the base row. A single out-of-key light chord left of the scale joins the empty leftmost column on h. Still seven columns.
+
+**Two rows.** One seat, above the white key. A dark scale chord crosses above. Two lights of one scale root: one stays, one spills, and rule 8 does not fire because the home would be left empty. An out-of-key light-plus-dark pair does not fit a neighbour (capacity 1). Its own column holds both: light above, dark on the base row.
+
+## 7. What was silent, and the decision
+
+These had no answer in the earlier wording. The spec above now answers them. They are the decisions a review can overturn.
+
+1. **One root spills into a shared gap.** It may use both sides. The base cell stays empty. Two roots spilling into one gap stay on their own halves, higher root above and lower root below.
+2. **The pair rule at later boundaries.** A one-chord remainder takes one chord from the previous chunk when that chunk keeps at least one. The home of a root is never left empty, so two chords and one seat spill a single chord.
+3. **Equal distance.** The chord on its non-preferred side moves. If both are on their preferred side, the later one moves.
+4. **Where the base row sits in the fill.** It is taken by the next unplaced chord after the preferred sides and before crossing. If it is still empty and both sides are occupied, the closest below chord moves up, so the stack has no hole.
+5. **Visitors and spill columns.** A visitor never sits in a spill column. A seat freed on a scale column by rule 8 is a free seat.
+6. **Claim order.** Left to right. On an end pile, the root nearest the scale claims first. A different order changes which root is left outside when one seat is shared. Section 6 shows that pair.
 
 ## 8. Questions
 
-1. An out-of-key root whose only neighbour is already full. The spec gives that root its own column. Should it instead replace a chord already seated there?
-2. A pair-spill frees a seat on the home column. An out-of-key root processed later takes that seat. Should a seat freed by the pair-spill be offered, or should out-of-key roots see only seats the home never used?
-3. The neighbour has a free seat, and it is on the other side from the out-of-key chord. The spec crosses onto it. Should the root keep its own column when its preferred side has no room?
-4. The companion of a one-chord spill is the home chord furthest from the white key. Should the companion instead be another chord of the same side as the leftover?
-5. Two out-of-key roots can each fit in one scale column, but not both. The spec walks left to right, and within a side pile takes the root nearest the scale first. Is that the claim order?
-6. Four open rows still have one seat below, so two dark chords of one scale root split above and below, the same as with three rows. The second seat below appears at five rows. Is that the seat split you want?
-7. A scale column whose only chip is the white key stays. A column with zero chips is deleted. Confirm that a white-only column is kept, and that the column to delete is one with no chip in any row.
+1. An out-of-key root whose only neighbour is already full. The spec gives it its own column. Should it instead replace a chord already seated there?
+2. A pair-spill frees a seat. A later out-of-key root takes it. Should that freed seat be offered, or should visitors see only seats the home never used?
+3. The only free neighbour seat is on the other side from the visitor. The spec crosses onto it. Should the root keep its own column when its preferred side has no room?
+4. The companion of a one-chord spill is the furthest home chord, with the tie-break in section 7. Should the companion instead be another chord of the same side as the leftover?
+5. Two out-of-key roots can each fit in one scale column, but not both. The spec walks left to right, and on an end pile takes the root nearest the scale first. Is that the claim order?
+6. Four open rows have one seat below, so two dark chords of one scale root split above and below, the same as with three rows. The second seat below appears at five rows. Is that the seat split?
+7. A scale column whose only chip is the white key stays. A column with zero chips is deleted. Confirm a white-only column is kept.
+8. When only one root spills into a gap, the spec lets it use both sides and keeps the base cell empty. When both neighbours spill, each is limited to its own half. Is that the split?
