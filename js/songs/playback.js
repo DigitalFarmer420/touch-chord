@@ -1,29 +1,29 @@
 // The progression player: walk, Play song, step state, song key, progSet.
-import { api as ChordAudio } from "../audio/index.js?v=2026.11.28.2";
-import { unlock } from "../audio/unlock.js?v=2026.11.28.2";
-import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.11.28.2";
-import { stopPlayback } from "../loop.js?v=2026.11.28.2";
-import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.11.28.2";
-import { upSave } from "./library.js?v=2026.11.28.2";
-import { magicReset, progBadge } from "./magic.js?v=2026.11.28.2";
-import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.11.28.2";
-import { progHold, progLockPick } from "./proghold.js?v=2026.11.28.2";
-import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.11.28.2";
-import { state, loop, scheduleSave, shared } from "../state.js?v=2026.11.28.2";
-import { wrap12 } from "../theory/quality.js?v=2026.11.28.2";
-import { paHintHide } from "../ui/hints.js?v=2026.11.28.2";
-import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.11.28.2";
-import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.11.28.2";
-import { updateSymbol } from "../ui/nowbox.js?v=2026.11.28.2";
-import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.11.28.2";
-import { paintProg } from "../ui/progbar.js?v=2026.11.28.2";
-import { fxStepPulse } from "../ui/pulse.js?v=2026.11.28.2";
-import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.11.28.2";
-import { songGridOn } from "./jam.js?v=2026.11.28.2";
-import { layoutSongGrid, decorateSongGrid } from "../ui/songgrid.js?v=2026.11.28.2";
-import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.11.28.2";
-import { sustainPool } from "../ui/sustain.js?v=2026.11.28.2";
-import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.11.28.2";
+import { api as ChordAudio } from "../audio/index.js?v=2026.12.03.3";
+import { unlock } from "../audio/unlock.js?v=2026.12.03.3";
+import { activeKey, namePc, keyRootName, setKeySpell } from "../keys.js?v=2026.12.03.3";
+import { stopPlayback } from "../loop.js?v=2026.12.03.3";
+import { KIDS_SONG_KEY } from "./kids-songs.js?v=2026.12.03.3";
+import { upSave } from "./library.js?v=2026.12.03.3";
+import { magicReset, progBadge } from "./magic.js?v=2026.12.03.3";
+import { PROG_BAR, PROGRESSIONS, progList, progSteps, sameChord, progIndexFor } from "./presets.js?v=2026.12.03.3";
+import { progHold, progLockPick } from "./proghold.js?v=2026.12.03.3";
+import { upInList, songTempo, paintUpNext, progLoopBar, upKeyApply, upKeyNow } from "./song.js?v=2026.12.03.3";
+import { state, loop, scheduleSave, shared } from "../state.js?v=2026.12.03.3";
+import { wrap12 } from "../theory/quality.js?v=2026.12.03.3";
+import { paHintHide } from "../ui/hints.js?v=2026.12.03.3";
+import { kbSound, kidsSoloSpec, kbScheduleReset } from "../ui/keyboard.js?v=2026.12.03.3";
+import { paintNextHint, paintProgActive, magicHintClear } from "../ui/next.js?v=2026.12.03.3";
+import { updateSymbol } from "../ui/nowbox.js?v=2026.12.03.3";
+import { computeSpec, renderPads, highlightMidisFromSpec, PERCUSSIVE_SOUNDS, refreshHeld } from "../ui/pads.js?v=2026.12.03.3";
+import { paintProg } from "../ui/progbar.js?v=2026.12.03.3";
+import { fxStepPulse } from "../ui/pulse.js?v=2026.12.03.3";
+import { clearSuggestPreview, STRIP_EXT, PREVIEW_MS, stripKey, applySuggestion, prettyAcc, stripLabel, wireStripTap, paintSuggestions, fitStrip } from "../ui/strip.js?v=2026.12.03.3";
+import { songGridOn, songRowsThatFit, songChipFace, placeSongChords, progressionRows } from "./jam.js?v=2026.12.03.3";
+import { layoutSongGrid, decorateSongGrid, songChordRows, songPackRows, unwrapShares, seatChip, groupShares, applyPitchGrid, sizePitchColumns, syncScrollCues, revealFocus, setShareScrollHook } from "../ui/songgrid.js?v=2026.12.03.3";
+import { BADGE_SLOTS, badgeCenter, badgeInset } from "../ui/badgeslots.js?v=2026.12.03.3";
+import { sustainPool } from "../ui/sustain.js?v=2026.12.03.3";
+import { songIdentity, worldIdentity, resumeRule, barOffset, sameSong } from "./transport-policy.js?v=2026.12.03.3";
 
 export const prog = { style: null, mode: null, keySig: null, key: null, idx: 0, list: [], steps: [], targets: [], badges: [], badgeOverflow: [], badgeReport: null,
   cur: -1, playing: false, paused: false, pauseSnap: null, walkHome: null, playTapAt: 0, timer: 0, si: 0, nextT: 0, groups: [], gid: 0, uiT: [], flashT: 0, log: [], tmp: 0, unplaced: 0, model: null,
@@ -128,6 +128,9 @@ var kidsKeyFixT;
 // the strip gets a temporary dashed chip in its root's column (or half column).
 export function progDecorate(el, model) {
   prog.model = model;
+  focusChip = null;
+  focusPlay = null;
+  unwrapShares(el);
   Array.prototype.forEach.call(el.querySelectorAll(".pg-badge, .ss-chip.tmp"), function (n) { n.parentNode.removeChild(n); });
   prog.targets = []; prog.badges = []; prog.badgeOverflow = []; prog.badgeReport = null; prog.tmp = 0; prog.unplaced = 0;
   var p = prog.list[prog.idx];
@@ -137,29 +140,87 @@ export function progDecorate(el, model) {
   var PARTNER = { bright: "happy", happy: "bright", sad: "tension", tension: "sad" };
   var chipEls = Array.prototype.slice.call(el.querySelectorAll(".ss-chip"));
   var noteEls = Array.prototype.slice.call(el.querySelectorAll(".ss-note"));
-  // Phone landscape progression collapses the bright row to nothing and moves
-  // the strip's borrowed chip onto the major row. A temporary chord placed on
-  // that bright row (E♭maj7 under E♭maj9) was an 8px sliver and could not be
-  // tapped. Treat the bright row as gone, and the moved chip as occupying major.
+  // Phone landscape used to collapse the bright row to 0px. A chord left on that
+  // row (C7, E♭, A♭ while the bar still said DooWop) drew as an 8px sliver under
+  // the major row. A short landscape grid now opens only the 44px rows that fit;
+  // the chords that lose a row continue in extra columns.
   var phoneLand = document.documentElement.classList.contains("lay-phone-land") && !document.documentElement.classList.contains("kv");
+  var landFit = null;
   var songMode = songGridOn({
     kids: state.style === "kids",
     kv: document.documentElement.classList.contains("kv"),
     style: state.style,
     song: !!(p && p.up)
-  }) && !state.simple;
+  });
   var occ, groups;
   if (songMode) {
+    el.classList.add("song-on");
+    el.style.removeProperty("grid-template-rows");
     // Unplayed style chords do not reserve a cell. Every played chord gets its own.
-    var songPlace = decorateSongGrid(el, chipEls, noteEls);
+    // A short portrait grid cannot hold five 44px rows, so the extra chords go to
+    // columns that scroll sideways instead of a row that would be clipped.
+    var pack = songPackRows(el, prog.steps, model && model.key);
+    el.classList.remove("song-rows-2", "song-rows-3", "song-rows-4", "song-stack");
+    if (pack.template) {
+      el.style.setProperty("grid-template-rows", pack.template, "important");
+      el.classList.add("song-stack");
+      // The same row count as a class, so the stylesheet still opens those
+      // tracks if the inline template is cleared. h n s is three, h n s t is four.
+      var laneKey = (pack.rows || []).join("");
+      if (laneKey === "hn") el.classList.add("song-rows-2");
+      else if (laneKey === "hns") el.classList.add("song-rows-3");
+      else if (laneKey === "hnst") el.classList.add("song-rows-4");
+    } else el.style.removeProperty("grid-template-rows");
+    if (pack.name && pack.name !== "song-stack") el.classList.add(pack.name);
+    var songPlace = decorateSongGrid(el, chipEls, noteEls, pack.rows, pack.plan);
     groups = songPlace.groups;
     occ = songPlace.occ;
   } else {
-  occ = model.chips.map(function (c) {
-    return { row: (phoneLand && c.row === "bright") ? "happy" : c.row, hc: c.hc };
+  landFit = phoneLand && !state.simple ? songChordRows(el) : null;
+  var openRows = null;
+  // Seating used to overwrite _tc.row. A later pass then saw every chip as
+  // happy and never reopened the mood rows. The strip's own row is homeRow.
+  chipEls.forEach(function (c) {
+    if (!c._tc || c._tc.homeRow == null) return;
+    c._tc.row = c._tc.homeRow;
+    c._tc.hc = c._tc.homeHc;
+  });
+  if (landFit) {
+    var rowCounts = {};
+    (model.chips || []).forEach(function (c) {
+      if (!c.row || c.row === "scale") return;
+      rowCounts[c.row] = (rowCounts[c.row] || 0) + 1;
+    });
+    openRows = progressionRows(rowCounts, landFit.fit - 1);
+    if (!openRows.length) openRows = ["happy"];
+  }
+  var halves = 14;
+  function rowOpen(row) {
+    if (openRows) return openRows.indexOf(row) >= 0;
+    if (phoneLand && row === "bright") return false;
+    return true;
+  }
+  var kidsLayout = state.style === "kids" || document.documentElement.classList.contains("kv");
+  if (!kidsLayout && openRows) {
+    var strip = chipEls.filter(function (c) { return c._tc && c._tc.row !== "scale" && !c.classList.contains("ss-note"); });
+    var moved = placeSongChords(strip.map(function (c) { return { row: c._tc.row, hc: c._tc.hc }; }), [], openRows);
+    strip.forEach(function (c, i) { seatChip(el, c, moved.cells[i]); });
+    if (moved.halves > halves) halves = moved.halves;
+  } else if (!kidsLayout) {
+    chipEls.forEach(function (c) {
+      if (!c._tc || c._tc.homeRow == null) return;
+      seatChip(el, c, { row: c._tc.homeRow, hc: c._tc.homeHc, line: ROWN[c._tc.homeRow] || "h", stack: 0 });
+    });
+  }
+  occ = [];
+  chipEls.forEach(function (c) {
+    if (!c._tc || c._tc.row === "scale") return;
+    var row = c._tc.row;
+    if (!openRows && phoneLand && row === "bright") row = "happy";
+    occ.push({ row: row, hc: c._tc.hc });
   });
   function free(row, hc) {
-    if (phoneLand && row === "bright") return false;
+    if (!rowOpen(row)) return false;
     return !occ.some(function (o) { return o.row === row && Math.abs(o.hc - hc) < 2; });
   }
   groups = [];   // { el, steps: [i...] }
@@ -171,24 +232,32 @@ export function progDecorate(el, model) {
     for (var c = 0; c < chipEls.length && !tgt; c++) if (sameChord(chipEls[c]._tc && chipEls[c]._tc.item, s.item)) tgt = chipEls[c];
     for (var n = 0; n < noteEls.length && !tgt; n++) if (sameChord(noteEls[n]._tc && noteEls[n]._tc.item, s.item)) tgt = noteEls[n];
     if (!tgt) {
+      var kids = state.style === "kids" || document.documentElement.classList.contains("kv");
       var order = [s.row, PARTNER[s.row]].concat(["happy", "bright", "sad", "tension"].filter(function (r) { return r !== s.row && r !== PARTNER[s.row]; }));
-      var row = null, hc = s.hc;
+      var row = null, hc = s.hc, stack = 0;
       for (var o = 0; o < order.length; o++) if (free(order[o], s.hc)) { row = order[o]; break; }
-      for (var dh = 1; !row && dh <= 14; dh++) {   // v111 (D1): never on top of another chip; the nearest free column
-        for (var sg = -1; sg <= 1 && !row; sg += 2) {
-          var h2 = s.hc + sg * dh;
-          if (h2 < 0 || h2 > 14) continue;
-          for (var o2 = 0; o2 < order.length; o2++) if (free(order[o2], h2)) { row = order[o2]; hc = h2; break; }
+      if (!row && kids) {
+        for (var dh = 1; !row && dh <= 14; dh++) {
+          for (var sg = -1; sg <= 1 && !row; sg += 2) {
+            var h2 = s.hc + sg * dh;
+            if (h2 < 0 || h2 > 14) continue;
+            for (var o2 = 0; o2 < order.length; o2++) if (free(order[o2], h2)) { row = order[o2]; hc = h2; break; }
+          }
         }
       }
-      if (!row) { row = s.row; prog.unplaced++; }
+      if (!row && !kids) {
+        var one = placeSongChords([{ row: s.row, hc: s.hc }], occ, openRows || ["happy", "bright", "sad", "tension"]);
+        row = one.cells[0].row;
+        hc = one.cells[0].hc;
+        stack = one.cells[0].stack || 0;
+        if (one.halves > halves) halves = one.halves;
+      } else if (!row) { row = s.row; prog.unplaced++; }
       occ.push({ row: row, hc: hc });
-      var cls = s.row === "bright" ? "color" : s.row === "happy" ? "major" : s.row === "sad" ? "minor" : "tension";
+      var songFace = (p && p.up) ? songChipFace(s) : null;
+      var cls = songFace ? songFace.mood : (s.row === "bright" ? "color" : s.row === "happy" ? "major" : s.row === "sad" ? "minor" : "tension");
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "ss-chip tmp borrowed " + cls + " r-" + ROWN[row] + (hc % 2 === 0 ? " half" : "");
-      b.style.gridRow = ROWN[row];
-      b.style.gridColumn = (2 + hc) + " / span 2";
+      b.className = "ss-chip tmp" + ((songFace ? songFace.borrowed : true) ? " borrowed" : "") + " " + cls;
       var lab = stripLabel(s.item), rn = prettyAcc(s.item.rootName);
       b.innerHTML = "<span class=\"nm\"><span class=\"r\"></span><span class=\"q\"></span></span><span class=\"rn\"></span>";
       b.querySelector(".r").textContent = rn;
@@ -196,19 +265,73 @@ export function progDecorate(el, model) {
       b.querySelector(".rn").textContent = s.rn;
       if (lab.length - rn.length >= 5) b.classList.add("long");
       b.setAttribute("aria-label", lab + (state.simple ? "" : ", " + s.roman) + " (progression chord, not on the strip)");
-      b._tc = { item: s.item, hc: hc, row: row };
+      b._tc = { item: s.item, hc: s.hc, row: s.row, homeRow: s.row, homeHc: s.hc };
       wireStripTap(b, s.item);
-      el.appendChild(b);
+      seatChip(el, b, { row: row, hc: hc, line: ROWN[row] || "h", stack: stack });
       prog.tmp++;
       tgt = b;
     }
     groups.push({ el: tgt, item: s.item, steps: [i] });
     prog.targets[i] = tgt;
   });
+  if (landFit) {
+    el.classList.remove("song-rows-2", "song-rows-3", "song-rows-4");
+    el.classList.add("song-rows-" + Math.min(4, Math.max(2, openRows.length + 1)));
+    if (halves > 14) el.style.setProperty("--song-halves", String(halves));
+    else el.style.removeProperty("--song-halves");
+    // Only the rows that have a chord, in portrait order, plus the scale row.
+    // An empty sad or tension track is not opened.
+    var seq = [];
+    ["bright", "happy"].forEach(function (r) { if (openRows.indexOf(r) >= 0) seq.push(r); });
+    seq.push("scale");
+    ["sad", "tension"].forEach(function (r) { if (openRows.indexOf(r) >= 0) seq.push(r); });
+    var LINE = { bright: "b", happy: "h", scale: "n", sad: "s", tension: "t" };
+    var parts = "";
+    for (var si = 0; si < seq.length; si++) {
+      var name = LINE[seq[si]];
+      if (si === 0) parts += "[" + name + "-start g-start] ";
+      else parts += "[" + LINE[seq[si - 1]] + "-end " + name + "-start] ";
+      parts += "minmax(44px, 1fr) ";
+    }
+    parts += "[" + LINE[seq[seq.length - 1]] + "-end g-end]";
+    el.style.setProperty("grid-template-rows", parts, "important");
   }
-  if (!songMode) el.style.removeProperty("--song-halves");
-  el.classList.toggle("gutl", occ.some(function (o) { return o.hc === 0; }));
-  el.classList.toggle("gutr", occ.some(function (o) { return o.hc === 14; }));
+  }
+  el.classList.toggle("song-on", !!songMode);
+  if (!songMode) {
+    el.classList.remove("song-notes");
+    if (!landFit) {
+      el.style.removeProperty("--song-halves");
+      el.style.removeProperty("grid-template-rows");
+      el.classList.remove("song-more", "song-rows-2", "song-rows-3", "song-rows-4");
+    } else if (el.scrollWidth > el.clientWidth + 8) el.classList.add("song-more");
+    else el.classList.remove("song-more");
+  } else if (el.scrollWidth > el.clientWidth + 8) el.classList.add("song-more");
+  else el.classList.remove("song-more");
+  if (!el._tcSongFit && typeof ResizeObserver !== "undefined") {
+    el._tcSongFit = new ResizeObserver(function () {
+      if (!prog.model || el._tcSongLock) return;
+      var root = document.documentElement;
+      if (root.classList.contains("kv") || !el.classList.contains("ss")) return;
+      if (!root.classList.contains("expert") && !root.classList.contains("simple")) return;
+      var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+      var next = songRowsThatFit(el.clientHeight, 44, gap);
+      if (next === el._tcSongRows) return;
+      el._tcSongLock = true;
+      try { progDecorate(el, prog.model); }
+      finally { el._tcSongLock = false; }
+    });
+    el._tcSongFit.observe(el);
+  }
+  el._tcSongRows = (function () {
+    var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+    return songRowsThatFit(el.clientHeight, 44, gap);
+  })();
+  // Song mode keeps the side gutters closed. A chord at the end of the row is
+  // its own column, so an empty gutter track would only steal width.
+  var gut = songMode ? { gutl: false, gutr: false } : { gutl: occ.some(function (o) { return o.hc === 0; }), gutr: occ.some(function (o) { return o.hc === 14; }) };
+  el.classList.toggle("gutl", gut.gutl);
+  el.classList.toggle("gutr", gut.gutr);
   // v60: order badges only with Config > Progression numbers on (both modes; off by default).
   if (state.progNums) {
     groups.forEach(function (g) {
@@ -231,7 +354,34 @@ export function progDecorate(el, model) {
     });
   }
   paintProgActive();
+  if (state.style !== "kids" && !document.documentElement.classList.contains("kv")) groupShares(el);
   layoutSongGrid(el);
+  if (state.style !== "kids" && !document.documentElement.classList.contains("kv")) applyPitchGrid(el);
+}
+// The Next dot is scrolled into view only when that chip (or the playing one)
+// changes. A finger pan must not be pulled back.
+var focusChip = null, focusPlay = null;
+export function syncGridFrame() {
+  var el = document.getElementById("suggest");
+  if (!el || document.documentElement.classList.contains("kv")) return;
+  sizePitchColumns(el);
+  var next = null;
+  Array.prototype.forEach.call(el.querySelectorAll(".nxdot"), function (n) {
+    if (!next && (n.classList.contains("ss-chip") || n.classList.contains("ss-note"))) next = n;
+  });
+  var playing = el.querySelector(".pg-on");
+  // A highlight that simply turns off is not a new target. Scrolling then
+  // would pull a finger pan back to the Next dot a few seconds later.
+  var nextChanged = next !== focusChip;
+  var playStarted = !!playing && playing !== focusPlay;
+  focusChip = next;
+  focusPlay = playing;
+  if (nextChanged || playStarted) {
+    if (next || playing) revealFocus(next || playing, next ? playing : null);
+    else syncScrollCues(el);
+  } else syncScrollCues(el);
+  // Badges follow whatever is on screen, including a cell the finger just panned.
+  placeBadges();
 }
 // Each step number sits on its own border slot (badgeslots.js). The old "1·5" / "3+4" fold is gone:
 // a chord that plays at steps 1, 5 and 9 shows those three numbers, in that order, on TL, TR, BR.
@@ -274,8 +424,38 @@ export function placeBadges() {
   }
   layout();   // second pass uses the badge's real width (a double-digit step is wider than the first measure)
   layout();
+  // The top-row number sits on the chip's top edge. Pull it inside the grid so
+  // overflow:hidden does not clip steps 1, 2 and 4.
+  prog.badges.forEach(function (b) {
+    var share = b.target.closest && b.target.closest(".ss-share");
+    var t = b.target.getBoundingClientRect();
+    if (share) {
+      var box = share.getBoundingClientRect();
+      var mid = t.left + t.width / 2;
+      if (mid < box.left + 1 || mid > box.right - 1 || t.width < 1) {
+        b.el.style.visibility = "hidden";
+        return;
+      }
+    }
+    b.el.style.visibility = "";
+    var q = b.el.getBoundingClientRect();
+    var dx = 0, dy = 0;
+    if (q.top < sr.top + 1) dy = sr.top + 1 - q.top;
+    else if (q.bottom > sr.bottom - 1) dy = sr.bottom - 1 - q.bottom;
+    if (q.left < sr.left + 1) dx = sr.left + 1 - q.left;
+    else if (q.right > sr.right - 1) dx = sr.right - 1 - q.right;
+    if (share) {
+      var vis = share.getBoundingClientRect();
+      var q2 = { left: q.left + dx, right: q.right + dx };
+      if (q2.left < vis.left + 1) dx += vis.left + 1 - q2.left;
+      else if (q2.right > vis.right - 1) dx += vis.right - 1 - q2.right;
+    }
+    if (dx) b.el.style.left = ((parseFloat(b.el.style.left) || 0) + dx) + "px";
+    if (dy) b.el.style.top = ((parseFloat(b.el.style.top) || 0) + dy) + "px";
+  });
   // Rounding can leave a 1px graze. Nudge the outer badge toward its own chip, never the label.
-  if (document.documentElement.classList.contains("expert")) {
+  // Simple uses the same separation: a repeated step's number must not sit on the neighbour.
+  {
     var namesNow = [];
     Array.prototype.forEach.call(el.querySelectorAll(".ss-chip .nm, .ss-note .nn"), function (n) {
       if (!n.textContent || getComputedStyle(n).display === "none") return;
@@ -298,6 +478,7 @@ export function placeBadges() {
         for (var j = i + 1; j < prog.badges.length; j++) {
           var A = prog.badges[i], B = prog.badges[j];
           if ((A.ord || 0) >= 8 || (B.ord || 0) >= 8) continue;
+          if (A.el.style.visibility === "hidden" || B.el.style.visibility === "hidden") continue;
           var ra = A.el.getBoundingClientRect(), rb = B.el.getBoundingClientRect();
           var iw = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
           var ih = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
@@ -315,9 +496,17 @@ export function placeBadges() {
           if (!dir) continue;
           var prop = horiz ? "left" : "top";
           var prev = pick.el.style[prop];
-          pick.el.style[prop] = (parseFloat(prev) + dir) + "px";
+          var shift = Math.max(1, Math.ceil(horiz ? iw : ih));
+          pick.el.style[prop] = (parseFloat(prev) + dir * shift) + "px";
           var nxt = pick.el.getBoundingClientRect();
-          if (nameArea(nxt, chip) > nameArea(q, chip) + 1) { pick.el.style[prop] = prev; continue; }
+          var other = (pick === A ? B : A).el.getBoundingClientRect();
+          var stillW = Math.min(nxt.right, other.right) - Math.max(nxt.left, other.left);
+          var stillH = Math.min(nxt.bottom, other.bottom) - Math.max(nxt.top, other.top);
+          var onChip = nxt.left < chip.right - 4 && nxt.right > chip.left + 4 && nxt.top < chip.bottom && nxt.bottom > chip.top;
+          if ((stillW > 1 && stillH > 1) || !onChip || nameArea(nxt, chip) > nameArea(q, chip) + 40) {
+            pick.el.style[prop] = prev;
+            continue;
+          }
           moved = true;
         }
       }
@@ -338,6 +527,12 @@ export function placeBadges() {
   });
   prog.badgeReport = { overflow: prog.badgeOverflow.slice(), collisions: collisions, nameHits: nameHits };
 }
+var shareBadgeT = 0;
+setShareScrollHook(function () {
+  if (shareBadgeT) return;
+  shareBadgeT = setTimeout(function () { shareBadgeT = 0; placeBadges(); }, 0);
+});
+
 export function progRedecorate() {
   var el = document.getElementById("suggest");
   if (!el || !prog.model) return;

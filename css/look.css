@@ -22,7 +22,8 @@
   --tc-major-ink: #10372E;
   --tc-minor: #A3B4F2;     /* minor chords: periwinkle */
   --tc-minor-ink: #1C2552;
-  --tc-tension: #6E5D52;   /* tension: warm taupe */
+  --tc-tension: #6E5C4C;   /* tension: the same taupe in Simple and Expert */
+  --tc-tension-ink: #F4EAD9;
   --tc-borrow: #F2A48A;    /* borrowed chord: dashed coral outline */
   --tc-surface: #2A231C; --tc-surface-2: #342B22; --tc-line: #4A3E31; --tc-ink: #F7EEDF; --tc-muted: #C9B8A0;
   --tc-r-card: 18px; --tc-r-ctl: 14px; --tc-r-chip: 12px;
@@ -61,7 +62,7 @@ html.simple.s-day:where(:not(.kv)) #tones { color: var(--muted); }
 html.simple:where(:not(.kv)) .ss .ss-chip { border-radius: var(--tc-r-chip) !important; font-weight: 600 !important; box-shadow: none !important; }
 html.simple:where(:not(.kv)) .ss .ss-chip.major { background: var(--tc-major) !important; border-color: transparent !important; color: var(--tc-major-ink) !important; }
 html.simple:where(:not(.kv)) .ss .ss-chip.minor { background: var(--tc-minor) !important; border-color: transparent !important; color: var(--tc-minor-ink) !important; }
-html.simple:where(:not(.kv)) .ss .ss-chip.tension { background: var(--tc-tension) !important; border-color: transparent !important; color: #FFF3E6 !important; }
+html.simple:where(:not(.kv)) .ss .ss-chip.tension { background: var(--tc-tension) !important; border-color: transparent !important; color: var(--tc-tension-ink) !important; }
 html.simple:where(:not(.kv)) .ss .ss-chip.color { background: transparent !important; border: 2px dashed var(--tc-borrow) !important; color: var(--tc-borrow) !important; }
 html.simple.lay-phone-port:where(:not(.kv)) .ss .ss-chip, html.simple.lay-phone-land:where(:not(.kv)) .ss .ss-chip { font-size: calc(17px * var(--ss-k, 1)) !important; }
 html.simple.lay-pad-port:where(:not(.kv)) .ss .ss-chip, html.simple.lay-pad-land:where(:not(.kv)) .ss .ss-chip { font-size: calc(26px * var(--ss-k, 1)) !important; }
@@ -74,6 +75,7 @@ html.simple:where(:not(.kv)) .ss .ss-chip:active { transform: scale(.94); transi
 html.simple:where(:not(.kv)) .pg-badge { background: var(--tc-gold) !important; color: #2A1C0C !important; border: 2px solid #1E1914 !important; font: 700 12px/1 var(--tc-font-display) !important; width: 22px !important; height: 22px !important; display: grid !important; place-items: center; }
 /* style chips: pills with a fade that says "scroll for more" */
 html.simple:where(:not(.kv)) #styles { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+html.simple:where(:not(.kv)) #styles:not(.more) { -webkit-mask-image: none; mask-image: none; }   /* the fade is only a hint that more pills are off to the right. When they all fit, the last pill stays solid */
 html.simple:where(:not(.kv)) #styles button { min-height: 40px; border-radius: 999px !important; font-weight: 500; font-size: 16px; }
 html.simple:where(:not(.kv)) #styles button.on { background: var(--tc-gold) !important; color: #2A1C0C !important; border-color: var(--tc-gold) !important; }
 /* controls: one shape language, flat solid colours */
@@ -91,17 +93,17 @@ html.simple:where(:not(.kv):not(.s-day)) .next-card { background: radial-gradien
 
 /* Simple sideways on a phone: a wider two-column control panel (was 160-196px), every control at least 40px tall */
 html.simple.lay-phone-land:where(:not(.kv)) #app { grid-template-columns: 296px minmax(0, 1fr) auto !important; grid-template-rows: 48px minmax(0, 1fr) 60px !important; }
-html.simple.lay-phone-land:where(:not(.kv)) .now-col { display: grid !important; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 8px !important; align-content: start; }
+html.simple.lay-phone-land:where(:not(.kv)) .now-col { display: grid !important; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px !important; align-content: stretch; min-height: 0; overflow: hidden; }
 html.simple.lay-phone-land:where(:not(.kv)) .now-card { grid-column: 1; grid-row: 1; height: auto !important; min-height: 0 !important; justify-content: center; border-radius: 16px !important; }
 html.simple.lay-phone-land:where(:not(.kv)) #kidKey { grid-column: 2; grid-row: 1; height: auto !important; gap: 6px !important; }
 html.simple.lay-phone-land:where(:not(.kv)) .kk-root { height: 44px !important; flex: 0 0 44px !important; }
 html.simple.lay-phone-land:where(:not(.kv)) .kk-mode { height: 40px !important; min-height: 40px !important; flex: 0 0 40px !important; font-size: 15px; }
-html.simple.lay-phone-land:where(:not(.kv)) #prog { grid-column: 1 / span 2; grid-row: 2; height: auto !important; }
-html.simple.lay-phone-land:where(:not(.kv)) #prog .pg-btns { gap: 8px !important; }
-html.simple.lay-phone-land:where(:not(.kv)) #prog .pg-btn { height: 48px !important; max-height: 48px !important; min-height: 48px !important; }
+html.simple.lay-phone-land:where(:not(.kv)) #prog { grid-column: 1 / span 2; grid-row: 2; height: auto !important; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+html.simple.lay-phone-land:where(:not(.kv)) #prog .pg-btns { gap: 8px !important; flex: 1 1 auto; min-height: 0; }
+html.simple.lay-phone-land:where(:not(.kv)) #prog .pg-btn { height: 100% !important; max-height: 48px !important; min-height: 0 !important; }
 html.simple.lay-phone-land:where(:not(.kv)) #symbol { font-size: 40px !important; }
 html.simple.lay-phone-land:where(:not(.kv)) #styles { align-items: center; flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; height: 48px !important; max-height: 48px !important; }
-html.simple.lay-phone-land:where(:not(.kv)) #styles button { min-height: 40px !important; height: 40px !important; padding: 0 14px !important; font-size: 15px !important; }
+html.simple.lay-phone-land:where(:not(.kv)) #styles button { min-height: 44px !important; height: 44px !important; padding: 0 14px !important; font-size: 15px !important; }   /* same 48px row as Simple and ?; the pills were 40 */
 html.simple.lay-phone-land:where(:not(.kv)) #sustainBtn { font-size: 20px !important; }
 html.simple.lay-phone-land:where(:not(.kv)) .ss .ss-chip { font-size: calc(18px * var(--ss-k, 1)) !important; }
 html.simple.lay-phone-land:where(:not(.kv)) .ss .ss-note .nn { font-size: 20px !important; }
@@ -179,8 +181,8 @@ html.expert.lay-phone-land:where(:not(.kv)) #app { --x-row: 40px !important; --x
   html.expert.lay-phone-land:where(:not(.kv)) #app { --x-kb-h: clamp(72px, calc(calc(100 * var(--tc-dvh)) - 255px), 92px) !important; }
   html.expert.lay-phone-land.x-types-open:where(:not(.kv)) #app { --x-kb-h: clamp(72px, calc(calc(100 * var(--tc-dvh)) - 255px), 84px) !important; }
 }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest.ss { grid-template-rows: [b-start g-start] 0px [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important; --ss-fs: 16px; --ss-note: 16px; }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest .ss-chip.color:not(.tmp) { grid-row: h-start / h-end !important; }   /* the strip's borrowed chord joins the major row. A progression chip keeps the row it was given. */
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest.ss:not(.song-rows-2):not(.song-rows-3):not(.song-rows-4) { grid-template-rows: [b-start g-start] 0px [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important; --ss-fs: 16px; --ss-note: 16px; }
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-prog) #suggest.ss:not(.song-rows-2):not(.song-rows-3):not(.song-rows-4) .ss-chip.color:not(.tmp) { grid-row: h-start / h-end !important; }   /* the strip's borrowed chord joins the major row, only while that row is collapsed. A short grid gives every open row its own track instead. */
 html.expert.lay-phone-land:where(:not(.kv)) .x-b, html.expert.lay-phone-land:where(:not(.kv)) .x-pbar { min-height: 40px; }
 html.expert.lay-phone-land:where(:not(.kv)) .now-card #symbol { font-size: 18px !important; }
 html.expert.lay-phone-land:where(:not(.kv)) .now-card { align-items: center !important; flex-direction: column !important; gap: 0 !important; justify-content: center !important; }
@@ -217,6 +219,22 @@ html.expert.lay-pad-land:where(:not(.kv)) #xTop > .x-b, html.expert.lay-pad-land
 html.expert.lay-pad-land:where(:not(.kv)) #xTop > #xHelp.x-help { width: 64px !important; min-width: 64px !important; max-width: 64px !important; flex: 0 0 64px !important; aspect-ratio: auto !important; }
 html.expert.lay-pad-land:where(:not(.kv)) #xTog button { height: 100% !important; min-height: 0 !important; }
 html.expert.lay-pad-land:where(:not(.kv)) #xSrc .x-pbar { height: 90px !important; min-height: 90px !important; box-sizing: border-box !important; }
+/* iPad and desktop: the left rail, the song bar and the chord grid share one grid.
+   Each stretches to its cell, so the rail meets the grid and the grid fills its panel. */
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) #sustainBtn,
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) #xCtl,
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) .next-card,
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) #xSrc {
+  align-self: stretch;
+  justify-self: stretch;
+  min-height: 0;
+  height: auto;
+}
+html.expert:is(.lay-pad-port, .lay-pad-land):where(:not(.kv)) #suggest.ss {
+  height: 100% !important;
+  min-height: 0 !important;
+  align-content: stretch;
+}
 
 /* ===== 5. Settings sheet (Simple and Expert; the Kids grown-up sheet is untouched) ===== */
 :where(html:not(.kv)) .ms-sheet { border-radius: 24px 24px 0 0 !important; }
@@ -316,6 +334,14 @@ html.simple:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed {
 }
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed,
 html.simple.s-day:where(:not(.kv)) #suggest .ss-chip.ss-song.borrowed { border-color: #A34B1C !important; }
+/* Expert's borrowed chip is hollow, with coral ink at 4.15:1 on the grid. A song
+   tension chord (dominant 7, dim, borrowed 7, #9) keeps the taupe fill. #F4EAD9
+   on #6E5C4C (--x-tension) is 5.0:1. Simple already forces this fill. */
+html.expert:where(:not(.kv)) { --x-tension: var(--tc-tension); }
+html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.tension,
+html.expert:where(:not(.kv)) #suggest .ss-chip.ss-song.dim {
+  background: var(--tc-tension) !important; color: var(--tc-tension-ink) !important;
+}
 /* Expert song mode: every played chord is its own button, at least 44px on a tall grid. A song with
    more chords than the seven note columns scrolls sideways inside the grid. Phone landscape keeps the
    short panel's own row size so the buttons stay above the piano. Simple keeps the grid it already has. */
@@ -324,11 +350,180 @@ html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
   grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(var(--song-halves, 14), minmax(22px, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
   grid-template-rows: [b-start g-start] minmax(44px, 1fr) [b-end h-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
 }
-html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
+html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss:not(.song-rows-2):not(.song-rows-3):not(.song-rows-4) {
   height: 100%; max-height: 100%;
   grid-template-rows: [b-start g-start] minmax(0, 1fr) [b-end h-start] minmax(0, 1fr) [h-end n-start] minmax(0, 1fr) [n-end s-start] minmax(0, 1fr) [s-end t-start] minmax(0, 1fr) [t-end g-end] !important;
 }
-html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 0; margin-right: 0; min-height: 44px; }
+/* Phone portrait keeps every song chip at least 44px. Five rows at 44px are 236px
+   and a 360x640 grid is about 190px, so the bottom row used to clip. .song-rows-N
+   opens only the rows that fit; the chords that lose a row continue in extra
+   columns and the grid scrolls sideways. A fade on the right edge shows there
+   is more. .song-notes (no extra columns) keeps the flexible half-columns, so
+   the white scale row stays where it was. */
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss {
+  height: 100%; max-height: 100%; overflow-x: auto; overflow-y: hidden;
+}
+/* Each open row is its own track. Sharing b with h (or s with t) painted two
+   chord rows on top of each other: Bb on bright overlapped G7 and A7 on happy. */
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-4 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
+}
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-3 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end g-end] !important;
+}
+html.expert.lay-phone-port:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-rows-2 {
+  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
+}
+html.expert:is(.lay-phone-port, .lay-pad-port):where(:not(.kv)):has(#xSrc.x-mode-song) #suggest.ss.song-notes {
+  grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(14, minmax(0, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
+}
+html:where(:not(.kv)) #suggest.ss.ss-pan-r {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+html:where(:not(.kv)) #suggest.ss.ss-pan-l {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px);
+  mask-image: linear-gradient(90deg, transparent, #000 18px);
+}
+html:where(:not(.kv)) #suggest.ss.ss-pan-l.ss-pan-r {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+/* Phone landscape is about 150px tall in the grid (780x310 with the browser
+   chrome). Five rows cannot be 44px, and a 0px bright row painted C7 / E♭ / A♭
+   as slivers under G7. .song-rows-N opens only the rows that fit, each on its
+   own track. Chords from a closed row continue in extra columns. */
+/* An out-of-key root at the end of the row spans the gutter. The half-columns
+   are at least 22px when the song scrolls, so the gutter has to be too, or
+   that chip is only one column wide. */
+html.expert:is(.lay-phone-port, .lay-phone-land):where(:not(.kv)) #suggest.ss.gutl { --ss-gutl: minmax(22px, 1fr); }
+html.expert:is(.lay-phone-port, .lay-phone-land):where(:not(.kv)) #suggest.ss.gutr { --ss-gutr: minmax(22px, 1fr); }
+html.expert:is(.lay-phone-port, .lay-phone-land):where(:not(.kv)) #suggest.ss.song-on { --ss-gutl: 0px; --ss-gutr: 0px; }
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2,
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-3,
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-4 {
+  height: 100%; max-height: 100%; min-height: 0; overflow-x: auto; overflow-y: hidden;
+  grid-template-columns: var(--ss-lbl) var(--ss-gutl, minmax(0, 1fr)) repeat(var(--song-halves, 14), minmax(22px, 1fr)) var(--ss-gutr, minmax(0, 1fr)) !important;
+}
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-4 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
+}
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-3 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end g-end] !important;
+}
+html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2 {
+  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
+}
+/* Simple uses the same song columns as Expert. Short landscape opens only the
+   rows that fit, and chips fill those columns instead of leaving a hole. */
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-2,
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-3,
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-4,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-2,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-3,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-4 {
+  height: 100%; max-height: 100%; min-height: 0; overflow-x: auto; overflow-y: auto;
+}
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-4,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-4 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end t-start] minmax(44px, 1fr) [t-end g-end] !important;
+}
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-3,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-3 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end g-end] !important;
+}
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-rows-2,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-2 {
+  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
+}
+/* 3px between song chips in both directions. Horizontal space is margin,
+   because a column-gap would open a slit inside a chip that spans two tracks.
+   1.5px on each side is 3px between neighbours. The row gap is the same 3px,
+   and songRowsThatFit counts it so the 44px rows still fit. */
+html.simple:where(:not(.kv)) #suggest.ss.song-on,
+html.expert:where(:not(.kv)) #suggest.ss.song-on { row-gap: 3px; --ss-gutl: 0px; --ss-gutr: 0px; }
+html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-chip,
+html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-note,
+html.expert:where(:not(.kv)) #suggest.ss.song-on .ss-chip,
+html.expert:where(:not(.kv)) #suggest.ss.song-on .ss-note { margin-left: 1.5px; margin-right: 1.5px; }
+/* Song rows share the grid. Each open track is 1fr with a 44px floor, so the
+   chip height is whatever space is left, the same on every row. A fixed note
+   height or a 92px cap would leave the scale row short. Scroll only when the
+   floor no longer fits. */
+html.simple:where(:not(.kv)) #suggest.ss.song-on.song-rows-2,
+html.expert:where(:not(.kv)) #suggest.ss.song-on.song-rows-2 {
+  grid-template-rows: [n-start g-start] minmax(44px, 1fr) [n-end h-start] minmax(44px, 1fr) [h-end g-end] !important;
+}
+html.simple:where(:not(.kv)) #suggest.ss.song-on.song-rows-3,
+html.expert:where(:not(.kv)) #suggest.ss.song-on.song-rows-3 {
+  grid-template-rows: [h-start g-start] minmax(44px, 1fr) [h-end n-start] minmax(44px, 1fr) [n-end s-start] minmax(44px, 1fr) [s-end g-end] !important;
+}
+html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-chip,
+html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-note,
+html.expert:where(:not(.kv)) #suggest.ss.song-on .ss-chip,
+html.expert:where(:not(.kv)) #suggest.ss.song-on .ss-note {
+  align-self: stretch !important; height: 100% !important; max-height: none !important;
+  min-height: 0 !important; margin-top: 0; margin-bottom: 0; box-sizing: border-box;
+}
+html.simple:where(:not(.kv)) #suggest.ss.song-on.song-stack,
+html.expert:where(:not(.kv)) #suggest.ss.song-on.song-stack {
+  min-height: 0; overflow-x: auto; overflow-y: auto;
+}
+html.expert.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-stack,
+html.expert.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-stack,
+html.simple.lay-phone-land:where(:not(.kv)) #suggest.ss.song-on.song-stack,
+html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-stack {
+  height: 100%; max-height: 100%; min-height: 0; overflow-y: auto !important;
+}
+/* Last resort when one root has more chords than the open rows: they stay in
+   that column and scroll sideways. Each one keeps the column's full width and
+   the row's height, so a shared cell does not make a skinny button. */
+html:where(:not(.kv)) #suggest.ss > .ss-chip,
+html:where(:not(.kv)) #suggest.ss > .ss-note,
+html:where(:not(.kv)) #suggest.ss > .ss-share {
+  min-width: 0; max-width: 100%;
+}
+html:where(:not(.kv)) #suggest.ss .ss-share {
+  display: flex; flex-direction: row; align-items: stretch; justify-content: flex-start;
+  min-width: 0; max-width: 100%; min-height: 0; height: 100%;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  touch-action: pan-x; overscroll-behavior-x: contain;
+}
+html:where(:not(.kv)) #suggest.ss .ss-share::-webkit-scrollbar { height: 0; display: none; }
+html:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
+  flex: 0 0 100%; width: 100%; min-width: 0; max-width: none; height: 100%; min-height: 0;
+  margin: 0; align-self: stretch; touch-action: none;
+}
+html:where(:not(.kv)) #suggest.ss .ss-share.ss-cue-r {
+  box-shadow: inset -14px 0 12px -10px rgba(0, 0, 0, .55);
+}
+html:where(:not(.kv)) #suggest.ss .ss-share.ss-cue-l {
+  box-shadow: inset 14px 0 12px -10px rgba(0, 0, 0, .55);
+}
+html:where(:not(.kv)) #suggest.ss .ss-share.ss-cue-l.ss-cue-r {
+  box-shadow: inset 14px 0 12px -10px rgba(0, 0, 0, .55), inset -14px 0 12px -10px rgba(0, 0, 0, .55);
+}
+html.simple.lay-pad-port:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
+  height: min(100%, 92px) !important; align-self: center !important;
+}
+html.simple.lay-pad-land:where(:not(.kv)) #suggest.ss .ss-share > .ss-chip {
+  height: min(100%, calc(112 * var(--sh, 1))) !important; align-self: center !important;
+}
+html.simple.lay-pad-land:where(:not(.kv)) #suggest.ss.song-on .ss-share > .ss-chip,
+html.simple.lay-pad-port:where(:not(.kv)) #suggest.ss.song-on .ss-share > .ss-chip,
+html.expert.lay-pad-land:where(:not(.kv)) #suggest.ss.song-on .ss-share > .ss-chip,
+html.expert.lay-pad-port:where(:not(.kv)) #suggest.ss.song-on .ss-share > .ss-chip {
+  height: 100% !important; max-height: none !important; align-self: stretch !important; flex: 0 0 100%;
+}
+html:where(:not(.kv)) #suggest.ss.ss-pitch:not(.song-on) .ss-chip,
+html:where(:not(.kv)) #suggest.ss.ss-pitch:not(.song-on) .ss-note {
+  margin-left: 0; margin-right: 0;
+}
+html:where(:not(.kv)) #suggest.ss.ss-pan .ss-chip,
+html:where(:not(.kv)) #suggest.ss.ss-pan .ss-note {
+  touch-action: none;
+}
+html.expert:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { margin-left: 1.5px; margin-right: 1.5px; min-height: 44px; }
 html.expert.lay-phone-land:where(:not(.kv)):has(#xSrc.x-mode-song) #suggest .ss-chip:not(.ss-off) { min-height: 0; }
 /* Day: the same hues, dark enough to read on the cream grid. */
 html.expert.x-day:where(:not(.kv)) #suggest .ss-chip.ss-jam.minor,

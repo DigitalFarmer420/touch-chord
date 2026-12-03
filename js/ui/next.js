@@ -1,15 +1,15 @@
 // Next-chord marks: lookahead, next hint arrow, Kids gold pad / key.
-import { paintKidChip } from "../kids.js?v=2026.11.28.2";
-import { magicTarget, magicQueue, magicAdvance } from "../songs/magic.js?v=2026.11.28.2";
-import { magic, setItemState, prog, PROG_TEST, progPlayStart } from "../songs/playback.js?v=2026.11.28.2";
-import { upSelected, upNextStep } from "../songs/song.js?v=2026.11.28.2";
-import { state, padsEl } from "../state.js?v=2026.11.28.2";
-import { wrap12 } from "../theory/quality.js?v=2026.11.28.2";
-import { kbUpdate, kidsSoloSpec } from "./keyboard.js?v=2026.11.28.2";
-import { paintKidsLyr } from "./lyrics.js?v=2026.11.28.2";
-import { computeSpec, highlightMidisFromSpec } from "./pads.js?v=2026.11.28.2";
-import { kidsTapPulse, kidsTapLog } from "./pulse.js?v=2026.11.28.2";
-import { paintSongBar } from "./songbar.js?v=2026.11.28.2";
+import { paintKidChip } from "../kids.js?v=2026.12.03.3";
+import { magicTarget, magicQueue, magicAdvance } from "../songs/magic.js?v=2026.12.03.3";
+import { magic, setItemState, prog, PROG_TEST, progPlayStart, syncGridFrame } from "../songs/playback.js?v=2026.12.03.3";
+import { upSelected, upNextStep } from "../songs/song.js?v=2026.12.03.3";
+import { state, padsEl } from "../state.js?v=2026.12.03.3";
+import { wrap12 } from "../theory/quality.js?v=2026.12.03.3";
+import { kbUpdate, kidsSoloSpec } from "./keyboard.js?v=2026.12.03.3";
+import { paintKidsLyr } from "./lyrics.js?v=2026.12.03.3";
+import { computeSpec, highlightMidisFromSpec } from "./pads.js?v=2026.12.03.3";
+import { kidsTapPulse, kidsTapLog } from "./pulse.js?v=2026.12.03.3";
+import { paintSongBar } from "./songbar.js?v=2026.12.03.3";
 // v99: full mode (not Kids, not Simple, not an uploaded song, which has its own next-chord outline):
 // mark the grid cell of the chord Play would sound right now. Stopped: Play starts at step 1. Playing: the
 // step after the lit one (none in the random part after one pass). No mark when that step has no grid
@@ -115,6 +115,7 @@ export function paintNxMark() {
     nxBurst(cur.el);
   }
   nxSigLast = sig;
+  syncGridFrame();
 }
 export function nxMarkSoon() { if (!nxT) nxT = setTimeout(paintNxMark, 0); }
 export function paintProgActive() {
@@ -122,6 +123,7 @@ export function paintProgActive() {
   var t = prog.cur >= 0 ? prog.targets[prog.cur] : (magic.lit ? magicTarget(magic.item) : null);
   if (t) t.classList.add("pg-on");
   prog.badges.forEach(function (b) { b.el.classList.toggle("on", prog.cur >= 0 && b.steps.indexOf(prog.cur) >= 0); });
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(syncGridFrame);
   paintKidChip();
   paintSongBar();   // Upload: song bar + review flags
   paintKidsLyr();   // v97

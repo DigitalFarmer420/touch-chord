@@ -36,11 +36,14 @@ window.tcApplySizeClass = function () {
   for (var k in want) { if (de.classList.contains(k) !== want[k]) de.classList.toggle(k, want[k]); }
   /* Big windows (Vinh, 20 Nov: option B). Past the iPad reference size (1180x820 landscape, 820x1180 portrait) the whole
      page scales up with CSS zoom, text included, so a 1920x1080 window looks like the 1180x820 layout at 1.32x instead of
-     the same small controls in more space. Phones, iPads up to the reference size and short wide windows keep zoom 1. */
+     the same small controls in more space. Phones, iPads up to the reference size and short wide windows keep zoom 1.
+     A factor under 1.05 stays at 1. The 11-inch iPad is only about 1.012 past the reference, and that fractional zoom
+     (with the getBoundingClientRect shim) is a suspect for the iPad Safari chip mismatch. 12.9-inch (1.158) still scales. */
   var z = 1;
   if (lay === "pad-land") z = Math.min(w / 1180, h / 820);
   else if (lay === "pad-port") z = Math.min(w / 820, h / 1180);
   z = z > 1 ? Math.round(z * 1000) / 1000 : 1;
+  if (z < 1.05) z = 1;
   if (window.tcZoom !== z) {
     window.tcZoom = z;
     de.style.zoom = z === 1 ? "" : String(z);

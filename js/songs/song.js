@@ -1,20 +1,20 @@
 // The loaded uploaded song: steps, key, lock, next step.
-import { unlock } from "../audio/unlock.js?v=2026.11.28.2";
-import { keyDegrees, SPELL_LI, namePc, keyRootName } from "../keys.js?v=2026.11.28.2";
-import { upSave, LIB_MAX, libFind, libId } from "./library.js?v=2026.11.28.2";
-import { progBadge } from "./magic.js?v=2026.11.28.2";
-import { magic, progStop, prog, progSet, applySongKey, progRedecorate } from "./playback.js?v=2026.11.28.2";
-import { PROG_BAR } from "./presets.js?v=2026.11.28.2";
-import { upStep, upCheck, upBuild, upEv, upSym, upParseChord } from "./upload.js?v=2026.11.28.2";
-import { state, shared } from "../state.js?v=2026.11.28.2";
-import { wrap12 } from "../theory/quality.js?v=2026.11.28.2";
-import { accSym } from "../theory/spelling.js?v=2026.11.28.2";
-import { nxMarkSoon } from "../ui/next.js?v=2026.11.28.2";
-import { computeSpec } from "../ui/pads.js?v=2026.11.28.2";
-import { paintProg } from "../ui/progbar.js?v=2026.11.28.2";
-import { paintSongBar } from "../ui/songbar.js?v=2026.11.28.2";
-import { paintSuggestions } from "../ui/strip.js?v=2026.11.28.2";
-import { paintUpload } from "../ui/upload-dialog.js?v=2026.11.28.2";
+import { unlock } from "../audio/unlock.js?v=2026.12.03.3";
+import { keyDegrees, SPELL_LI, namePc, keyRootName } from "../keys.js?v=2026.12.03.3";
+import { upSave, LIB_MAX, libFind, libId } from "./library.js?v=2026.12.03.3";
+import { progBadge } from "./magic.js?v=2026.12.03.3";
+import { magic, progStop, prog, progSet, applySongKey, progRedecorate } from "./playback.js?v=2026.12.03.3";
+import { PROG_BAR } from "./presets.js?v=2026.12.03.3";
+import { upStep, upCheck, upBuild, upEv, upSym, upParseChord } from "./upload.js?v=2026.12.03.3";
+import { state, shared } from "../state.js?v=2026.12.03.3";
+import { wrap12 } from "../theory/quality.js?v=2026.12.03.3";
+import { accSym } from "../theory/spelling.js?v=2026.12.03.3";
+import { nxMarkSoon } from "../ui/next.js?v=2026.12.03.3";
+import { computeSpec } from "../ui/pads.js?v=2026.12.03.3";
+import { paintProg } from "../ui/progbar.js?v=2026.12.03.3";
+import { paintSongBar } from "../ui/songbar.js?v=2026.12.03.3";
+import { paintSuggestions } from "../ui/strip.js?v=2026.12.03.3";
+import { paintUpload } from "../ui/upload-dialog.js?v=2026.12.03.3";
 // Shown in full mode only, never for Kids (Kids plays its own songs).
 // v73: a LOCKED song also stays in Simple (Next / Play keep walking it; the song bar / Upload stay hidden there).
 export function upInList() { return !!shared.U && state.style !== "kids" && (!state.simple || !!shared.U.locked); }
@@ -74,8 +74,20 @@ export function upPlaceLock() {
   var lock = !!shared.U.locked;
   lk.setAttribute("aria-pressed", lock ? "true" : "false");
   lk.title = lock ? "Song chords locked: tap to unlock" : "Lock the song chords";
+  var root = document.documentElement;
+  var simplePad = root.classList.contains("simple") && (root.classList.contains("lay-pad-port") || root.classList.contains("lay-pad-land"));
+  if (simplePad) bar.style.minHeight = "44px";
+  else bar.style.minHeight = "";
   lk.style.top = bar.offsetTop + "px";
-  lk.style.height = bar.offsetHeight + "px";
+  var barH = bar.offsetHeight;
+  // The tablet lock is a 44px target inside the song bar. A shorter bar used
+  // to clip the padlock, and a lock taller than the bar covered the grid.
+  var lockH = simplePad ? Math.max(44, barH) : barH;
+  if (simplePad && lockH > bar.offsetHeight) bar.style.minHeight = lockH + "px";
+  lk.style.height = (simplePad ? Math.max(44, bar.offsetHeight) : bar.offsetHeight) + "px";
+  lk.style.maxHeight = lk.style.height;
+  lk.style.minHeight = simplePad ? "44px" : "";
+  lk.style.overflow = simplePad ? "visible" : "";
   lk.style.right = Math.max(0, bar.offsetParent ? bar.offsetParent.clientWidth - bar.offsetLeft - bar.offsetWidth : 0) + "px";
   bar.style.paddingRight = (lk.offsetWidth + 6) + "px";
 }

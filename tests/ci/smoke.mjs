@@ -23,9 +23,10 @@
 // Expert / Kids at portrait (360x640, 390x664, 412x732, 412x780), landscape (640x360,
 // 732x412) and the 600-767 band (700x900, 712x1000, 744x1133), plus Simple iPad portrait
 // Sustain-left at 820x1180, 768x1024, 834x1194 and 1024x1366. PR-A Simple-portrait
-// acceptance (last grid row has ≥8px spare, every grid row ≥44px (the spec A7 floor; the
+// acceptance (last grid row has ≥8px spare, every open row ≥44px (the spec A7 floor; the
 // actual spare and smallest row are logged), Sustain in the left half, style chips on one
-// line with a 44px tap height) is a real check since PR-A. Sustain-left is a real check at
+// line with a 44px tap height, every song chord on a button) is a real check since PR-A.
+// The row count follows the song; it is not fixed at five. Sustain-left is a real check at
 // 700x900, 712x1000 and 744x1133 (under 768 wide) too.
 // iPad portrait Sustain-left is a real check (already passes; simplepad.css overrides
 // modes.css). N20 PR-A2 (Simple pad-land height budget) adds real checks at 1280x600
@@ -907,9 +908,11 @@ try {
   else await runUpdateCheck(browser, { root: ROOT, record, shot });
 
   // N20 PR-A: Simple phone portrait fits the visible viewport. With the uploaded song (fixture anh-v13) in C# minor,
-  // the last chord row ends at least 8px above the bottom, every grid row is >= 44px, Sustain is on the left at the
+  // the last chord row ends at least 8px above the bottom, every open row is >= 44px, Sustain is on the left at the
   // 10px page padding, the style chips are one line with the picked chip in view, the page does not scroll, and the
-  // control taps (Sustain, volume, key, Major / Minor, song picker, Next / Play) are >= 44px.
+  // control taps (Sustain, volume, key, Major / Minor, song picker, Next / Play) are >= 44px. Song mode opens only
+  // the rows the chords need, so the count is not fixed at five. Every chord the song plays must still have a button.
+  // A chord that sounds the same as its white key is that white key, so the note counts as the button.
   const N20_SONG = readFileSync(join(ROOT, 'tests/fixtures/upload/anh-v13.json'), 'utf8');
   for (const [w, h] of [[360, 640], [390, 664], [412, 732], [412, 780], [700, 900]]) {
     const label = `N20 PR-A ${w}x${h} simple: grid fits with 8px spare, Sustain at the left padding, picked chip in view`;
@@ -931,14 +934,37 @@ try {
         const lines = new Set([...row.querySelectorAll('button')].filter(vis).map(e => Math.round(e.getBoundingClientRect().top))).size;
         const taps = ['#sustainBtn', '#nowMix input', '#kidKey .kk-prev', '#kidKey .kk-next', '#kidKey .kk-mode, #kidKey [data-mode]', '#prog .pg-prev', '#prog .pg-next', '#prog .pg-step', '#prog .pg-song']
           .map(s => [s, R(document.querySelector(s))]).filter(x => x[1]).map(x => [x[0], Math.round(x[1].height * 10) / 10]);
-        return { vh: innerHeight, scrollH: document.scrollingElement.scrollHeight, n: bands.length,
+        function chordKey(item) {
+          if (!item) return '';
+          const e = item.extensions || {};
+          const bits = [item.rootPc, item.type, item.bassPc || 0];
+          Object.keys(e).sort().forEach(k => { if (e[k]) bits.push(k + '=' + e[k]); });
+          return bits.join('|');
+        }
+        function face(item) {
+          const q = item.chipLabel != null ? item.chipLabel : (item.qualityLabel || '');
+          return (item.rootName || '') + q;
+        }
+        const want = new Map();
+        ((window.__prog && window.__prog.steps) || []).forEach(s => { if (s && s.item) want.set(chordKey(s.item), face(s.item)); });
+        const have = new Set();
+        document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note').forEach(e => {
+          if (e.classList.contains('ss-off') || !e._tc || !e._tc.item) return;
+          const cs = getComputedStyle(e);
+          if (cs.display === 'none' || cs.visibility === 'hidden') return;
+          const r = e.getBoundingClientRect();
+          if (r.width >= 1 && r.height >= 1) have.add(chordKey(e._tc.item));
+        });
+        const missing = [...want.keys()].filter(k => !have.has(k)).map(k => want.get(k));
+        return { vh: innerHeight, scrollH: document.scrollingElement.scrollHeight, n: bands.length, songN: want.size, missing,
           lastB: bands.length ? Math.max(...bands.map(b => b.b)) : null, minH: bands.length ? Math.min(...bands.map(b => b.h)) : null,
           sus: sus && { l: Math.round(sus.left), cx: Math.round(sus.left + sus.width / 2), h: Math.round(sus.height) }, vw: innerWidth,
           lines, onClear: !!(or && rr && or.left >= rr.left - 0.5 && or.right <= rr.right + 0.5), small: taps.filter(x => x[1] < 43.5) };
       });
       const notes = [];
       const spare = m.lastB == null ? null : Math.round((m.vh - m.lastB) * 10) / 10;
-      if (m.n < 5) notes.push('only ' + m.n + ' grid rows visible');
+      if (!m.songN) notes.push('no song chords to check');
+      if (m.missing && m.missing.length) notes.push('missing song chords ' + m.missing.join(', '));
       if (spare == null || spare < 8) notes.push('last grid row ' + spare + 'px above the bottom (want >= 8)');
       if (m.minH == null || m.minH < 43.9) notes.push('grid row ' + m.minH + 'px (want >= 44)');
       if (!m.sus || m.sus.l > 11 || m.sus.cx >= m.vw / 2) notes.push('Sustain not on the left ' + JSON.stringify(m.sus));
@@ -948,7 +974,7 @@ try {
       if (m.small.length) notes.push('taps under 44: ' + JSON.stringify(m.small));
       if (bag.errors.length || bag.failed.length) notes.push('page: ' + bag.errors.concat(bag.failed).slice(0, 3).join('; '));
       if (notes.length) await shot(page, label);
-      record(label, !notes.length, notes.length ? notes.join(' | ') : spare + 'px spare, rows >= ' + Math.round(m.minH * 10) / 10 + ', Sustain x ' + m.sus.l);
+      record(label, !notes.length, notes.length ? notes.join(' | ') : spare + 'px spare, ' + m.n + ' rows, ' + m.songN + ' song chords, rows >= ' + Math.round(m.minH * 10) / 10 + ', Sustain x ' + m.sus.l);
     } catch (e) {
       await shot(page, label);
       record(label, false, (e && e.message || String(e)).split('\n')[0]);
@@ -1393,7 +1419,11 @@ try {
   //    tap at a chord chip's screen position still plays that chip. Up to the reference sizes the zoom is 1.
   // Rects come back in page px (boot-early.js), so they are compared with tcVW / tcVH, never with innerWidth.
   const FLOW_VPS = [[390, 844], [844, 390], [744, 1133], [820, 1180], [1180, 820], [1920, 1080]];
-  const flowZoom = (w, h) => { const z = w > h ? Math.min(w / 1180, h / 820) : Math.min(w / 820, h / 1180); return z > 1 ? Math.round(z * 1000) / 1000 : 1; };
+  const flowZoom = (w, h) => {
+    const z = w > h ? Math.min(w / 1180, h / 820) : Math.min(w / 820, h / 1180);
+    const r = z > 1 ? Math.round(z * 1000) / 1000 : 1;
+    return r < 1.05 ? 1 : r;   // boot-early.js: a factor under 1.05 (iPad Pro 11", about 1.012) stays at 1
+  };
   async function flowCell(w, h, mode) {
     const size = w + 'x' + h, where = 'FLOW ' + size + ' ' + mode;
     const { ctx, page, bag } = await n20Fresh(w, h, where);
@@ -1678,6 +1708,96 @@ try {
   for (const [w, h] of NOTE_VPS) {
     for (const mode of ['expert', 'simple', 'kids']) await noteCell(w, h, mode);
   }
+
+  // N62–N64: a gap chord gets its own column, a song spills instead of sharing
+  // a cell, and Simple on a tablet keeps the row height. The full size matrix is in flow-layout.
+  const N62_CMIN = JSON.stringify({ contractVersion: '1.3', songs: [{ song: { title: 'C minor', artist: 'QA', year: 2026, key: { tonic: 'C', mode: 'minor', display: 'C minor', confidence: 0.95, source: 'akor' }, capo: 0, sources: [{ id: 'akor', url: 'https://example.com/cmin', title: 'chart', kind: 'chord-chart' }] }, timing: { bpm: 80, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 40, timingSource: 'from-source' }, form: ['verse1'], sections: [{ id: 'verse1', type: 'verse', bars: ['Cm', 'Fm', 'Gm', 'Ab', 'Bb', 'Bm', 'Am', 'A', 'G7'].map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] })) }] }] });
+  const N62_DENSE = JSON.stringify({ contractVersion: '1.3', songs: [{ song: { title: 'Dense', artist: 'QA', year: 2026, key: { tonic: 'C', mode: 'major', display: 'C major', confidence: 0.95, source: 'akor' }, capo: 0, sources: [{ id: 'akor', url: 'https://example.com/dense', title: 'chart', kind: 'chord-chart' }] }, timing: { bpm: 90, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 140, timingSource: 'from-source' }, form: ['verse1'], sections: [{ id: 'verse1', type: 'verse', bars: ['Bb', 'G7', 'A7', 'C', 'F', 'G', 'Am', 'Dm', 'Em', 'D7', 'E7', 'C7', 'Fmaj7', 'Gm', 'Bdim', 'Ab', 'Eb', 'Fm', 'Cm', 'Bb7', 'A', 'D', 'E', 'Bm', 'F#m', 'C#dim', 'Gsus4', 'Dsus4', 'Asus4', 'C/E', 'G/B', 'F/A', 'Bb/D', 'Dm7', 'Am7'].map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] })) }] }] });
+  async function paintedHits(page) {
+    return page.evaluate(() => {
+      const g = document.getElementById('suggest');
+      function painted(e) {
+        let r = e.getBoundingClientRect();
+        let n = e.parentElement;
+        while (n && n !== document.body) {
+          const s = getComputedStyle(n);
+          if (/(auto|scroll|hidden)/.test(s.overflowX) || /(auto|scroll|hidden)/.test(s.overflowY)) {
+            const b = n.getBoundingClientRect();
+            const left = Math.max(r.left, b.left), top = Math.max(r.top, b.top);
+            const right = Math.min(r.right, b.right), bottom = Math.min(r.bottom, b.bottom);
+            r = { left, top, right, bottom, width: right - left, height: bottom - top };
+          }
+          n = n.parentElement;
+        }
+        return r;
+      }
+      const chips = [...g.querySelectorAll('.ss-chip')].filter(e => getComputedStyle(e).display !== 'none' && painted(e).width > 1 && painted(e).height > 1);
+      const rects = chips.map(painted);
+      const hit = [];
+      for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+        const w = Math.min(rects[i].right, rects[j].right) - Math.max(rects[i].left, rects[j].left);
+        const h = Math.min(rects[i].bottom, rects[j].bottom) - Math.max(rects[i].top, rects[j].top);
+        if (w > 1 && h > 1) hit.push((chips[i].innerText || '').replace(/\s+/g, '') + ' covers ' + (chips[j].innerText || '').replace(/\s+/g, ''));
+      }
+      return hit.slice(0, 6);
+    });
+  }
+  async function n62Gap(w, h) {
+    const size = w + 'x' + h, where = 'N62 ' + size;
+    const { ctx, page } = await n20Fresh(w, h, where);
+    try {
+      await boot(page, 'test=1&hour=21&expert=1');
+      await page.evaluate(() => { const b = document.querySelector('#styles button[data-style="rnb"]'); if (b) b.click(); });
+      await page.evaluate(t => { if (window.__upload) window.__upload.load(t); }, N62_CMIN);
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'minor'); });
+      await page.waitForTimeout(250);
+      const hits = await paintedHits(page);
+      record(where + ' C minor: no chip overlap', !hits.length, hits.join(' | ') || 'clear');
+    } catch (err) {
+      record(where + ' C minor: no chip overlap', false, String(err && err.message || err).split('\n')[0]);
+    } finally { await ctx.close(); }
+  }
+  async function n63Scroll() {
+    const where = 'N63 780x320 song spills instead of sharing a cell';
+    const { ctx, page } = await n20Fresh(780, 320, where);
+    try {
+      await boot(page, 'test=1&hour=21&expert=1');
+      await page.evaluate(t => { if (window.__upload) window.__upload.load(t); }, N62_DENSE);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(250);
+      const shares = await page.evaluate(() => document.querySelectorAll('#suggest.song-on .ss-share').length);
+      record(where, shares === 0, shares ? shares + ' shared cells' : 'no shared cell');
+    } catch (err) {
+      record(where, false, String(err && err.message || err).split('\n')[0]);
+    } finally { await ctx.close(); }
+  }
+  async function n64Simple() {
+    const where = 'N64 768x1024 simple chips keep their height';
+    const { ctx, page } = await n20Fresh(768, 1024, where);
+    try {
+      await boot(page, 'test=1&hour=21');
+      const landed = await landedMode(page);
+      if (landed !== 'simple') await switchTo(page, 'simple');
+      await page.evaluate(t => { if (window.__upload) window.__upload.load(t); }, N62_DENSE);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
+      await page.waitForTimeout(300);
+      const squat = await page.evaluate(() => {
+        const chips = [...document.querySelectorAll('#suggest .ss-chip')].filter(e => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 1);
+        const hs = chips.map(e => e.getBoundingClientRect().height);
+        return { n: chips.length, min: Math.min.apply(null, hs), max: Math.max.apply(null, hs) };
+      });
+      const ok = squat.n >= 20 && squat.min >= 44 && squat.min >= squat.max * 0.7;
+      record(where, ok, squat.n + ' chips, ' + Math.round(squat.min) + '–' + Math.round(squat.max) + 'px');
+    } catch (err) {
+      record(where, false, String(err && err.message || err).split('\n')[0]);
+    } finally { await ctx.close(); }
+  }
+  await n62Gap(780, 320);
+  await n63Scroll();
+  await n64Simple();
 
   // LOOK v4 (Uiux mockups, Vinh 24 Nov 2026): css/look.css restyles Simple, Expert, Settings and Sound; Kids must not change.
   // Real checks at the compare sizes (S25 360x780 / 780x360, iPad 820x1180 / 1180x820):

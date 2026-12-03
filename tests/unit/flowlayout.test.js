@@ -41,6 +41,11 @@ test('big-window zoom: 1 up to the reference sizes, then min(w/1180, h/820) land
   assert.equal(z(1366, 1024), 1.158);
   assert.equal(z(1024, 1366), 1.158);
   assert.equal(z(2560, 1440), 1.756);
+  // Under 1.05 stays at 1. iPad Pro 11" is about 1.012; 12.9" (1.158) still scales.
+  assert.equal(z(834, 1194), 1, '11-inch portrait');
+  assert.equal(z(1194, 834), 1, '11-inch landscape');
+  assert.equal(z(860, 1239), 1, '1.049 snaps to 1');
+  assert.equal(z(1240, 861), 1.05, '1.05 is the first factor that still zooms');
   const b = boot(1920, 1080);
   assert.equal(b.style.zoom, '1.317'); assert.equal(b.props['--tcz'], '1.317');
   const p = boot(820, 1180);
@@ -88,7 +93,9 @@ test('CSS: every viewport length goes through --tc-* (zoom would otherwise doubl
 test('UI code reads the viewport through tcVW / tcVH (page px), not innerWidth / innerHeight', () => {
   const walk = d => readdirSync(new URL(d, R), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + e.name + '/') : e.name.endsWith('.js') ? [d + e.name] : []);
   for (const f of walk('js/')) {
-    if (f === 'js/boot-early.js') continue;
+    // boot-early owns the viewport. diag.js prints the browser's raw innerWidth / innerHeight
+    // on purpose (?diag=1); it does not size the layout.
+    if (f === 'js/boot-early.js' || f === 'js/ui/diag.js') continue;
     for (const m of read(f).matchAll(/window\.inner(Width|Height)/g)) {
       const at = read(f).slice(Math.max(0, m.index - 40), m.index);
       assert.match(at, /window\.tcV[WH] \? window\.tcV[WH]\(\) : $/, `${f}: innerWidth / innerHeight only as the fallback`);
@@ -106,6 +113,41 @@ test('iPad layers: floors only, no upper caps (big windows keep growing; Sound /
   assert.doesNotMatch(ex, /--xl-(row|go|next)-max/);
   assert.doesNotMatch(sp, /clamp\(/);
   assert.match(sp, /--sh: max\(0\.75px, calc\(calc\(100 \* var\(--tc-dvh\)\) \/ 820\)\)/);
+});
+
+test('Simple phone landscape: Song | Progressions and the style pills match the 44px Simple and ? row', () => {
+  const ex = read('css/expert.css'), look = read('css/look.css');
+  assert.match(ex, /html\.simple\.lay-phone-land #xTog \{ flex: 0 0 auto; height: 44px; min-height: 44px; \}/);
+  assert.match(look, /html\.simple\.lay-phone-land:where\(:not\(\.kv\)\) #styles button \{ min-height: 44px !important; height: 44px !important;/);
+  assert.match(look, /html\.simple:where\(:not\(\.kv\)\) #styles:not\(\.more\) \{ -webkit-mask-image: none; mask-image: none; \}/);
+});
+
+test('iPad Expert help circle uses the top-row height, not a shorter 44px circle', () => {
+  const ex = read('css/expert.css');
+  assert.match(ex, /--xl-help: max\(44px, var\(--xl-row\)\)/);
+  assert.doesNotMatch(ex, /--xl-help: max\(44px, calc\(var\(--xl-row\) \* 44 \/ 64\)\)/);
+  assert.match(ex, /#xGo > \.x-b \{\s*height: 100%; min-height: 44px; align-self: stretch;/);
+});
+
+test('Expert padding keeps the safe area (viewport-fit=cover). env() is 0 in CI, so the painted padding is unchanged', () => {
+  const ex = read('css/expert.css');
+  assert.match(ex, /padding: calc\(10px \+ env\(safe-area-inset-top\)\) calc\(8px \+ env\(safe-area-inset-right\)\) calc\(6px \+ env\(safe-area-inset-bottom\)\) calc\(8px \+ env\(safe-area-inset-left\)\) !important;/);
+  assert.match(ex, /html\.expert\.lay-pad-port #app \{[^}]*padding: calc\(16px \+ env\(safe-area-inset-top\)\) calc\(16px \+ env\(safe-area-inset-right\)\) calc\(12px \+ env\(safe-area-inset-bottom\)\) calc\(16px \+ env\(safe-area-inset-left\)\) !important;/);
+  assert.match(ex, /html\.expert\.lay-pad-land #app \{[^}]*padding: calc\(14px \+ env\(safe-area-inset-top\)\) calc\(16px \+ env\(safe-area-inset-right\)\) calc\(12px \+ env\(safe-area-inset-bottom\)\) calc\(16px \+ env\(safe-area-inset-left\)\) !important;/);
+  assert.match(ex, /html\.expert\.lay-phone-land #app \{[^}]*padding: calc\(4px \+ env\(safe-area-inset-top\)\) max\(8px, env\(safe-area-inset-right\)\) calc\(2px \+ env\(safe-area-inset-bottom\)\) max\(8px, env\(safe-area-inset-left\)\) !important;/);
+  assert.match(ex, /html\.expert \.x-sheet \{[^}]*left: max\(8px, env\(safe-area-inset-left\)\); right: max\(8px, env\(safe-area-inset-right\)\);[^}]*padding: 10px 16px calc\(14px \+ env\(safe-area-inset-bottom\)\);/);
+});
+
+test('?diag=1 overlay is opt-in and reports the raw viewport next to the layout values', () => {
+  const main = read('js/main.js'), d = read('js/ui/diag.js');
+  assert.match(main, /\[\?&\]diag=1\(&\|\$\)/);
+  assert.match(main, /ui\/diag\.js\?v=/);
+  assert.match(d, /innerWidth/);
+  assert.match(d, /visualViewport/);
+  assert.match(d, /--tc-ih/);
+  assert.match(d, /songRowsThatFit/);
+  assert.match(d, /pointer-events:none/);
+  assert.doesNotMatch(read('css/kids.css'), /tcDiag/);
 });
 
 test('Kids: the chord pads and the piano share the free height, one pad row = the piano', () => {
