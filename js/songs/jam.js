@@ -199,10 +199,12 @@ export function songChipFace(step) {
 }
 
 export {
-  songBand, songChordKey, songBands, songStackPlan, planLayoutText, songStackTemplate,
-  rootColumn, pitchColumns, pitchScrolls, SONG_GAP, songRowTemplate, scaleRowGutters,
-  progressionRows, songRowsThatFit, placeSongChords, sameAsScaleChip, chipNotes, scaleChipItem
+  songBand, songChordKey, songStackPlan, rootColumn, sameAsScaleChip, chipNotes, scaleChipItem
 } from "./gridplan.js?v=2026.12.03.2";
+export {
+  songBands, planLayoutText, songStackTemplate, pitchColumns, pitchScrolls, SONG_GAP, songRowTemplate,
+  scaleRowGutters, progressionRows, songRowsThatFit, placeSongChords
+} from "./gridfit.js?v=2026.12.03.2";
 
 export function jamExtras(key, song, limit) {
   var all = jamRank(key, song);

@@ -74,6 +74,7 @@ var PRECACHE = [
   "js/settings.js",
   "js/songs/aipaste.js",
   "js/songs/fullchart.js",
+  "js/songs/gridfit.js",
   "js/songs/gridplan.js",
   "js/songs/jam.js",
   "js/songs/kids-songs.js",
