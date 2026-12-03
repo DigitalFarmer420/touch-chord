@@ -912,6 +912,7 @@ try {
   // 10px page padding, the style chips are one line with the picked chip in view, the page does not scroll, and the
   // control taps (Sustain, volume, key, Major / Minor, song picker, Next / Play) are >= 44px. Song mode opens only
   // the rows the chords need, so the count is not fixed at five. Every chord the song plays must still have a button.
+  // A chord that sounds the same as its white key is that white key, so the note counts as the button.
   const N20_SONG = readFileSync(join(ROOT, 'tests/fixtures/upload/anh-v13.json'), 'utf8');
   for (const [w, h] of [[360, 640], [390, 664], [412, 732], [412, 780], [700, 900]]) {
     const label = `N20 PR-A ${w}x${h} simple: grid fits with 8px spare, Sustain at the left padding, picked chip in view`;
@@ -947,7 +948,7 @@ try {
         const want = new Map();
         ((window.__prog && window.__prog.steps) || []).forEach(s => { if (s && s.item) want.set(chordKey(s.item), face(s.item)); });
         const have = new Set();
-        document.querySelectorAll('#suggest .ss-chip').forEach(e => {
+        document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note').forEach(e => {
           if (e.classList.contains('ss-off') || !e._tc || !e._tc.item) return;
           const cs = getComputedStyle(e);
           if (cs.display === 'none' || cs.visibility === 'hidden') return;
