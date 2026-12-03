@@ -115,6 +115,17 @@ test('iPad layers: floors only, no upper caps (big windows keep growing; Sound /
   assert.match(sp, /--sh: max\(0\.75px, calc\(calc\(100 \* var\(--tc-dvh\)\) \/ 820\)\)/);
 });
 
+test('iPad Now chip: chord, notes and label follow the song-card row, not a fixed size', () => {
+  const look = read('css/look.css'), ex = read('css/expert.css');
+  assert.match(look, /html\.expert:is\(\.lay-pad-land, \.lay-pad-port\):where\(:not\(\.kv\)\) \.now-card #symbol \{ font-size: clamp\(20px, calc\(var\(--x-src-h\) \* 0\.36\), 48px\) !important; \}/);
+  assert.match(look, /html\.expert:is\(\.lay-pad-land, \.lay-pad-port\):where\(:not\(\.kv\)\) \.now-card #tones \{ font-size: clamp\(11px, calc\(var\(--x-lh2, 16px\) \* 0\.75\), 18px\) !important; line-height: 1 !important; \}/);
+  assert.match(look, /html\.expert:is\(\.lay-pad-land, \.lay-pad-port\):where\(:not\(\.kv\)\) \.now-card \.card-label \{ font-size: clamp\(11px, calc\(var\(--x-lh2, 16px\) \* 0\.65\), 14px\) !important; \}/);
+  assert.doesNotMatch(look, /html\.expert:where\(:not\(\.kv\)\) \.now-card #symbol \{[^}]*font-size: 38px/);
+  assert.doesNotMatch(ex, /html\.expert\.lay-pad-land #symbol \{ font-size: 3[04]px !important; \}/);
+  assert.match(ex, /html\.expert\.lay-pad-land \.now-col \{ width: auto; max-width: 100%; min-width: 0; justify-self: stretch; \}/);
+  assert.match(ex, /html\.expert\.lay-pad-land #xSrc \{ margin-left: 0; min-width: 0; \}/);
+});
+
 test('Simple phone landscape: Song | Progressions and the style pills match the 44px Simple and ? row', () => {
   const ex = read('css/expert.css'), look = read('css/look.css');
   assert.match(ex, /html\.simple\.lay-phone-land #xTog \{ flex: 0 0 auto; height: 44px; min-height: 44px; \}/);
