@@ -399,14 +399,14 @@ export function songPlanText() { return planLayoutText(lastPlan); }
 // As many rows as the busiest column needs, and never more than the rows that
 // fit at 44px (five at most). A chord that does not fit spills to the next
 // column. It does not share a cell, and it does not cover the piano.
-export function songPackRows(el, steps) {
+export function songPackRows(el, steps, key) {
   if (!el || !el.clientHeight) return { name: null, rows: null, plan: null };
   var root = document.documentElement;
   if (root.classList.contains("kv")) return { name: null, rows: null, plan: null };
   if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land") && !root.classList.contains("lay-pad-port") && !root.classList.contains("lay-pad-land")) return { name: null, rows: null, plan: null };
   var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
   var fit = songRowsThatFit(el.clientHeight, 44, gap);
-  var plan = songStackPlan(steps, fit < 2 ? 2 : fit);
+  var plan = songStackPlan(steps, fit < 2 ? 2 : fit, key);
   lastPlan = plan;
   if (!plan.total) return { name: null, rows: null, plan: null };
   return { name: "song-stack", rows: plan.lanes, plan: plan, template: songStackTemplate(plan.lanes) };
@@ -427,7 +427,7 @@ export function decorateSongGrid(el, chipEls, noteEls, rows, planIn) {
     }
     // Same sounding notes as the white key: no second chip. Next, Play and
     // the current-chord marker use that white key.
-    if (sameAsScaleChip(s)) {
+    if (sameAsScaleChip(s, prog.model && prog.model.key)) {
       var note = null;
       for (var n0 = 0; noteEls && n0 < noteEls.length; n0++) {
         if (noteEls[n0]._tc && noteEls[n0]._tc.hc === s.hc) note = noteEls[n0];
@@ -462,7 +462,7 @@ export function decorateSongGrid(el, chipEls, noteEls, rows, planIn) {
     groups.push(fresh);
     pending.push(fresh);
   });
-  var plan = planIn || songStackPlan(prog.steps);
+  var plan = planIn || songStackPlan(prog.steps, undefined, prog.model && prog.model.key);
   lastPlan = plan;
   var placed = { cells: pending.map(function (g) {
     return plan.cells[g.step.hc + "|" + songChordKey(g.step.item)] || { row: "h", hc: g.step.hc, line: "h", stack: 0 };
@@ -526,7 +526,7 @@ export function layoutSongGrid(el) {
     for (var si = 0; si < prog.steps.length; si++) {
       if (sameSongChord(prog.steps[si].item, chipItem(c))) { matched = prog.steps[si]; break; }
     }
-    if (matched && !sameAsScaleChip(matched)) {
+    if (matched && !sameAsScaleChip(matched, prog.model && prog.model.key)) {
       c.classList.add("ss-song");
       paintSongMood(c);
       c.classList.toggle("borrowed", songChipFace(matched).borrowed);

@@ -201,7 +201,7 @@ export function songChipFace(step) {
 export {
   songBand, songChordKey, songBands, songStackPlan, planLayoutText, songStackTemplate,
   rootColumn, pitchColumns, pitchScrolls, SONG_GAP, songRowTemplate, scaleRowGutters,
-  progressionRows, songRowsThatFit, placeSongChords, sameAsScaleChip, playedNotes
+  progressionRows, songRowsThatFit, placeSongChords, sameAsScaleChip, chipNotes, scaleChipItem
 } from "./gridplan.js?v=2026.12.03.2";
 
 export function jamExtras(key, song, limit) {

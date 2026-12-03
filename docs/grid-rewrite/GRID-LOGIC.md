@@ -1,23 +1,26 @@
 # Song grid logic
 
-Song mode, Simple and Expert. Kids does not use this. A progression with no song loaded does not use this.
-
-The screen draws the plan. Sustain stays on the left, outside the grid.
-
 ## Plain version
 
 1. Each white key has one column.
-2. A song chord that sounds the same as the white key in its column is left out, before any chord is seated. The white key plays it. A slash bass, an added tone, or a different quality stays.
-3. Light chords sit above the white key. Dark chords sit below it.
-4. A column holds as many chords as the screen has open rows. The white key uses the middle row. A column with no white key uses that middle row too, including a spill of two chords.
-5. An out-of-key root puts every one of its chords in the next white key that has room: the higher neighbour first, then the lower one. If both are full, that root gets its own column. The chords stay together, and nothing already seated moves.
-6. A column with no chip is removed. A white key stays. The gap between chips is 3px, a column is at least 44px wide, a row is at least 44px tall, and the side gutters are closed. Every chip in the grid has the same height.
+2. Before any chord is seated, build the sounding notes of the song chord and of the white key in its column with the same function the audio uses. The white key's set comes from that column's degree type, the same voicing, and the bass. Leave the song chord out only when the two sets are identical. The white key plays it. The current-chord marker and the Next step land on that white key.
+3. No rule and no code path names a chord, a note, or a song, or branches on one. The comparison is the two sounding-note sets.
+4. Light chords sit above the white key. Dark chords sit below it.
+5. A column holds as many chords as the screen has open rows. The white key uses the middle row. A column with no white key uses that middle row too, including a spill of two chords.
+6. An out-of-key root puts every one of its chords in the next white key that has room: the higher neighbour first, then the lower one. If both are full, that root gets its own column. The chords stay together, and nothing already seated moves.
+7. A column with no chip is removed. A white key stays. The gap between chips is 3px, a column is at least 44px wide, a row is at least 44px tall, and the side gutters are closed. Every chip in the grid has the same height.
+
+Song mode, Simple and Expert. Kids does not use this. A progression with no song loaded does not use this.
+
+The screen draws the plan. Sustain stays on the left, outside the grid.
 
 ## Detail
 
 Light means major, maj7, add9, or a plain dominant 7. Dark means minor, sus, dim, or an altered tone (♭9, ♯9, ♭5, ♯5). A plain 7 is light. Colour does not pick the row. A slash chord uses its root, not its bass. The same chord played again is one chip. A chord with no root is skipped.
 
-**Same sound as the white key.** This runs before seating, so a chord that is left out frees its seat. The white key plays the plain triad of its scale degree, in the same voicing and the home octave, with the root as the bass. A song chord is left out only when those sounding notes match, including the bass. A slash bass, an added tone, or a different quality sounds different, so that chord stays. The song still plays the chord that was left out. The current-chord marker and the Next step land on the white key.
+**Same sound as the white key.** This runs before seating, so a chord that is left out frees its seat. The white key is the plain triad of its scale degree. Both sets are built by the chip placement the audio uses, at the same voicing, and include the bass. A slash bass, an added tone, or a different quality changes the set, so that chord stays. The song still plays the chord that was left out.
+
+**No named cases.** The planner does not keep a list of chords, notes, or songs, and it does not branch on one. A chord stays or goes only because its sounding notes match or differ.
 
 The seven columns are the scale pitch classes, low to high, left to right. The higher neighbour is the white key on the right. The lower neighbour is the one on the left. The two ends are not neighbours.
 
@@ -44,9 +47,9 @@ Room means free chord seats above and below, counted together. The white key is 
 
 Chips in one column are the same height. Every open row is at least 44px tall. The sideways gap is 1.5px of margin on each chip, so a chip that spans two tracks is not split. Side gutters stay closed, so that width goes to the columns. The grid scrolls sideways only when the columns, at 44px plus the 3px gap, are wider than the grid.
 
-## Illustrations
+## Examples
 
-These tables are one run of the rules above. They are not extra rules. A star is an out-of-key chip.
+Examples only. Not rules. These tables are one run of the rules above. A star is an out-of-key chip.
 
 First song, first appearance: E, G♯m, A, B, G♯, C♯m, E/B, F♯m, A/B, C♯7, G♯7, F, D7, Gm, B♭/C, C, Dm. White keys, low to high: C♯ D♯ E F♯ G♯ A B.
 

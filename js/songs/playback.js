@@ -158,7 +158,7 @@ export function progDecorate(el, model) {
     // Unplayed style chords do not reserve a cell. Every played chord gets its own.
     // A short portrait grid cannot hold five 44px rows, so the extra chords go to
     // columns that scroll sideways instead of a row that would be clipped.
-    var pack = songPackRows(el, prog.steps);
+    var pack = songPackRows(el, prog.steps, model && model.key);
     el.classList.remove("song-rows-2", "song-rows-3", "song-rows-4", "song-stack");
     if (pack.template) {
       el.style.setProperty("grid-template-rows", pack.template, "important");

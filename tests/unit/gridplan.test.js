@@ -15,7 +15,9 @@ globalThis.document = new Proxy(realDoc, { get: (t, k) => k === 'getElementById'
 const S = await import(`../../js/state.js?v=${V}`); S.boot();
 const U = await import(`../../js/songs/upload.js?v=${V}`); U.boot();
 const songApi = await import(`../../js/songs/song.js?v=${V}`);
-const { songStackPlan, songChordKey, songBand, songRowsThatFit, pitchColumns, pitchScrolls, rootColumn, SONG_GAP, sameAsScaleChip, playedNotes, songStackTemplate } = await import(`../../js/songs/gridplan.js?v=${V}`);
+const { songStackPlan, songChordKey, songBand, songRowsThatFit, pitchColumns, pitchScrolls, rootColumn, SONG_GAP, sameAsScaleChip, chipNotes, scaleChipItem, songStackTemplate } = await import(`../../js/songs/gridplan.js?v=${V}`);
+const { VOICINGS } = await import(`../../js/theory/voicing.js?v=${V}`);
+const { scaleDegrees } = await import(`../../js/theory/keys.js?v=${V}`);
 
 const SCALE = [1, 3, 5, 7, 9, 11, 13];
 const VIEWPORTS = [[360, 640], [384, 700], [412, 760], [412, 915], [780, 360], [820, 1180], [1180, 820], [780, 310], [780, 320], [844, 390], [915, 412], [1280, 800], [1440, 900]];
@@ -46,11 +48,14 @@ function distinct(steps) {
     return true;
   });
 }
-function check(plan, steps, rows) {
+function check(plan, steps, rows, key) {
   const cap = seats(rows);
-  const songs = distinct(steps).filter(s => !sameAsScaleChip(s));
+  const songs = distinct(steps).filter(s => !sameAsScaleChip(s, key));
   for (const s of distinct(steps)) {
-    if (!sameAsScaleChip(s)) continue;
+    const white = key ? scaleChipItem(key, s.item.rootPc) : null;
+    const same = !!white && VOICINGS.every(v => chipNotes(s.item, v) === chipNotes(white, v)) && s.hc === rootColumn(s.item.rootPc, scalePcs(key));
+    assert.equal(sameAsScaleChip(s, key), same, (s.name || s.item.rootPc) + ' sound match');
+    if (!same) continue;
     const id = s.hc + '|' + songChordKey(s.item);
     assert.equal(plan.cells[id], undefined, 'white twin still seated ' + id);
   }
@@ -195,7 +200,12 @@ test('a white key with no song chord is still a column, and a moved root leaves 
   assert.equal(plan.columns.some(c => c.chords.length === 0), false);
 });
 
-function expertSteps(text) {
+function scalePcs(key) {
+  if (!key) return [];
+  return scaleDegrees(key.pc, key.mode).map(d => d.pc).sort((a, b) => a - b);
+}
+
+function expertSong(text) {
   const b = U.upLoadBegin(text, { defer: true });
   let song = b.pending && b.pending.song;
   if (!song && b.list) {
@@ -209,7 +219,8 @@ function expertSteps(text) {
   S.shared.U = built;
   const tonic = song.song.key.tonic;
   const pc = ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[tonic[0]] + (tonic[1] === '#' ? 1 : tonic[1] === 'b' ? -1 : 0);
-  return songApi.upSteps({ pc: (pc + 12) % 12, mode: song.song.key.mode === 'minor' ? 'minor' : 'major' });
+  const key = { pc: (pc + 12) % 12, mode: song.song.key.mode === 'minor' ? 'minor' : 'major' };
+  return { steps: songApi.upSteps(key), key };
 }
 
 function songFiles() {
@@ -225,28 +236,28 @@ function songFiles() {
 }
 
 test('a chord that sounds like its white key is left out before seating', () => {
-  const twin = step(4, 'major', 5, {}, 'E');
-  twin.item.degree = 1;
-  const seventh = step(4, 'major', 5, { min7: true }, 'E7');
-  seventh.item.degree = 1;
-  const slash = step(4, 'major', 5, { over: 11 }, 'E/B');
-  const minor = step(4, 'minor', 5, {}, 'Em');
-  const white = { rootPc: 4, type: 'major', extensions: ext() };
-  assert.equal(playedNotes(twin.item, 'close'), playedNotes(white, 'close'));
-  assert.equal(playedNotes(twin.item, 'drop'), playedNotes(white, 'drop'));
-  assert.notEqual(playedNotes(seventh.item, 'close'), playedNotes(white, 'close'));
-  assert.notEqual(playedNotes(slash.item, 'close'), playedNotes(white, 'close'));
-  assert.notEqual(playedNotes(minor.item, 'close'), playedNotes(white, 'close'));
-  assert.equal(sameAsScaleChip(twin), true);
-  assert.equal(sameAsScaleChip(seventh), false);
-  assert.equal(sameAsScaleChip(slash), false);
-  assert.equal(sameAsScaleChip(minor), false);
-  const plan = songStackPlan([twin, seventh, slash, minor, twin], 3);
-  check(plan, [twin, seventh, slash, minor, twin], 3);
-  assert.equal(plan.cells['5|' + songChordKey(twin.item)], undefined);
-  const labels = plan.columns.flatMap(c => c.chords.map(ch => ch.label));
-  assert.equal(labels.includes('E'), false);
-  assert.deepEqual(labels.slice().sort(), ['E/B', 'E7', 'Em']);
+  const key = { pc: 4, mode: 'major' };
+  const white = scaleChipItem(key, 4);
+  const hc = rootColumn(4, scalePcs(key));
+  const twin = step(4, white.type, hc, {}, 'plain');
+  const seventh = step(4, white.type, hc, { min7: true }, 'added');
+  const slash = step(4, white.type, hc, { over: 11 }, 'slash');
+  const other = step(4, 'minor', hc, {}, 'other');
+  for (const v of VOICINGS) {
+    assert.equal(chipNotes(twin.item, v), chipNotes(white, v));
+    assert.notEqual(chipNotes(seventh.item, v), chipNotes(white, v));
+    assert.notEqual(chipNotes(slash.item, v), chipNotes(white, v));
+    assert.notEqual(chipNotes(other.item, v), chipNotes(white, v));
+  }
+  assert.equal(sameAsScaleChip(twin, key), true);
+  assert.equal(sameAsScaleChip(seventh, key), false);
+  assert.equal(sameAsScaleChip(slash, key), false);
+  assert.equal(sameAsScaleChip(other, key), false);
+  const steps = [twin, seventh, slash, other, twin];
+  const plan = songStackPlan(steps, 3, key);
+  check(plan, steps, 3, key);
+  assert.equal(plan.cells[hc + '|' + songChordKey(twin.item)], undefined);
+  assert.equal(plan.columns.flatMap(c => c.chords).length, 3);
   assert.equal(plan.columns.every(c => c.chords.length >= 1), true);
 });
 
@@ -268,9 +279,11 @@ test('a dropped chord highlights and steps on its white key', async () => {
     classList: { add() {}, remove() {}, contains() { return false; } },
     style: { setProperty() {}, removeProperty() {} }
   };
+  const key = { pc: 4, mode: 'major' };
+  prog.model = { key };
   prog.steps = [twin, again];
   prog.targets = [];
-  const plan = songStackPlan(prog.steps, 3);
+  const plan = songStackPlan(prog.steps, 3, key);
   const out = decorateSongGrid(el, [], [note], plan.lanes, plan);
   assert.equal(plan.cells['5|' + songChordKey(twin.item)], undefined);
   assert.equal(prog.targets[0], note);
@@ -279,6 +292,22 @@ test('a dropped chord highlights and steps on its white key', async () => {
   prog.cur = 0;
   note.classList.add('pg-on');
   assert.ok(note.marks.includes('pg-on'));
+});
+
+test('the planner and the duplicate check name no chord, note, or song', () => {
+  const plan = readFileSync(new URL('../../js/songs/gridplan.js', import.meta.url), 'utf8');
+  const audio = readFileSync(new URL('../../js/ui/kbmath.js', import.meta.url), 'utf8');
+  const seat = audio.slice(audio.indexOf('export function placeChipMidis'), audio.indexOf('export function chipMidis'));
+  const grid = readFileSync(new URL('../../js/ui/songgrid.js', import.meta.url), 'utf8');
+  for (const text of [plan, seat, grid]) {
+    const strings = text.match(/(['"`])(?:\\.|(?!\1)[\s\S])*?\1/g) || [];
+    const named = strings.filter(s => /^['"`][A-G](?:#|b|\u266f|\u266d)?(?:m|maj|dim|sus|add|[0-9])/.test(s) || /All I Ask|Anh/i.test(s));
+    assert.deepEqual(named, []);
+    assert.doesNotMatch(text, /song\.title|=== ['"][A-G]/);
+  }
+  const touch = readFileSync(new URL('../../js/ui/touch.js', import.meta.url), 'utf8');
+  assert.match(touch, /return placeChipMidis\(/);
+  assert.match(plan, /placeChipMidis\(/);
 });
 
 test('a two-chord spill column uses the middle row', () => {
@@ -302,14 +331,14 @@ test('every repo song at every standard viewport keeps the plan properties', () 
   const files = songFiles();
   let songs = 0;
   for (const file of files) {
-    let steps;
-    try { steps = expertSteps(readFileSync(new URL(file, R), 'utf8')); } catch { continue; }
-    if (!steps || !steps.length) continue;
+    let song;
+    try { song = expertSong(readFileSync(new URL(file, R), 'utf8')); } catch { continue; }
+    if (!song || !song.steps || !song.steps.length) continue;
     songs++;
     for (const [w, h] of VIEWPORTS) {
       const rows = rowsFor(w, h);
-      const plan = songStackPlan(steps, rows);
-      check(plan, steps, rows);
+      const plan = songStackPlan(song.steps, rows, song.key);
+      check(plan, song.steps, rows, song.key);
     }
   }
   assert.ok(songs >= 2, 'expected the shipped songs, found ' + songs);

@@ -1,8 +1,10 @@
 // Pure chord-grid planner. Data in, a plan out. No DOM.
 // The screen (songgrid.js) turns the plan into chips. Jam extras stay in jam.js.
-import { wrap12 } from "../theory/quality.js?v=2026.12.03.2";
-import { buildChord, chordIntervals } from "../theory/chords.js?v=2026.12.03.2";
-import { chipRootMidi, chipMidis } from "../ui/kbmath.js?v=2026.12.03.2";
+import { wrap12, mapQuality } from "../theory/quality.js?v=2026.12.03.2";
+import { buildChord } from "../theory/chords.js?v=2026.12.03.2";
+import { scaleDegrees } from "../theory/keys.js?v=2026.12.03.2";
+import { VOICINGS } from "../theory/voicing.js?v=2026.12.03.2";
+import { placeChipMidis } from "../ui/kbmath.js?v=2026.12.03.2";
 
 // Which side of the scale a song chord belongs on. Major, maj7, add9 and an
 // unaltered dominant sit on the happy side. Minor, sus, dim and altered
@@ -43,32 +45,37 @@ var STACK_BELOW = ["s", "t", "u", "v", "w"];
 
 function isHappy(s) { return songBand(s && s.item) !== "minor"; }
 
-var SCALE_HCS = [1, 3, 5, 7, 9, 11, 13];
-
-function plainExt() {
-  return { six: false, min7: false, maj7: false, nine: false, sus2: false, flat9: false, sharp9: false, thirteen: false, over: 0, flat5: false, sharp5: false };
+// The white key of a scale degree: the plain triad of that degree, bass = root.
+// Same construction the scale row uses. Null when the pitch is not a scale degree.
+export function scaleChipItem(key, rootPc) {
+  if (!key || key.pc == null || rootPc == null) return null;
+  var degrees = scaleDegrees(key.pc, key.mode);
+  var found = null;
+  for (var i = 0; i < degrees.length; i++) if (degrees[i].pc === wrap12(rootPc)) found = degrees[i];
+  if (!found) return null;
+  var tri = mapQuality(found.type === "minor" ? "min" : found.type === "dim" ? "dim" : "maj");
+  return { rootPc: found.pc, type: tri.type, extensions: tri.extensions, degree: found.degree };
 }
 
-// What a chip sounds: close (or drop) voicing in the home octave, slash bass under the root.
-export function playedNotes(item, voicing) {
+// Sounding notes of a chip, by the same placement the audio uses, plus its bass.
+export function chipNotes(item, voicing) {
   if (!item || item.rootPc == null || !item.type) return "";
-  var ext = Object.assign(plainExt(), item.extensions || {});
-  var off = ({ low: -12, high: 12, bright: 12 })[voicing] || 0;
-  var chord = buildChord({ rootPc: item.rootPc, type: item.type, extensions: ext, voicing: voicing || "close" });
-  var tones = chordIntervals(item.type, ext).map(function (iv) { return item.rootPc + iv; });
-  var rootMidi = chipRootMidi(item.rootPc, off);
-  var over = ext.over ? wrap12(ext.over) : 0;
-  return chipMidis(chord.midis, rootMidi, over, tones).join(",");
+  var chord = buildChord({ rootPc: item.rootPc, type: item.type, extensions: item.extensions, voicing: voicing || "close" });
+  var sounded = placeChipMidis(chord, voicing || "close", false);
+  return sounded.midis.join(",") + "/" + sounded.bass;
 }
 
-// The white key plays the plain triad of its scale degree: no added tone, bass = root.
-// A song chord on that column is omitted when those sounding notes match.
-export function sameAsScaleChip(step) {
-  if (!step || !step.item || !step.item.degree) return false;
-  if (SCALE_HCS.indexOf(step.hc) < 0) return false;
-  var white = { rootPc: step.item.rootPc, type: step.item.type, extensions: plainExt() };
-  return playedNotes(step.item, "close") === playedNotes(white, "close")
-    && playedNotes(step.item, "drop") === playedNotes(white, "drop");
+// Left out only when every voicing sounds the same notes and the same bass as the white key.
+export function sameAsScaleChip(step, key) {
+  if (!step || !step.item || step.item.rootPc == null || !step.item.type || !key) return false;
+  var white = scaleChipItem(key, step.item.rootPc);
+  if (!white) return false;
+  var pcs = scaleDegrees(key.pc, key.mode).map(function (d) { return d.pc; }).sort(function (a, b) { return a - b; });
+  if (step.hc !== rootColumn(step.item.rootPc, pcs)) return false;
+  for (var i = 0; i < VOICINGS.length; i++) {
+    if (chipNotes(step.item, VOICINGS[i]) !== chipNotes(white, VOICINGS[i])) return false;
+  }
+  return true;
 }
 
 function sortBands(list) {
@@ -143,7 +150,7 @@ function closeMiddle(body) {
   return body;
 }
 
-export function songStackPlan(steps, maxRows) {
+export function songStackPlan(steps, maxRows, key) {
   var rows = maxRows > 1 ? Math.min(5, maxRows) : 5;
   var caps = seatCap(rows);
   var aboveCap = caps.above, belowCap = caps.below;
@@ -157,7 +164,7 @@ export function songStackPlan(steps, maxRows) {
     if (seen[id]) return;
     seen[id] = 1;
     s = Object.assign({ _i: i }, s);
-    if (sameAsScaleChip(s)) return;
+    if (sameAsScaleChip(s, key)) return;
     if (SCALE.indexOf(s.hc) >= 0) (scaleGroups[s.hc] || (scaleGroups[s.hc] = [])).push(s);
     else {
       var pc = wrap12(s.item.rootPc);
