@@ -46,8 +46,16 @@ html.simple:where(:not(.kv)) .ss-chip, html.simple:where(:not(.kv)) .ss-note .nn
 html.simple:where(:not(.kv)) .pg-arrow, html.simple:where(:not(.kv)) .kk-arrow { font-family: var(--tc-font-display) !important; letter-spacing: 0; }
 /* The Now chord: Fredoka in the hint yellow */
 html.simple:where(:not(.kv)) #symbol { color: var(--tc-gold); font-weight: 600; }
-html.expert:where(:not(.kv)) .now-card #symbol { font-family: var(--tc-font-display) !important; font-size: 38px !important; font-weight: 600 !important; color: var(--tc-gold) !important; line-height: 1 !important; }
-html.expert:where(:not(.kv)) .now-card #tones { letter-spacing: .25em; font-size: 12px !important; }
+html.expert:where(:not(.kv)) .now-card #symbol { font-family: var(--tc-font-display) !important; font-weight: 600 !important; color: var(--tc-gold) !important; line-height: 1 !important; }
+/* Phones keep the fixed Now sizes. iPad and laptop follow the song-card row (--x-src-h), the same
+   length the lyric line heights --x-lh1 / --x-lh2 are derived from, so the chip and the lyrics
+   track together. Progressions has no lyric lines; the variables are still set from the row. */
+html.expert:where(:not(.kv)):not(.lay-pad-land):not(.lay-pad-port) .now-card #symbol { font-size: 38px !important; }
+html.expert:is(.lay-pad-land, .lay-pad-port):where(:not(.kv)) .now-card #symbol { font-size: clamp(20px, calc(var(--x-src-h) * 0.36), 48px) !important; }
+html.expert:where(:not(.kv)) .now-card #tones { letter-spacing: .25em; }
+html.expert:where(:not(.kv)):not(.lay-pad-land):not(.lay-pad-port) .now-card #tones { font-size: 12px !important; }
+html.expert:is(.lay-pad-land, .lay-pad-port):where(:not(.kv)) .now-card #tones { font-size: clamp(11px, calc(var(--x-lh2, 16px) * 0.75), 18px) !important; line-height: 1 !important; }
+html.expert:is(.lay-pad-land, .lay-pad-port):where(:not(.kv)) .now-card .card-label { font-size: clamp(11px, calc(var(--x-lh2, 16px) * 0.65), 14px) !important; }
 html.expert:where(:not(.kv)) .x-pbar .x-pn { font-family: var(--tc-font-display) !important; font-size: 20px !important; font-weight: 600 !important; }
 
 /* ===== 3. Simple ===== */

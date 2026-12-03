@@ -11,6 +11,7 @@
 // 768x1024, 834x1194, 1024x768, 1194x834, 1280x800 and 1440x900. WebKit covers the iPad sizes.
 // WebKit (iPad Safari's layout engine, not iPadOS itself): 820x1180, 1180x820, 768x1024, 834x1194,
 // Simple and Expert, the 11-chord D-major song. Equal chip heights within 1px, and no page overflow.
+// Expert at 1024x768 and 1024x666 (toolbar shown): Now chord at least 20px, notes at least 11px.
 //
 // A hit fails the run unless it is listed in flow-layout.known.json. A known id that nothing hits
 // also fails, so a fix has to drop its line.
@@ -2729,8 +2730,58 @@ async function webkitIpadChips(port) {
       }
       await ctx.close();
     }
+    await nowChipFonts(wk, port, 'wk');
   } finally {
     await wk.close();
+  }
+}
+
+// 1024-wide iPad landscape, full height and with the toolbar showing (666).
+// The Now chord and its notes stay readable in Song and in Progressions, and the song card keeps the row gap.
+async function nowChipFonts(browser, port, tag) {
+  for (const [w, h] of [[1024, 768], [1024, 666]]) {
+    const vp = (tag ? tag + '-' : '') + w + 'x' + h;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    ctx._flowPort = port;
+    await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
+    const page = await ctx.newPage();
+    page.context()._flowPort = port;
+    try {
+      await boot(page, 'test=1&hour=12&expert=1');
+      if (!(await loadSong(page, ANH))) add(vp, 'now-chip', [{ kind: 'song', el: 'upload', detail: 'Anh did not load' }]);
+      for (const mode of ['song', 'prog']) {
+        await page.evaluate(mode => {
+          const b = document.querySelector('#xTog button[data-v="' + mode + '"]');
+          if (b) b.click();
+        }, mode);
+        await page.waitForTimeout(120);
+        const bad = await page.evaluate(mode => {
+          const px = e => parseFloat(getComputedStyle(e).fontSize);
+          const out = [];
+          const sym = document.getElementById('symbol');
+          const tones = document.getElementById('tones');
+          const now = document.querySelector('.now-card');
+          const src = document.getElementById('xSrc');
+          if (!sym || !tones || !now || !src) return [mode + ' missing Now chip'];
+          const chord = px(sym), notes = px(tones);
+          if (chord < 20) out.push(mode + ' chord ' + chord.toFixed(1) + 'px');
+          if (notes < 11) out.push(mode + ' notes ' + notes.toFixed(1) + 'px');
+          const gap = src.getBoundingClientRect().left - now.getBoundingClientRect().right;
+          const rowGap = parseFloat(getComputedStyle(document.getElementById('app')).columnGap) || parseFloat(getComputedStyle(document.getElementById('app')).gap) || 0;
+          if (gap + 1 < rowGap) out.push(mode + ' gap ' + gap.toFixed(1) + ' < ' + rowGap.toFixed(1));
+          const sus = document.getElementById('sustainBtn');
+          if (sus && sus.getBoundingClientRect().left > document.documentElement.clientWidth / 2) out.push(mode + ' Sustain is not on the left');
+          return out;
+        }, mode);
+        add(vp, 'now-chip', bad.map(d => ({ kind: 'row', el: 'now-card', detail: d })));
+      }
+      const n = hits.filter(x => x.vp === vp && x.state === 'now-chip').length;
+      if (n) await shot(page, vp + ' now-chip');
+      console.log(vp + ' now-chip  ' + n + ' hits');
+    } catch (err) {
+      add(vp, 'now-chip', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+    }
+    await ctx.close();
   }
 }
 
@@ -2957,6 +3008,7 @@ try {
     await ctx.close();
     console.log(vp + ' simple  ' + hits.filter(x => x.vp === vp && x.state === 'simple-rows').length + ' hits');
   }
+  await nowChipFonts(browser, port);
   await webkitIpadChips(port);
 } finally {
   await browser.close();

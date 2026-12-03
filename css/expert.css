@@ -204,8 +204,7 @@ html.expert .now-card { flex: 1; margin: 0 !important; min-height: 0 !important;
 html.expert .now-card .card-label { font-size: 9px !important; letter-spacing: .6px; color: var(--x-muted) !important; margin: 0 !important; }
 html.expert #symbol { font-family: Fredoka, Nunito, system-ui, sans-serif !important; font-size: 26px !important; line-height: 1 !important; color: var(--x-gold) !important; }
 html.expert #tones { font-size: 10.5px !important; font-weight: 800; letter-spacing: 1.2px; color: var(--x-muted) !important; white-space: nowrap; }
-html.expert.lay-pad-port #symbol { font-size: 40px !important; } html.expert.lay-pad-port #tones { font-size: 14px !important; } html.expert.lay-pad-port .now-card .card-label { font-size: 12px !important; }
-html.expert.lay-pad-land #symbol { font-size: 30px !important; }
+/* iPad / laptop Now sizes are fluid in look.css, from --x-src-h and --x-lh2. These fixed sizes were the ones look.css overrode. */
 html.expert.lay-phone-land .now-card { flex-direction: row !important; gap: 6px; border-radius: 12px !important; }
 html.expert.lay-phone-land .now-card .card-label { display: none; } html.expert.lay-phone-land #symbol { font-size: 20px !important; }
 html.expert.x-heldplay .now-card { box-shadow: 0 0 0 3px var(--x-next-l); }
@@ -759,13 +758,16 @@ html.expert.lay-pad-port .x-cuetag.x-cuein, html.expert.lay-pad-land .x-cuetag.x
   /* Sustain takes the left column's spare height; the Sound / All notes row grows only to 2 x --xl-ctl-max
      (fixed-limit tracks are filled before the 1fr track, so at 1180x820 the rows stay 115 / 214). */
   html.expert.lay-pad-land #app { grid-template-rows: var(--x-row) var(--x-src-h) minmax(var(--x-sus-h), 1fr) minmax(0, calc(2 * var(--xl-ctl-max) + var(--x-g))) var(--x-kb-h) !important; }
+  /* The Now chip fills its grid cell only. The song card keeps the grid gap (--x-g) instead of sliding left over it. */
+  html.expert.lay-pad-land .now-col { width: auto; max-width: 100%; min-width: 0; justify-self: stretch; }
+  html.expert.lay-pad-land .now-card { max-width: 100%; min-width: 0; }
+  html.expert.lay-pad-land #xSrc { margin-left: 0; min-width: 0; }
   html.expert.lay-pad-land #xCtl .x-full,
   html.expert.lay-pad-land #xCtl .x-sound {
     flex: 1 1 0; height: auto; min-height: 56px; width: 100%; font-size: 18px;
   }
   html.expert.lay-pad-land #xCtl .x-full small,
   html.expert.lay-pad-land #xCtl .x-sound small { font-size: 12px; }
-  html.expert.lay-pad-land #symbol { font-size: 34px !important; }
   html.expert.lay-pad-land .x-lrow.cur { font-size: calc(var(--x-lh1) * 23 / 25); }   /* 23 px at 820 tall */
   html.expert.lay-pad-land .x-lrow.nxt { font-size: calc(var(--x-lh2) * 18 / 20); }   /* 18 px at 820 tall */
   /* Song title vs the first lyric line: the stacked Vietnamese accents (Ừ, ổ) and the cue highlight rose into the title
