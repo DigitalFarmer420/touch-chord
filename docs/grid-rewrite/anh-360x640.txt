@@ -1,27 +1,27 @@
-rows: h n s  (n is the anchored scale row)
-base: seven scale chips, always visible, on row n
-column 1  hc 1  scale  (base chip on the scale row)
-  Cm7  (minor side)
+rows: h n s  (n is the white-key row)
+base: seven white keys, always visible, on row n
+column 1  hc 1  scale  (white key on the middle row)
+  Cm7  (dark)
   [base]
-  Cm9  (minor side)
-column 2  hc 3  scale  (base chip on the scale row)
+  Cm9  (dark)
+column 2  hc 3  scale  (white key on the middle row)
   [base]
-  Dm7♭5  (minor side)
-column 3  hc 5  scale  (base chip on the scale row)
-  Ebmaj7  (happy side)
+  Dm7♭5  (dark)
+column 3  hc 5  scale  (white key on the middle row)
+  Ebmaj7  (light)
   [base]
-column 4  hc 7  scale  (base chip on the scale row)
-  Fm7  (minor side)
+column 4  hc 7  scale  (white key on the middle row)
+  Fm7  (dark)
   [base]
-  Fm7♭5  (minor side)
-column 5  hc 9  scale  (base chip on the scale row)
-  Gm7  (minor side)
+  Fm7♭5  (dark)
+column 5  hc 9  scale  (white key on the middle row)
+  Gm7  (dark)
   [base]
-  G7♯9  (minor side)
-column 6  hc 11  scale  (base chip on the scale row)
-  Abmaj7  (happy side)
+  G7♯9  (dark)
+column 6  hc 11  scale  (white key on the middle row)
+  Abmaj7  (light)
   [base]
-  Abm9  (minor side)
-column 7  hc 13  scale  (base chip on the scale row)
-  Bb13  (happy side)
+  Abm9  (dark)
+column 7  hc 13  scale  (white key on the middle row)
+  Bb13  (light)
   [base]

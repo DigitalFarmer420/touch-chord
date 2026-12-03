@@ -1,39 +1,27 @@
-rows: h n s  (n is the anchored scale row)
-base: seven scale chips, always visible, on row n
-column 1  hc 0  out-of-key side
-  C  (happy side)
-  [empty]
-column 2  hc 1  scale  (base chip on the scale row)
-  C#7  (happy side)
+rows: h n s  (n is the white-key row)
+base: seven white keys, always visible, on row n
+column 1  hc 1  scale  (white key on the middle row)
+  C#7  (light)
   [base]
-  C#m  (minor side)
-column 3  hc 3  scale  (base chip on the scale row)
-  D7  (happy side)
+  C  (light)
+column 2  hc 3  scale  (white key on the middle row)
+  D7  (light)
   [base]
-  Dm  (minor side)
-column 4  hc 5  scale  (base chip on the scale row)
-  E  (happy side)
+  Dm  (dark)
+column 3  hc 5  scale  (white key on the middle row)
+  E/B  (light)
   [base]
-  E/B  (happy side)
-column 5  hc 7  scale  (base chip on the scale row)
-  F  (happy side)
+column 4  hc 7  scale  (white key on the middle row)
+  F  (light)
   [base]
-  F#m  (minor side)
-column 6  hc 9  scale  (base chip on the scale row)
-  G#  (happy side)
+  Gm  (dark)
+column 5  hc 9  scale  (white key on the middle row)
+  G#  (light)
   [base]
-  Gm  (minor side)
-column 7  hc 10  spill
-  G#7  (happy side)
-  [empty]
-  G#m  (minor side)
-column 8  hc 11  scale  (base chip on the scale row)
-  A  (happy side)
+  G#7  (light)
+column 6  hc 11  scale  (white key on the middle row)
+  A/B  (light)
   [base]
-  A/B  (happy side)
-column 9  hc 12  between
-  Bb/C  (happy side)
-  [empty]
-column 10  hc 13  scale  (base chip on the scale row)
-  B  (happy side)
+column 7  hc 13  scale  (white key on the middle row)
+  Bb/C  (light)
   [base]

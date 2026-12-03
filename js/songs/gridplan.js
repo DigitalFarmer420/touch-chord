@@ -1,6 +1,8 @@
 // Pure chord-grid planner. Data in, a plan out. No DOM.
 // The screen (songgrid.js) turns the plan into chips. Jam extras stay in jam.js.
-import { wrap12 } from "../theory/quality.js?v=2026.12.03.1";
+import { wrap12 } from "../theory/quality.js?v=2026.12.03.2";
+import { buildChord, chordIntervals } from "../theory/chords.js?v=2026.12.03.2";
+import { chipRootMidi, chipMidis } from "../ui/kbmath.js?v=2026.12.03.2";
 
 // Which side of the scale a song chord belongs on. Major, maj7, add9 and an
 // unaltered dominant sit on the happy side. Minor, sus, dim and altered
@@ -40,6 +42,34 @@ var STACK_ABOVE = ["h", "b", "a", "e", "f"];
 var STACK_BELOW = ["s", "t", "u", "v", "w"];
 
 function isHappy(s) { return songBand(s && s.item) !== "minor"; }
+
+var SCALE_HCS = [1, 3, 5, 7, 9, 11, 13];
+
+function plainExt() {
+  return { six: false, min7: false, maj7: false, nine: false, sus2: false, flat9: false, sharp9: false, thirteen: false, over: 0, flat5: false, sharp5: false };
+}
+
+// What a chip sounds: close (or drop) voicing in the home octave, slash bass under the root.
+export function playedNotes(item, voicing) {
+  if (!item || item.rootPc == null || !item.type) return "";
+  var ext = Object.assign(plainExt(), item.extensions || {});
+  var off = ({ low: -12, high: 12, bright: 12 })[voicing] || 0;
+  var chord = buildChord({ rootPc: item.rootPc, type: item.type, extensions: ext, voicing: voicing || "close" });
+  var tones = chordIntervals(item.type, ext).map(function (iv) { return item.rootPc + iv; });
+  var rootMidi = chipRootMidi(item.rootPc, off);
+  var over = ext.over ? wrap12(ext.over) : 0;
+  return chipMidis(chord.midis, rootMidi, over, tones).join(",");
+}
+
+// The white key plays the plain triad of its scale degree: no added tone, bass = root.
+// A song chord on that column is omitted when those sounding notes match.
+export function sameAsScaleChip(step) {
+  if (!step || !step.item || !step.item.degree) return false;
+  if (SCALE_HCS.indexOf(step.hc) < 0) return false;
+  var white = { rootPc: step.item.rootPc, type: step.item.type, extensions: plainExt() };
+  return playedNotes(step.item, "close") === playedNotes(white, "close")
+    && playedNotes(step.item, "drop") === playedNotes(white, "drop");
+}
 
 function sortBands(list) {
   return list.slice().sort(function (a, b) {
@@ -84,7 +114,7 @@ function fillColumn(chords, aboveCap, belowCap, useMiddle) {
   }
   while (lights.length && down.length < belowCap) down.push(lights.shift());
   while (darks.length && up.length < aboveCap) up.push(darks.shift());
-  if (useMiddle && !mid.length && up.length && down.length && !lights.length && !darks.length) mid.push(down.shift());
+  if (useMiddle && !mid.length && up.length === 1 && down.length === 1 && !lights.length && !darks.length) mid.push(down.shift());
   var extra = lights.concat(darks);
   if (extra.length === 1 && up.length + down.length + mid.length >= 2) {
     var pool = [];
@@ -105,6 +135,14 @@ function fillColumn(chords, aboveCap, belowCap, useMiddle) {
 
 function countOf(body) { return body.up.length + body.down.length + (body.mid ? body.mid.length : 0); }
 
+// Two chords in a column with no white key sit on the middle row and the
+// row beside it. They do not leave the middle empty between them.
+function closeMiddle(body) {
+  body.mid = body.mid || [];
+  if (!body.mid.length && body.up.length === 1 && body.down.length === 1) body.mid.push(body.down.shift());
+  return body;
+}
+
 export function songStackPlan(steps, maxRows) {
   var rows = maxRows > 1 ? Math.min(5, maxRows) : 5;
   var caps = seatCap(rows);
@@ -119,6 +157,7 @@ export function songStackPlan(steps, maxRows) {
     if (seen[id]) return;
     seen[id] = 1;
     s = Object.assign({ _i: i }, s);
+    if (sameAsScaleChip(s)) return;
     if (SCALE.indexOf(s.hc) >= 0) (scaleGroups[s.hc] || (scaleGroups[s.hc] = [])).push(s);
     else {
       var pc = wrap12(s.item.rootPc);
@@ -150,18 +189,18 @@ export function songStackPlan(steps, maxRows) {
     return x;
   }
   function pushBody(hc, kind, note, body) {
+    if (!note) closeMiddle(body);
     if (!countOf(body)) return;
     specs.push({ hc: hc, kind: kind, hasNote: note, up: body.up, down: body.down, mid: body.mid || [] });
   }
   Object.keys(spills).forEach(function (gap) {
     var parts = spills[gap].slice().sort(function (a, b) { return a.hc - b.hc; });
     if (parts.length === 1) {
-      var rest = sortBands(parts[0].chords), n = 0, beside = true;
+      var rest = sortBands(parts[0].chords), n = 0;
       while (rest.length) {
-        var body = fillColumn(rest, aboveCap, belowCap, !beside);
+        var body = fillColumn(rest, aboveCap, belowCap, true);
         pushBody(claim(+gap + n * 0.5), "spill", false, body);
         rest = body.extra;
-        beside = false;
         n++;
       }
       return;
@@ -302,7 +341,7 @@ export function songStackTemplate(lanes) {
     var name = list[i];
     if (i === 0) out += "[" + name + "-start g-start] ";
     else out += "[" + list[i - 1] + "-end " + name + "-start] ";
-    out += "minmax(0, 1fr) ";
+    out += "minmax(44px, 1fr) ";
     if (i === list.length - 1) out += "[" + name + "-end g-end]";
   }
   return out;

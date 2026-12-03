@@ -15,7 +15,7 @@ globalThis.document = new Proxy(realDoc, { get: (t, k) => k === 'getElementById'
 const S = await import(`../../js/state.js?v=${V}`); S.boot();
 const U = await import(`../../js/songs/upload.js?v=${V}`); U.boot();
 const songApi = await import(`../../js/songs/song.js?v=${V}`);
-const { songStackPlan, songChordKey, songBand, songRowsThatFit, pitchColumns, pitchScrolls, rootColumn, SONG_GAP } = await import(`../../js/songs/gridplan.js?v=${V}`);
+const { songStackPlan, songChordKey, songBand, songRowsThatFit, pitchColumns, pitchScrolls, rootColumn, SONG_GAP, sameAsScaleChip, playedNotes, songStackTemplate } = await import(`../../js/songs/gridplan.js?v=${V}`);
 
 const SCALE = [1, 3, 5, 7, 9, 11, 13];
 const VIEWPORTS = [[360, 640], [384, 700], [412, 760], [412, 915], [780, 360], [820, 1180], [1180, 820], [780, 310], [780, 320], [844, 390], [915, 412], [1280, 800], [1440, 900]];
@@ -48,7 +48,12 @@ function distinct(steps) {
 }
 function check(plan, steps, rows) {
   const cap = seats(rows);
-  const songs = distinct(steps);
+  const songs = distinct(steps).filter(s => !sameAsScaleChip(s));
+  for (const s of distinct(steps)) {
+    if (!sameAsScaleChip(s)) continue;
+    const id = s.hc + '|' + songChordKey(s.item);
+    assert.equal(plan.cells[id], undefined, 'white twin still seated ' + id);
+  }
   const placed = new Map();
   for (const s of songs) {
     const id = s.hc + '|' + songChordKey(s.item);
@@ -170,7 +175,8 @@ for (const row of tables) {
 
 test('the 3px gap and the 44px floor', () => {
   const look = readFileSync(new URL('../../css/look.css', import.meta.url), 'utf8');
-  assert.match(look, /#suggest\.ss\.song-on \{ row-gap: 3px; \}/);
+  assert.match(look, /#suggest\.ss\.song-on \{ row-gap: 3px; --ss-gutl: 0px; --ss-gutr: 0px; \}/);
+  assert.match(songStackTemplate(['h', 'n', 's']), /minmax\(44px, 1fr\)/);
   assert.equal(songRowsThatFit(232, 44, 3), 5);
   assert.equal(songRowsThatFit(184, 44, 3), 3);
   assert.equal(pitchScrolls(7 * 44 + 7 * 3, 7, 3), false);
@@ -217,6 +223,80 @@ function songFiles() {
   }
   return out;
 }
+
+test('a chord that sounds like its white key is left out before seating', () => {
+  const twin = step(4, 'major', 5, {}, 'E');
+  twin.item.degree = 1;
+  const seventh = step(4, 'major', 5, { min7: true }, 'E7');
+  seventh.item.degree = 1;
+  const slash = step(4, 'major', 5, { over: 11 }, 'E/B');
+  const minor = step(4, 'minor', 5, {}, 'Em');
+  const white = { rootPc: 4, type: 'major', extensions: ext() };
+  assert.equal(playedNotes(twin.item, 'close'), playedNotes(white, 'close'));
+  assert.equal(playedNotes(twin.item, 'drop'), playedNotes(white, 'drop'));
+  assert.notEqual(playedNotes(seventh.item, 'close'), playedNotes(white, 'close'));
+  assert.notEqual(playedNotes(slash.item, 'close'), playedNotes(white, 'close'));
+  assert.notEqual(playedNotes(minor.item, 'close'), playedNotes(white, 'close'));
+  assert.equal(sameAsScaleChip(twin), true);
+  assert.equal(sameAsScaleChip(seventh), false);
+  assert.equal(sameAsScaleChip(slash), false);
+  assert.equal(sameAsScaleChip(minor), false);
+  const plan = songStackPlan([twin, seventh, slash, minor, twin], 3);
+  check(plan, [twin, seventh, slash, minor, twin], 3);
+  assert.equal(plan.cells['5|' + songChordKey(twin.item)], undefined);
+  const labels = plan.columns.flatMap(c => c.chords.map(ch => ch.label));
+  assert.equal(labels.includes('E'), false);
+  assert.deepEqual(labels.slice().sort(), ['E/B', 'E7', 'Em']);
+  assert.equal(plan.columns.every(c => c.chords.length >= 1), true);
+});
+
+test('a dropped chord highlights and steps on its white key', async () => {
+  const { prog } = await import(`../../js/songs/playback.js?v=${V}`);
+  const { decorateSongGrid } = await import(`../../js/ui/songgrid.js?v=${V}`);
+  const twin = step(4, 'major', 5, {}, 'E');
+  twin.item.degree = 1;
+  twin.rn = 'I';
+  twin.roman = 'I';
+  const again = Object.assign({}, twin, { item: twin.item });
+  const note = {
+    classList: { contains(c) { return c === 'ss-note'; }, add(c) { note.marks.push(c); }, remove() {} },
+    _tc: { item: twin.item, hc: 5, row: 'scale' },
+    marks: []
+  };
+  const el = {
+    querySelectorAll: () => [],
+    classList: { add() {}, remove() {}, contains() { return false; } },
+    style: { setProperty() {}, removeProperty() {} }
+  };
+  prog.steps = [twin, again];
+  prog.targets = [];
+  const plan = songStackPlan(prog.steps, 3);
+  const out = decorateSongGrid(el, [], [note], plan.lanes, plan);
+  assert.equal(plan.cells['5|' + songChordKey(twin.item)], undefined);
+  assert.equal(prog.targets[0], note);
+  assert.equal(prog.targets[1], note);
+  assert.equal(out.groups[0].el, note);
+  prog.cur = 0;
+  note.classList.add('pg-on');
+  assert.ok(note.marks.includes('pg-on'));
+});
+
+test('a two-chord spill column uses the middle row', () => {
+  const steps = [
+    step(4, 'major', 5, {}, 'L0'),
+    step(4, 'major', 5, { min7: true }, 'L1'),
+    step(4, 'major', 5, { maj7: true }, 'L2'),
+    step(4, 'major', 5, { nine: true }, 'L3')
+  ];
+  const plan = songStackPlan(steps, 3);
+  const spill = plan.columns.find(c => c.kind === 'spill');
+  assert.ok(spill, 'expected a spill column');
+  assert.equal(spill.hasNote, false);
+  assert.equal(spill.chords.length, 2);
+  assert.ok(spill.chords.some(ch => ch.row === 'n'), spill.chords.map(ch => ch.row).join(','));
+  const rows = spill.chords.map(ch => plan.lanes.indexOf(ch.row)).sort((a, b) => a - b);
+  assert.equal(rows[1], rows[0] + 1, 'the two chords leave the middle empty');
+});
 
 test('every repo song at every standard viewport keeps the plan properties', () => {
   const files = songFiles();

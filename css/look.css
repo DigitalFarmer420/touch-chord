@@ -398,6 +398,7 @@ html:where(:not(.kv)) #suggest.ss.ss-pan-l.ss-pan-r {
    that chip is only one column wide. */
 html.expert:is(.lay-phone-port, .lay-phone-land):where(:not(.kv)) #suggest.ss.gutl { --ss-gutl: minmax(22px, 1fr); }
 html.expert:is(.lay-phone-port, .lay-phone-land):where(:not(.kv)) #suggest.ss.gutr { --ss-gutr: minmax(22px, 1fr); }
+html.expert:is(.lay-phone-port, .lay-phone-land):where(:not(.kv)) #suggest.ss.song-on { --ss-gutl: 0px; --ss-gutr: 0px; }
 html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-2,
 html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-3,
 html.expert.lay-phone-land:where(:not(.kv)):is(:has(#xSrc.x-mode-song), :has(#xSrc.x-mode-prog)) #suggest.ss.song-rows-4 {
@@ -440,7 +441,7 @@ html.simple.lay-phone-port:where(:not(.kv)) #suggest.ss.song-on.song-rows-2 {
    1.5px on each side is 3px between neighbours. The row gap is the same 3px,
    and songRowsThatFit counts it so the 44px rows still fit. */
 html.simple:where(:not(.kv)) #suggest.ss.song-on,
-html.expert:where(:not(.kv)) #suggest.ss.song-on { row-gap: 3px; }
+html.expert:where(:not(.kv)) #suggest.ss.song-on { row-gap: 3px; --ss-gutl: 0px; --ss-gutr: 0px; }
 html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-chip,
 html.simple:where(:not(.kv)) #suggest.ss.song-on .ss-note,
 html.expert:where(:not(.kv)) #suggest.ss.song-on .ss-chip,

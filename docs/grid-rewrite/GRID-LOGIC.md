@@ -7,15 +7,17 @@ The screen draws the plan. Sustain stays on the left, outside the grid.
 ## Plain version
 
 1. Each white key has one column.
-2. Light chords sit above the white key. Dark chords sit below it.
-3. A column holds as many chords as the screen has open rows. The white key uses one of those rows.
-4. An out-of-key root puts every one of its chords in the next white key that has room: the higher neighbour first, then the lower one. If both are full, that root gets its own column. The chords stay together, and nothing already seated moves.
-5. A column with no chip is removed. A white key stays.
-6. The gap between chips is 3px, a column is at least 44px wide, and every chip in the grid has the same height.
+2. A song chord that sounds the same as the white key in its column is left out, before any chord is seated. The white key plays it. A slash bass, an added tone, or a different quality stays.
+3. Light chords sit above the white key. Dark chords sit below it.
+4. A column holds as many chords as the screen has open rows. The white key uses the middle row. A column with no white key uses that middle row too, including a spill of two chords.
+5. An out-of-key root puts every one of its chords in the next white key that has room: the higher neighbour first, then the lower one. If both are full, that root gets its own column. The chords stay together, and nothing already seated moves.
+6. A column with no chip is removed. A white key stays. The gap between chips is 3px, a column is at least 44px wide, a row is at least 44px tall, and the side gutters are closed. Every chip in the grid has the same height.
 
 ## Detail
 
 Light means major, maj7, add9, or a plain dominant 7. Dark means minor, sus, dim, or an altered tone (♭9, ♯9, ♭5, ♯5). A plain 7 is light. Colour does not pick the row. A slash chord uses its root, not its bass. The same chord played again is one chip. A chord with no root is skipped.
+
+**Same sound as the white key.** This runs before seating, so a chord that is left out frees its seat. The white key plays the plain triad of its scale degree, in the same voicing and the home octave, with the root as the bass. A song chord is left out only when those sounding notes match, including the bass. A slash bass, an added tone, or a different quality sounds different, so that chord stays. The song still plays the chord that was left out. The current-chord marker and the Next step land on the white key.
 
 The seven columns are the scale pitch classes, low to high, left to right. The higher neighbour is the white key on the right. The lower neighbour is the one on the left. The two ends are not neighbours.
 
@@ -32,7 +34,7 @@ Closer to the white key comes first. Earlier chords of the same side sit closer 
 
 **Scale roots first.** Light chords take the seats above. Dark chords take the seats below. A chord that does not fit on its own side takes a free seat on the other side. Chords past the column's count spill into a new column beside that white key. If only one chord would spill and the home column still has two or more, the home chord furthest from the white key goes with it. The home column is never left empty. If two home chords are equally far, the one on its non-preferred side moves; if still tied, the later one moves.
 
-A spill beside a white key does not use the white-key row for a chord. If only one root spills into that gap, it may use the seats above and the seats below. If both neighbours spill, the higher root uses the seats above and the lower root uses the seats below. Anything past that goes to a further column, which may use the middle row. A one-chord remainder takes one chord from the previous column when that column keeps at least one.
+A column with no white key uses the middle row, including a spill column that holds two chords. Those two sit on the middle row and the row next to it. If only one root spills into a gap, it may use the seats above, the middle, and the seats below. If both neighbours spill, the higher root uses the seats above and the lower root uses the seats below, and the middle row is used when two chords would otherwise leave it empty. Anything past that goes to a further column, which also uses the middle row. A one-chord remainder takes one chord from the previous column when that column keeps at least one.
 
 **Out-of-key roots after that.** Walk left to right. On the far left of the white keys, and on the far right, the root nearer the white keys goes first. Each root tries the higher neighbour, then the lower one. A root left of every white key has only the leftmost. A root right of every white key has only the rightmost.
 
@@ -40,7 +42,7 @@ Room means free chord seats above and below, counted together. The white key is 
 
 **Then delete every column that has no chip.** A white key with no song chord stays.
 
-Chips in one column are the same height. The sideways gap is 1.5px of margin on each chip, so a chip that spans two tracks is not split. The grid scrolls sideways only when the columns, at 44px plus the 3px gap, are wider than the grid.
+Chips in one column are the same height. Every open row is at least 44px tall. The sideways gap is 1.5px of margin on each chip, so a chip that spans two tracks is not split. Side gutters stay closed, so that width goes to the columns. The grid scrolls sideways only when the columns, at 44px plus the 3px gap, are wider than the grid.
 
 ## Illustrations
 
@@ -48,43 +50,31 @@ These tables are one run of the rules above. They are not extra rules. A star is
 
 First song, first appearance: E, G♯m, A, B, G♯, C♯m, E/B, F♯m, A/B, C♯7, G♯7, F, D7, Gm, B♭/C, C, Dm. White keys, low to high: C♯ D♯ E F♯ G♯ A B.
 
-Three rows. The root left of the keys finds the first white key full, so it keeps its own column. The root between the first and second white keys joins the empty higher one. The three-chord white key spills a pair. The two home chords are equally far and both sit on their own side, so the later one moves and the seat above is freed. The next dark out-of-key root crosses onto that seat. Nine columns.
+The plain triads that sound the same as their white keys are left out before seating. Three rows. The root left of the keys joins the first white key, on the free seat below. The root between the 4th and 5th white keys finds the higher one full, so it joins the 4th. Seven columns. No spill.
 
 | | h | white | s |
 |---|---|---|---|
-| own | C* | | |
-| 1 | C♯7 | white | C♯m |
+| 1 | C♯7 | white | C* |
 | 2 | D7* | white | Dm* |
-| 3 | E | white | E/B |
-| 4 | F* | white | F♯m |
-| 5 | Gm* | white | G♯m |
-| spill | G♯ | | G♯7 |
-| 6 | A | white | A/B |
-| 7 | B | white | B♭/C* |
+| 3 | E/B | white | |
+| 4 | F* | white | Gm* |
+| 5 | G♯ | white | G♯7 |
+| 6 | A/B | white | |
+| 7 | B♭/C* | white | |
 
-Four rows. No spill. Every out-of-key root joins. One dark chord crosses onto the only free seat, which is above. Seven columns.
+Four rows. The two light chords on the first white key use both seats above. The dark chord between the 4th and 5th white keys now fits below the 5th. Seven columns.
 
 | | b | h | white | s |
 |---|---|---|---|---|
-| 1 | C* | C♯7 | white | C♯m |
+| 1 | C* | C♯7 | white | |
 | 2 | | D7* | white | Dm* |
-| 3 | E/B | E | white | |
-| 4 | Gm* | F* | white | F♯m |
-| 5 | G♯7 | G♯ | white | G♯m |
-| 6 | A/B | A | white | |
-| 7 | B♭/C* | B | white | |
+| 3 | | E/B | white | |
+| 4 | | F* | white | |
+| 5 | G♯7 | G♯ | white | Gm* |
+| 6 | | A/B | white | |
+| 7 | | B♭/C* | white | |
 
-Five rows. The dark out-of-key chord between the 4th and 5th white keys stays below, on the new lower seat. Seven columns.
-
-| | b | h | white | s | t |
-|---|---|---|---|---|---|
-| 1 | C* | C♯7 | white | C♯m | |
-| 2 | | D7* | white | Dm* | |
-| 3 | E/B | E | white | | |
-| 4 | | F* | white | F♯m | |
-| 5 | G♯7 | G♯ | white | G♯m | Gm* |
-| 6 | A/B | A | white | | |
-| 7 | B♭/C* | B | white | | |
+Five rows draw the same four. The extra seat below is unused, so that row is not opened. Seven columns.
 
 Second song, no out-of-key root. First appearance: E♭maj7, G7♯9, Cm9, Fm7♭5, Gm7, Fm7, B♭13, A♭maj7, A♭m9, Cm7, Dm7♭5. Three rows and four rows draw the same three rows, because four rows still have one seat below and the extra row above is unused. Five rows put both dark chords of a pair below. Seven columns either way.
 
@@ -99,4 +89,4 @@ These are the choices the planner uses until a later answer changes them.
 5. The left-hand root is seated first. On the far left or far right, the root closer to the white keys goes first. Default: yes.
 6. Four open rows means two seats above and one below. Default: yes.
 7. A white key with no song chord stays. A column with zero chips is deleted. Default: yes.
-8. One root spilling into a gap may use both sides. Two roots spilling into one gap each keep their own side, higher root above. Default: yes.
+8. One root spilling into a gap may use both sides and the middle row. Two roots spilling into one gap each keep their own side, higher root above, and a two-chord column uses the middle row. Default: yes.
