@@ -1997,7 +1997,7 @@ const DMAJ_CHORDS = ['C', 'Dm7', 'E7', 'F', 'Gmaj7', 'Am7', 'Cm', 'Dm', 'Em7', '
 const DMAJ_SONG = songJson('toidaidot', 'D', 'major', DMAJ_CHORDS);
 // A plain triad of the key is the white key, so these chords add a tone and stay in the grid.
 const FIT_SONG = songJson('Neighbours', 'C', 'major', ['Fmaj7', 'G7', 'Am7']);
-const NORMAL_SONG = songJson('Four', 'C', 'major', ['Cmaj7', 'F', 'G7', 'Am']);
+const NORMAL_SONG = songJson('Four', 'C', 'major', ['Cmaj7', 'F', 'G7', 'Am7']);
 
 async function rootStack(page) {
   return page.evaluate(() => {
