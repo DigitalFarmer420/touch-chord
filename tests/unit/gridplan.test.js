@@ -159,12 +159,16 @@ test('every repo song seats each kept chord once', () => {
     songs++;
     for (const [w, h] of VIEWPORTS) {
       const box = w > h ? Math.max(44, h - 222) : Math.max(44, h - 450);
-      const rows = Math.max(2, fit.songRowsThatFit(box, 44, fit.SONG_GAP));
+      const open = fit.songRowsThatFit(box, 44, fit.SONG_GAP);
+      assert.ok(open * 44 + (open - 1) * fit.SONG_GAP <= box + 0.5, w + 'x' + h + ' rows ' + open + ' past ' + box);
+      const rows = Math.max(2, open);
       check(plan.songStackPlan(song.steps, rows, song.key), song.steps, rows, song.key);
     }
   }
   assert.ok(songs >= 2);
   assert.equal(fit.SONG_GAP, 3);
+  assert.equal(fit.songRowsThatFit(181, 44, fit.SONG_GAP), 3);
+  assert.ok(4 * 44 + 3 * fit.SONG_GAP > 181);
   assert.match(fit.songStackTemplate(['h', 'n', 's']), /minmax\(44px, 1fr\)/);
   const slots = fit.pitchColumns([0]).slots;
   for (const hc of SCALE) assert.ok(slots.includes(hc));

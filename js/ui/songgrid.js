@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.12.03.2";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, pitchScrolls, SONG_GAP, songStackPlan, songStackTemplate, songChordKey, planLayoutText, sameAsScaleChip } from "../songs/jam.js?v=2026.12.03.2";
-import { sameChord } from "../songs/presets.js?v=2026.12.03.2";
-import { upSelected } from "../songs/song.js?v=2026.12.03.2";
-import { state, shared, scheduleSave } from "../state.js?v=2026.12.03.2";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.03.2";
+import { prog } from "../songs/playback.js?v=2026.12.03.3";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, pitchScrolls, SONG_GAP, songStackPlan, songStackTemplate, songChordKey, planLayoutText, sameAsScaleChip } from "../songs/jam.js?v=2026.12.03.3";
+import { sameChord } from "../songs/presets.js?v=2026.12.03.3";
+import { upSelected } from "../songs/song.js?v=2026.12.03.3";
+import { state, shared, scheduleSave } from "../state.js?v=2026.12.03.3";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.03.3";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -404,8 +404,10 @@ export function songPackRows(el, steps, key) {
   var root = document.documentElement;
   if (root.classList.contains("kv")) return { name: null, rows: null, plan: null };
   if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land") && !root.classList.contains("lay-pad-port") && !root.classList.contains("lay-pad-land")) return { name: null, rows: null, plan: null };
-  var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
-  var fit = songRowsThatFit(el.clientHeight, 44, gap);
+  // Song rows use the 3px gap. The class that sets it is applied after this
+  // measure, so the computed gap is still 0 and four 44px rows would be 4px
+  // taller than the grid.
+  var fit = songRowsThatFit(el.clientHeight, 44, SONG_GAP);
   var plan = songStackPlan(steps, fit < 2 ? 2 : fit, key);
   lastPlan = plan;
   if (!plan.total) return { name: null, rows: null, plan: null };
