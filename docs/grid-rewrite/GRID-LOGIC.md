@@ -48,7 +48,7 @@ These tables are one run of the rules above. They are not extra rules. A star is
 
 First song, first appearance: E, G♯m, A, B, G♯, C♯m, E/B, F♯m, A/B, C♯7, G♯7, F, D7, Gm, B♭/C, C, Dm. White keys, low to high: C♯ D♯ E F♯ G♯ A B.
 
-Three rows. The root left of the keys finds the first white key full, so it keeps its own column. The root between the first and second white keys joins the empty higher one. The three-chord white key spills a pair and frees the seat below, which the next out-of-key root takes. Nine columns.
+Three rows. The root left of the keys finds the first white key full, so it keeps its own column. The root between the first and second white keys joins the empty higher one. The three-chord white key spills a pair. The two home chords are equally far and both sit on their own side, so the later one moves and the seat above is freed. The next dark out-of-key root crosses onto that seat. Nine columns.
 
 | | h | white | s |
 |---|---|---|---|
@@ -57,8 +57,8 @@ Three rows. The root left of the keys finds the first white key full, so it keep
 | 2 | D7* | white | Dm* |
 | 3 | E | white | E/B |
 | 4 | F* | white | F♯m |
-| 5 | G♯ | white | Gm* |
-| spill | G♯7 | | G♯m |
+| 5 | Gm* | white | G♯m |
+| spill | G♯ | | G♯7 |
 | 6 | A | white | A/B |
 | 7 | B | white | B♭/C* |
 

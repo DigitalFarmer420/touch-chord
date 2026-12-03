@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.12.02.8";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, pitchScrolls, SONG_GAP, songStackPlan, songStackTemplate, songChordKey, planLayoutText } from "../songs/jam.js?v=2026.12.02.8";
-import { sameChord } from "../songs/presets.js?v=2026.12.02.8";
-import { upSelected } from "../songs/song.js?v=2026.12.02.8";
-import { state, shared, scheduleSave } from "../state.js?v=2026.12.02.8";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.02.8";
+import { prog } from "../songs/playback.js?v=2026.12.03.1";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, pitchScrolls, SONG_GAP, songStackPlan, songStackTemplate, songChordKey, planLayoutText } from "../songs/jam.js?v=2026.12.03.1";
+import { sameChord } from "../songs/presets.js?v=2026.12.03.1";
+import { upSelected } from "../songs/song.js?v=2026.12.03.1";
+import { state, shared, scheduleSave } from "../state.js?v=2026.12.03.1";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.03.1";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -297,7 +297,7 @@ export function applyPitchGrid(el) {
     return at == null ? "" : (at + " / span 2");
   }
   Array.prototype.forEach.call(el.querySelectorAll(".ss-note, .ss-chip"), function (n) {
-    if (!n._tc || n.closest(".ss-share")) return;
+    if (!n._tc || n.closest(".ss-share") || n.classList.contains("ss-off")) return;
     var c = col(n._tc.hc);
     if (c) n.style.gridColumn = c;
   });
