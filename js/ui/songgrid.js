@@ -404,10 +404,8 @@ export function songPackRows(el, steps, key) {
   var root = document.documentElement;
   if (root.classList.contains("kv")) return { name: null, rows: null, plan: null };
   if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land") && !root.classList.contains("lay-pad-port") && !root.classList.contains("lay-pad-land")) return { name: null, rows: null, plan: null };
-  // Song rows use the 3px gap. The class that sets it is applied after this
-  // measure, so the computed gap is still 0 and four 44px rows would be 4px
-  // taller than the grid.
-  var fit = songRowsThatFit(el.clientHeight, 44, SONG_GAP);
+  var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+  var fit = songRowsThatFit(el.clientHeight, 44, gap);
   var plan = songStackPlan(steps, fit < 2 ? 2 : fit, key);
   lastPlan = plan;
   if (!plan.total) return { name: null, rows: null, plan: null };

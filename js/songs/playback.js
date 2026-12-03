@@ -154,6 +154,7 @@ export function progDecorate(el, model) {
   });
   var occ, groups;
   if (songMode) {
+    el.classList.add("song-on");
     el.style.removeProperty("grid-template-rows");
     // Unplayed style chords do not reserve a cell. Every played chord gets its own.
     // A short portrait grid cannot hold five 44px rows, so the extra chords go to

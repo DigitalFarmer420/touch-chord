@@ -2089,7 +2089,12 @@ async function chipBox(page) {
       tops[minor(e._tc.item) ? 'minor' : 'happy'].push(e.getBoundingClientRect().top);
     });
     const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-    return { min: Math.min(...hs), max: Math.max(...hs), mid: hs.reduce((a, b) => a + b, 0) / hs.length, happyTop: avg(tops.happy), minorTop: avg(tops.minor), gridH: g ? g.clientHeight : 0, rows: rows };
+    const gr = g ? g.getBoundingClientRect() : null;
+    const over = gr ? nodes.filter(e => {
+      const r = e.getBoundingClientRect();
+      return r.top < gr.top - 1 || r.bottom > gr.bottom + 1;
+    }).length : 0;
+    return { min: Math.min(...hs), max: Math.max(...hs), mid: hs.reduce((a, b) => a + b, 0) / hs.length, happyTop: avg(tops.happy), minorTop: avg(tops.minor), gridH: g ? g.clientHeight : 0, rows: rows, over: over };
   });
 }
 
@@ -2134,6 +2139,7 @@ async function simpleChordParity(browser, port) {
           const box = await chipBox(page);
           if (!box) bad.push(vp + ' ' + mode + ' ' + song.name + ' no chips');
           else if (box.max - box.min > 1.05) bad.push(vp + ' ' + mode + ' ' + song.name + ' height ' + box.min.toFixed(1) + '..' + box.max.toFixed(1));
+          if (box && box.over) bad.push(vp + ' ' + mode + ' ' + song.name + ' ' + box.over + ' chips outside the grid');
           if (song.name === 'D major' && box) flowH[vp + mode] = box.mid;
           if (song.name === 'D major' && (vp === '780x360' || vp === '360x640' || vp === '780x310' || vp === '780x320') && box) {
             const order = await pairOrder(page);
