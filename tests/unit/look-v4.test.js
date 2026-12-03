@@ -91,10 +91,11 @@ test('Lock is docked inside the progression and song selectors (same buttons, sa
 test('Simple sideways: 296px two-column panel, controls at least 40px; Upload hints are neutral', () => {
   assert.match(LOOK, /html\.simple\.lay-phone-land:where\(:not\(\.kv\)\) #app \{ grid-template-columns: 296px minmax\(0, 1fr\) auto !important;/);
   assert.match(LOOK, /\.now-col \{ display: grid !important; grid-template-columns: 96px minmax\(0, 1fr\);/);
-  for (const [sel, px] of [['.kk-mode', 40], ['#prog .pg-btn', 48], ['#styles button', 40], ['.kk-root', 44]]) {
+  for (const [sel, px] of [['.kk-mode', 40], ['#styles button', 40], ['.kk-root', 44]]) {
     const m = new RegExp(`html\\.simple\\.lay-phone-land:where\\(:not\\(\\.kv\\)\\) ${sel.replace(/[.#]/g, '\\$&')} \\{ (min-)?height: (\\d+)px`).exec(LOOK);
     assert.ok(m && +m[2] >= px, sel);
   }
+  assert.match(LOOK, /#prog \.pg-btn \{ height: 100% !important; max-height: 48px !important; min-height: 0 !important; \}/);
   assert.match(HTML, /id="upTitle"[^>]*placeholder="Song title"/);
   assert.match(HTML, /id="upArtist"[^>]*placeholder="Artist"/);
   assert.doesNotMatch(HTML, /Hotel California|Eagles/);

@@ -115,6 +115,13 @@ test('iPad layers: floors only, no upper caps (big windows keep growing; Sound /
   assert.match(sp, /--sh: max\(0\.75px, calc\(calc\(100 \* var\(--tc-dvh\)\) \/ 820\)\)/);
 });
 
+test('Simple phone landscape: Song | Progressions and the style pills match the 44px Simple and ? row', () => {
+  const ex = read('css/expert.css'), look = read('css/look.css');
+  assert.match(ex, /html\.simple\.lay-phone-land #xTog \{ flex: 0 0 auto; height: 44px; min-height: 44px; \}/);
+  assert.match(look, /html\.simple\.lay-phone-land:where\(:not\(\.kv\)\) #styles button \{ min-height: 44px !important; height: 44px !important;/);
+  assert.match(look, /html\.simple:where\(:not\(\.kv\)\) #styles:not\(\.more\) \{ -webkit-mask-image: none; mask-image: none; \}/);
+});
+
 test('iPad Expert help circle uses the top-row height, not a shorter 44px circle', () => {
   const ex = read('css/expert.css');
   assert.match(ex, /--xl-help: max\(44px, var\(--xl-row\)\)/);

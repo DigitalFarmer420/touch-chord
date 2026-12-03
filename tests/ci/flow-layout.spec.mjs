@@ -7,6 +7,8 @@
 // Matrix: Kids, Simple, Expert; Song and Progressions; Piano and Guitar; with lyrics (Anh Đã Ổn Hơn, Eb)
 // and without; a long song (All I Ask) and a 6-row chord grid; menus and sheets open.
 // Viewports: 360x640, 384x700, 412x760, 412x915, 780x360, 820x1180, 1180x820, plus 390x844 and 360x780.
+// Simple also gets a row-height and overflow check at 780x310, 780x320, 844x390, 915x412,
+// 768x1024, 834x1194, 1024x768, 1194x834, 1280x800 and 1440x900. WebKit covers the iPad sizes.
 // WebKit (iPad Safari's layout engine, not iPadOS itself): 820x1180, 1180x820, 768x1024, 834x1194,
 // Simple and Expert, the 11-chord D-major song. Equal chip heights within 1px, and no page overflow.
 //
@@ -1040,6 +1042,67 @@ async function simplePass(page, vp) {
     await measure(page, vp, 'simple-mode-sheet');
     await closeSheets(page);
   }
+  await simpleRows(page, vp);
+}
+
+// Simple flow layout. The pill, the mode chip and ? share a height. Next and Play share a height.
+// Style pills share a height with each other. The page does not scroll, and a control outside the
+// chord grid does not leave the screen. Inner Song | Progressions segments stay inset in the pill.
+async function simpleRows(page, vp) {
+  const issues = await page.evaluate(() => {
+    const shown = e => {
+      if (!e || e.hidden || (e.closest && e.closest('[hidden]'))) return false;
+      const s = getComputedStyle(e);
+      if (s.display === 'none' || s.visibility === 'hidden') return false;
+      const r = e.getBoundingClientRect();
+      return r.width >= 1 && r.height >= 1;
+    };
+    const height = e => e.getBoundingClientRect().height;
+    const spread = (name, els) => {
+      const hs = els.filter(shown).map(height);
+      if (hs.length < 2) return null;
+      const min = Math.min.apply(null, hs), max = Math.max.apply(null, hs);
+      if (max - min > 1) return { kind: 'row', el: name, detail: name + ' ' + min.toFixed(1) + '–' + max.toFixed(1) };
+      return null;
+    };
+    const bad = [];
+    const top = spread('top row', ['#xTog', '#modeChip', '#howtoBtn'].map(s => document.querySelector(s)));
+    if (top) bad.push(top);
+    const go = spread('Next / Play', ['#prog .pg-step', '#prog .pg-song'].map(s => document.querySelector(s)));
+    if (go) bad.push(go);
+    const pills = spread('style pills', [...document.querySelectorAll('#styles button')]);
+    if (pills) bad.push(pills);
+    const de = document.documentElement;
+    if (de.scrollWidth > de.clientWidth + 1 || de.scrollHeight > de.clientHeight + 1) {
+      bad.push({ kind: 'viewport', el: 'html', detail: 'page scrolls ' + (de.scrollWidth - de.clientWidth) + '×' + (de.scrollHeight - de.clientHeight) });
+    }
+    return bad;
+  });
+  const layout = await page.evaluate(MEASURE);
+  for (const issue of layout) {
+    const grid = (issue.el && (issue.el.indexOf('#suggest') >= 0 || issue.el.indexOf('ss-chip') >= 0))
+      || (issue.detail && issue.detail.indexOf('#suggest') >= 0);
+    if (grid && issue.kind !== 'viewport') continue;
+    issues.push(issue);
+  }
+  add(vp, 'simple-rows', issues);
+  if (issues.length) await shot(page, vp + ' simple-rows');
+}
+
+async function simpleCover(page, vp) {
+  await boot(page, 'test=1&hour=12');
+  const mode = await page.evaluate(() => document.documentElement.classList.contains('simple') && !document.documentElement.classList.contains('expert') ? 'simple' : 'other');
+  if (mode !== 'simple') {
+    await page.evaluate(() => {
+      const chips = [...document.querySelectorAll('.mode-chip')].filter(e => e.getClientRects().length);
+      if (chips[0]) chips[0].click();
+    });
+    await page.waitForSelector('#modeSheet:not([hidden])', { timeout: 5000 });
+    await page.locator('#msMode button[data-mode="simple"]').click();
+    await page.waitForFunction(() => document.documentElement.classList.contains('simple') && !document.documentElement.classList.contains('expert'));
+    await page.waitForTimeout(150);
+  }
+  await simpleRows(page, vp);
 }
 
 async function kidsPass(page, vp) {
@@ -2873,6 +2936,20 @@ try {
   }
   await simpleChordParity(browser, port);
   await ipadGrid(browser, port);
+  for (const [w, h] of [[780, 310], [780, 320], [844, 390], [915, 412], [768, 1024], [834, 1194], [1024, 768], [1194, 834], [1280, 800], [1440, 900]]) {
+    const vp = w + 'x' + h;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1300, isMobile: w < 1300, deviceScaleFactor: 1 });
+    ctx._flowPort = port;
+    await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
+    const page = await ctx.newPage();
+    page.context()._flowPort = port;
+    try { await simpleCover(page, vp); }
+    catch (err) {
+      add(vp, 'simple-cover', [{ kind: 'thrown', el: 'runner', detail: String(err && err.message || err).split('\n')[0].slice(0, 180) }]);
+    }
+    await ctx.close();
+    console.log(vp + ' simple  ' + hits.filter(x => x.vp === vp && x.state === 'simple-rows').length + ' hits');
+  }
   await webkitIpadChips(port);
 } finally {
   await browser.close();
