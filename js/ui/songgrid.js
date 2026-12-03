@@ -1,12 +1,12 @@
 // Loaded song: the grid shows the chords the song plays. Other style pads are taken
 // out of the layout (they do not hold a cell). Jam, the circle and the dashed extras,
 // is still in this file but off unless JAM_IN_SONG is set true. Kids is not touched.
-import { prog } from "../songs/playback.js?v=2026.12.02.5";
-import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, songStackPlan, songStackTemplate, songChordKey } from "../songs/jam.js?v=2026.12.02.5";
-import { sameChord } from "../songs/presets.js?v=2026.12.02.5";
-import { upSelected } from "../songs/song.js?v=2026.12.02.5";
-import { state, shared, scheduleSave } from "../state.js?v=2026.12.02.5";
-import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.02.5";
+import { prog } from "../songs/playback.js?v=2026.12.03.3";
+import { jamRank, takeJam, songChordList, sameSongChord, chordFamily, songGridOn, songMood, songChipFace, songBand, songRowsThatFit, pitchColumns, pitchScrolls, SONG_GAP, songStackPlan, songStackTemplate, songChordKey, planLayoutText, sameAsScaleChip } from "../songs/jam.js?v=2026.12.03.3";
+import { sameChord } from "../songs/presets.js?v=2026.12.03.3";
+import { upSelected } from "../songs/song.js?v=2026.12.03.3";
+import { state, shared, scheduleSave } from "../state.js?v=2026.12.03.3";
+import { STRIP_QUAL, styleDegreeQual, wireStripTap, prettyAcc, stripLabel } from "./strip.js?v=2026.12.03.3";
 
 var ROWN = { bright: "b", happy: "h", sad: "s", tension: "t" };
 
@@ -192,22 +192,25 @@ export function groupShares(el) {
 export function sizePitchColumns(el) {
   if (!el) return;
   var halves = +(el.dataset.pitchHalves || 0);
-  if (!(halves > 14)) {
+  var song = el.classList.contains("song-on");
+  if (!(halves > 14) && !song) {
     el.classList.remove("ss-pitch");
     el.style.removeProperty("grid-template-columns");
     el.style.removeProperty("overflow-x");
     return;
   }
+  if (!(halves > 0)) return;
   el.classList.add("ss-pitch");
   var lbl = el.querySelector(".ss-lbl");
   var room = el.clientWidth - (lbl ? lbl.offsetWidth : 0);
   if (room < 80) return;
   var slots = halves / 2;
-  var chip = slots > 0 ? room / slots : 0;
-  var min = chip >= 44 ? 0 : 22;
+  var gap = song ? SONG_GAP : 0;
+  var scroll = pitchScrolls(room, slots, gap);
+  var min = scroll ? (44 + gap) / 2 : 0;
   el.style.setProperty("--song-halves", String(halves));
   el.style.setProperty("grid-template-columns", "var(--ss-lbl) 0px repeat(" + halves + ", minmax(" + min + "px, 1fr)) 0px", "important");
-  if (min > 0) el.style.setProperty("overflow-x", "auto", "important");
+  if (scroll) el.style.setProperty("overflow-x", "auto", "important");
   else el.style.removeProperty("overflow-x");
 }
 
@@ -296,7 +299,7 @@ export function applyPitchGrid(el) {
     return at == null ? "" : (at + " / span 2");
   }
   Array.prototype.forEach.call(el.querySelectorAll(".ss-note, .ss-chip"), function (n) {
-    if (!n._tc || n.closest(".ss-share")) return;
+    if (!n._tc || n.closest(".ss-share") || n.classList.contains("ss-off")) return;
     var c = col(n._tc.hc);
     if (c) n.style.gridColumn = c;
   });
@@ -387,17 +390,24 @@ function chordPackKey(item) {
   return bits.join("|");
 }
 
-// As many rows as the busiest root column needs, and never more than 5.
-// A short grid opens fewer rows so each one can stay at 44px; the chords
-// that no longer have a row share the edge cell instead of covering the piano.
-export function songPackRows(el, steps) {
+// The plan the screen last painted. The test hook dumps this, so a screenshot
+// and its text layout describe the same grid.
+var lastPlan = null;
+export function lastSongPlan() { return lastPlan; }
+export function songPlanText() { return planLayoutText(lastPlan); }
+
+// As many rows as the busiest column needs, and never more than the rows that
+// fit at 44px (five at most). A chord that does not fit spills to the next
+// column. It does not share a cell, and it does not cover the piano.
+export function songPackRows(el, steps, key) {
   if (!el || !el.clientHeight) return { name: null, rows: null, plan: null };
   var root = document.documentElement;
   if (root.classList.contains("kv")) return { name: null, rows: null, plan: null };
   if (!root.classList.contains("lay-phone-port") && !root.classList.contains("lay-phone-land") && !root.classList.contains("lay-pad-port") && !root.classList.contains("lay-pad-land")) return { name: null, rows: null, plan: null };
   var gap = parseFloat(getComputedStyle(el).rowGap) || 0;
   var fit = songRowsThatFit(el.clientHeight, 44, gap);
-  var plan = songStackPlan(steps, fit < 2 ? 2 : fit);
+  var plan = songStackPlan(steps, fit < 2 ? 2 : fit, key);
+  lastPlan = plan;
   if (!plan.total) return { name: null, rows: null, plan: null };
   return { name: "song-stack", rows: plan.lanes, plan: plan, template: songStackTemplate(plan.lanes) };
 }
@@ -414,6 +424,18 @@ export function decorateSongGrid(el, chipEls, noteEls, rows, planIn) {
         prog.targets[i] = groups[g].el;
         return;
       }
+    }
+    // Same sounding notes as the white key: no second chip. Next, Play and
+    // the current-chord marker use that white key.
+    if (sameAsScaleChip(s, prog.model && prog.model.key)) {
+      var note = null;
+      for (var n0 = 0; noteEls && n0 < noteEls.length; n0++) {
+        if (noteEls[n0]._tc && noteEls[n0]._tc.hc === s.hc) note = noteEls[n0];
+      }
+      if (note && note._tc) claimed.push({ row: note._tc.row, hc: note._tc.hc });
+      groups.push({ el: note, item: s.item, steps: [i] });
+      prog.targets[i] = note;
+      return;
     }
     var tgt = null;
     for (var c = 0; c < chipEls.length && !tgt; c++) {
@@ -440,7 +462,8 @@ export function decorateSongGrid(el, chipEls, noteEls, rows, planIn) {
     groups.push(fresh);
     pending.push(fresh);
   });
-  var plan = planIn || songStackPlan(prog.steps);
+  var plan = planIn || songStackPlan(prog.steps, undefined, prog.model && prog.model.key);
+  lastPlan = plan;
   var placed = { cells: pending.map(function (g) {
     return plan.cells[g.step.hc + "|" + songChordKey(g.step.item)] || { row: "h", hc: g.step.hc, line: "h", stack: 0 };
   }), halves: 14 };
@@ -497,11 +520,13 @@ export function layoutSongGrid(el) {
   var song = songChordList(prog.steps);
   var list = Array.prototype.slice.call(chips);
   list.forEach(function (c) {
+    // Scale chips are not in this list. They stay visible on the middle row.
+    if (c.classList.contains("ss-note")) return;
     var matched = null;
     for (var si = 0; si < prog.steps.length; si++) {
       if (sameSongChord(prog.steps[si].item, chipItem(c))) { matched = prog.steps[si]; break; }
     }
-    if (matched) {
+    if (matched && !sameAsScaleChip(matched, prog.model && prog.model.key)) {
       c.classList.add("ss-song");
       paintSongMood(c);
       c.classList.toggle("borrowed", songChipFace(matched).borrowed);

@@ -2,18 +2,18 @@
 // (computeSpec / kbPlace), finger tracking, spec from a finger, sounding / re-sounding a finger, release / lift,
 // the held-chord refresh and the Kids pointer set. Any view (the grown-up keyboard in pads.js, the Kids piano)
 // calls soundFinger(pointerId, keyOf(...)) / liftFinger(pointerId), so sound and timing are the same everywhere.
-import { api as ChordAudio } from "../audio/index.js?v=2026.12.02.5";
-import { keyRootSpell, modeKey, activeKey, keyDegrees, maybeLockKey } from "../keys.js?v=2026.12.02.5";
-import { finalizeOne, armPending } from "../loop.js?v=2026.12.02.5";
-import { setItemState } from "../songs/playback.js?v=2026.12.02.5";
-import { state, loop, fingers, shared } from "../state.js?v=2026.12.02.5";
-import { Theory } from "../theory/index.js?v=2026.12.02.5";
-import { hasDoubleAcc, plainToneName, enharmonicSpell } from "../theory/names.js?v=2026.12.02.5";
-import { wrap12 } from "../theory/quality.js?v=2026.12.02.5";
-import { kbFullMode, kbFullRange, kbWindowMode, kbKeyLayout, kidsTonic, kbChord, kbUpdate, kbScheduleReset } from "./keyboard.js?v=2026.12.02.5";
-import { keyTapMidis, chipRootMidi, chipMidis, keyTapType } from "./kbmath.js?v=2026.12.02.5";
-import { clearStripExt, clearSuggestPreview } from "./strip.js?v=2026.12.02.5";
-import { sustainActive, poolFingerGroup } from "./sustain.js?v=2026.12.02.5";
+import { api as ChordAudio } from "../audio/index.js?v=2026.12.03.3";
+import { keyRootSpell, modeKey, activeKey, keyDegrees, maybeLockKey } from "../keys.js?v=2026.12.03.3";
+import { finalizeOne, armPending } from "../loop.js?v=2026.12.03.3";
+import { setItemState } from "../songs/playback.js?v=2026.12.03.3";
+import { state, loop, fingers, shared } from "../state.js?v=2026.12.03.3";
+import { Theory } from "../theory/index.js?v=2026.12.03.3";
+import { hasDoubleAcc, plainToneName, enharmonicSpell } from "../theory/names.js?v=2026.12.03.3";
+import { wrap12 } from "../theory/quality.js?v=2026.12.03.3";
+import { kbFullMode, kbFullRange, kbWindowMode, kbKeyLayout, kidsTonic, kbChord, kbUpdate, kbScheduleReset } from "./keyboard.js?v=2026.12.03.3";
+import { keyTapMidis, chipMidis, placeChipMidis, keyTapType } from "./kbmath.js?v=2026.12.03.3";
+import { clearStripExt, clearSuggestPreview } from "./strip.js?v=2026.12.03.3";
+import { sustainActive, poolFingerGroup } from "./sustain.js?v=2026.12.03.3";
 
 // The touched key as plain data (from a key element's data-* and its playable state), so any view can sound it.
 export function keyOf(id, pc, midi, degree, borrow, playable) {
@@ -147,11 +147,8 @@ function kbPlace(chord, rootMidi) {
     return chipMidis(chord.midis, kR, ov, Theory.chordIntervals(chord.type, chord.extensions).map(function (iv) { return chord.rootPc + iv; }));
   }
   if (!fromKey && kbKeyLayout()) {   // kb-fix (replaces the v111 D3 nearest-window octave and, on Full, the v85 octave moves):
-    // root = its home-octave key C4..B4 by pitch class (kbmath chipRootMidi: grid rows rise left to right), chord in root
-    // position from it, a slash bass under it (chipMidis). Same notes whatever came before; the window shows it, then snaps back.
-    R = chipRootMidi(chord.rootPc, full ? 0 : ({ low: -12, high: 12, bright: 12 })[chord.voicing] || 0);   // Full: fixed C4..C6 keys, no Voicing octave
-    var tp = Theory.chordIntervals(chord.type, chord.extensions).map(function (iv) { return chord.rootPc + iv; });
-    return chipMidis(chord.midis, R, ov, tp);
+    // The same placement the song grid uses to decide that a chord already sounds as its white key.
+    return placeChipMidis(chord, chord.voicing, !!full).midis;
   }
   var L = ov ? R + ov - 12 : R, seen = {}, out = [];
   (chord.midis || []).forEach(function (m) { var x = L + wrap12(m - L); if (!seen[x]) { seen[x] = 1; out.push(x); } });

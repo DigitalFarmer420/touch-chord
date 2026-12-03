@@ -912,6 +912,7 @@ try {
   // 10px page padding, the style chips are one line with the picked chip in view, the page does not scroll, and the
   // control taps (Sustain, volume, key, Major / Minor, song picker, Next / Play) are >= 44px. Song mode opens only
   // the rows the chords need, so the count is not fixed at five. Every chord the song plays must still have a button.
+  // A chord that sounds the same as its white key is that white key, so the note counts as the button.
   const N20_SONG = readFileSync(join(ROOT, 'tests/fixtures/upload/anh-v13.json'), 'utf8');
   for (const [w, h] of [[360, 640], [390, 664], [412, 732], [412, 780], [700, 900]]) {
     const label = `N20 PR-A ${w}x${h} simple: grid fits with 8px spare, Sustain at the left padding, picked chip in view`;
@@ -947,7 +948,7 @@ try {
         const want = new Map();
         ((window.__prog && window.__prog.steps) || []).forEach(s => { if (s && s.item) want.set(chordKey(s.item), face(s.item)); });
         const have = new Set();
-        document.querySelectorAll('#suggest .ss-chip').forEach(e => {
+        document.querySelectorAll('#suggest .ss-chip, #suggest .ss-note').forEach(e => {
           if (e.classList.contains('ss-off') || !e._tc || !e._tc.item) return;
           const cs = getComputedStyle(e);
           if (cs.display === 'none' || cs.visibility === 'hidden') return;
@@ -1708,8 +1709,8 @@ try {
     for (const mode of ['expert', 'simple', 'kids']) await noteCell(w, h, mode);
   }
 
-  // N62–N64: a gap chord gets its own column, a shared cell pans by touch, and
-  // Simple on a tablet keeps the row height. The full size matrix is in flow-layout.
+  // N62–N64: a gap chord gets its own column, a song spills instead of sharing
+  // a cell, and Simple on a tablet keeps the row height. The full size matrix is in flow-layout.
   const N62_CMIN = JSON.stringify({ contractVersion: '1.3', songs: [{ song: { title: 'C minor', artist: 'QA', year: 2026, key: { tonic: 'C', mode: 'minor', display: 'C minor', confidence: 0.95, source: 'akor' }, capo: 0, sources: [{ id: 'akor', url: 'https://example.com/cmin', title: 'chart', kind: 'chord-chart' }] }, timing: { bpm: 80, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 40, timingSource: 'from-source' }, form: ['verse1'], sections: [{ id: 'verse1', type: 'verse', bars: ['Cm', 'Fm', 'Gm', 'Ab', 'Bb', 'Bm', 'Am', 'A', 'G7'].map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] })) }] }] });
   const N62_DENSE = JSON.stringify({ contractVersion: '1.3', songs: [{ song: { title: 'Dense', artist: 'QA', year: 2026, key: { tonic: 'C', mode: 'major', display: 'C major', confidence: 0.95, source: 'akor' }, capo: 0, sources: [{ id: 'akor', url: 'https://example.com/dense', title: 'chart', kind: 'chord-chart' }] }, timing: { bpm: 90, bpmConfidence: 0.8, timeSignature: '4/4', durationSeconds: 140, timingSource: 'from-source' }, form: ['verse1'], sections: [{ id: 'verse1', type: 'verse', bars: ['Bb', 'G7', 'A7', 'C', 'F', 'G', 'Am', 'Dm', 'Em', 'D7', 'E7', 'C7', 'Fmaj7', 'Gm', 'Bdim', 'Ab', 'Eb', 'Fm', 'Cm', 'Bb7', 'A', 'D', 'E', 'Bm', 'F#m', 'C#dim', 'Gsus4', 'Dsus4', 'Asus4', 'C/E', 'G/B', 'F/A', 'Bb/D', 'Dm7', 'Am7'].map((chord, i) => ({ bar: i + 1, chords: [{ beat: 1, chord, confidence: 0.9, source: 'akor' }] })) }] }] });
   async function paintedHits(page) {
@@ -1758,7 +1759,7 @@ try {
     } finally { await ctx.close(); }
   }
   async function n63Scroll() {
-    const where = 'N63 780x320 touch-scrolls a shared cell';
+    const where = 'N63 780x320 song spills instead of sharing a cell';
     const { ctx, page } = await n20Fresh(780, 320, where);
     try {
       await boot(page, 'test=1&hour=21&expert=1');
@@ -1766,26 +1767,8 @@ try {
       await page.waitForTimeout(500);
       await page.evaluate(() => { if (window.__setKey) window.__setKey(0, 'major'); });
       await page.waitForTimeout(250);
-      const box = await page.evaluate(() => {
-        const share = [...document.querySelectorAll('#suggest .ss-share')].find(s => s.scrollWidth > s.clientWidth + 8);
-        if (!share) return null;
-        share.scrollLeft = 0;
-        const r = share.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      });
-      if (!box) { record(where, false, 'no shared cell overflows'); return; }
-      const client = await page.context().newCDPSession(page);
-      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y, id: 1 }] });
-      for (let step = 1; step <= 5; step++) {
-        await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x - step * 16, y: box.y, id: 1 }] });
-      }
-      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await page.waitForTimeout(150);
-      const left = await page.evaluate(() => {
-        const share = [...document.querySelectorAll('#suggest .ss-share')].find(s => s.scrollWidth > s.clientWidth + 8);
-        return share ? share.scrollLeft : 0;
-      });
-      record(where, left >= 8, 'scrollLeft ' + left);
+      const shares = await page.evaluate(() => document.querySelectorAll('#suggest.song-on .ss-share').length);
+      record(where, shares === 0, shares ? shares + ' shared cells' : 'no shared cell');
     } catch (err) {
       record(where, false, String(err && err.message || err).split('\n')[0]);
     } finally { await ctx.close(); }

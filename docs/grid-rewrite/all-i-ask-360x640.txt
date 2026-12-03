@@ -1,0 +1,27 @@
+rows: b h n s  (n is the white-key row)
+base: seven white keys, always visible, on row n
+column 1  hc 1  scale  (white key on the middle row)
+  C  (light)
+  C#7  (light)
+  [base]
+column 2  hc 3  scale  (white key on the middle row)
+  D7  (light)
+  [base]
+  Dm  (dark)
+column 3  hc 5  scale  (white key on the middle row)
+  E/B  (light)
+  [base]
+column 4  hc 7  scale  (white key on the middle row)
+  F  (light)
+  [base]
+column 5  hc 9  scale  (white key on the middle row)
+  G#7  (light)
+  G#  (light)
+  [base]
+  Gm  (dark)
+column 6  hc 11  scale  (white key on the middle row)
+  A/B  (light)
+  [base]
+column 7  hc 13  scale  (white key on the middle row)
+  Bb/C  (light)
+  [base]

@@ -1,4 +1,5 @@
 // kb-fix: pure keyboard pitch / quality rules (no DOM), shared by pads.js, keyboard.js and the unit tests.
+import { chordIntervals } from "../theory/chords.js?v=2026.12.03.3";
 function w12(n) { return ((n % 12) + 12) % 12; }
 
 // The keyboard window snaps back to the selected key's tonic this long after a chip / Next /
@@ -28,6 +29,17 @@ export function chipRootMidi(rootPc, vOff) { return 60 + w12(rootPc) + (vOff || 
 // CHORD note, every tone in root..root+11, as key taps). A slash chord (Am7/G, Em/B, C/E) adds its bass
 // note under the chord, inside the octave below the root (rootMidi + over - 12); a bass that is also a
 // chord tone (C/E) stays in the chord too. tonePcs: the chord tones' pitch classes (bass excluded).
+// What a chip, Next, or Play sounds: close position from the home-octave root,
+// the voicing register, and a slash bass under the root. The bass pitch is the
+// one the bass layer plays for that chord. kbPlace uses this for a chip.
+export function placeChipMidis(chord, voicing, fixedHome) {
+  var off = fixedHome ? 0 : (({ low: -12, high: 12, bright: 12 })[voicing || (chord && chord.voicing)] || 0);
+  var rootMidi = chipRootMidi(chord.rootPc, off);
+  var ov = chord.extensions && chord.extensions.over ? w12(chord.extensions.over) : 0;
+  var tones = chordIntervals(chord.type, chord.extensions).map(function (iv) { return chord.rootPc + iv; });
+  return { midis: chipMidis(chord.midis, rootMidi, ov, tones), bass: 48 + w12(chord.rootPc + ov) };
+}
+
 export function chipMidis(chordMidis, rootMidi, overSemis, tonePcs) {
   var ov = w12(overSemis || 0), isTone = {};
   (tonePcs || []).forEach(function (p) { isTone[w12(p)] = 1; });
