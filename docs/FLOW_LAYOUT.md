@@ -23,3 +23,7 @@ Check phone widths, 1024-wide iPad landscape, and laptop widths. 1024 wide is re
 ## 5. The one exception
 
 The keyboard grid is the only exception. Its individual key positions are fixed by design. The chord grid is not an exception: it follows flow layout for its container sizing, and the chips flow inside that measured box. When the measured height cannot hold both the keyboard grid and the controls, the keyboard grid gives up height. The controls stay whole.
+
+## Planned fix
+
+**To do, not yet applied.** The Now chip's chord, notes, and label should grow with the window the way the lyric text already does. On iPad landscape the lyric line is `font-size: calc(var(--x-lh1) * 23 / 25)`. `--x-lh1` and `--x-lh2` are derived from the song-card row `--x-src-h` (`min(25px, (var(--x-src-h) - 25px) * 25 / 65)` and the matching 20/65 line). There is no container query. Tie the Now chip to those same line heights so it tracks the lyric text. Today the sizes are fixed per size class: `css/look.css` lines 49–50 (chord 38px, notes 12px) and `css/expert.css` lines 204–208 (label 9px on landscape).

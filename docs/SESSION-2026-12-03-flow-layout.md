@@ -29,6 +29,8 @@ Examples are from the Expert screen.
 
 Give the Now row and the Sustain row one shared grid, so both use the same column tracks. Make Play and Next the same height as the lyric panel. Review the Now font override in look.css: add iPad sizes after line 50, or drop the generic 12px and 38px.
 
+**To do, not yet applied.** Make the Now chip's chord, notes, and label fluid by tying them to the lyric line heights `--x-lh1` and `--x-lh2`. Those come from the song-card row `--x-src-h` (`min(25px, (var(--x-src-h) - 25px) * 25 / 65)` and the 20/65 pair). The current lyric line is `calc(var(--x-lh1) * 23 / 25)`. There is no container query. That replaces the fixed sizes in `css/look.css` lines 49–50 and `css/expert.css` lines 204–208, so the Now chip and the lyric text track together as the window resizes.
+
 ## 5. Chord grid
 
 `#suggest.ss` is `display: grid`, sized from the space it is given (`height: 100%`, equal `1fr` rows). Chips are `position: relative` and sit in named grid cells from `js/ui/songgrid.js`. They are not absolutely positioned. At 1024 they scale instead of wrapping. Rewriting that container is Crash's PR #116.
@@ -42,5 +44,7 @@ No height breakpoint in the CSS was found that changes the Now chip or its font 
 Vinh's direction: font sizes should grow with the window, not switch at fixed breakpoints.
 
 Measured in the code today: the lyric text already scales with the measured panel height, about 19.5px at 1024×668 up to 23px at 1180×820. The Now chip does not. It is fixed for the whole iPad landscape size class: chord 38px, notes 12px, label 9px, from 780 wide through 1180 wide.
+
+**To do, not yet applied.** Tie the Now chip's chord, notes, and label to the same `--x-lh1` / `--x-lh2` line heights the lyric text already uses (derived from `--x-src-h`, not a container query), instead of the fixed sizes in `css/look.css` lines 49–50 and `css/expert.css` lines 204–208.
 
 Open hypothesis, not confirmed: the oversized Now box with tiny text on the full-screen iPad (absent in a ~780 wide floating window, and not reproducible in headless Chromium) may be a size measured at load that is not measured again on resize. To confirm, a real-iPad screenshot with `?diag=1`. The readout shows the size class, the viewport, and zoom. It does not show `devicePixelRatio` or `visualViewport.scale`. Adding those two lines is a small follow-up.
