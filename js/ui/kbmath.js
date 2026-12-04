@@ -1,5 +1,5 @@
 // kb-fix: pure keyboard pitch / quality rules (no DOM), shared by pads.js, keyboard.js and the unit tests.
-import { chordIntervals } from "../theory/chords.js?v=2026.12.03.4";
+import { chordIntervals } from "../theory/chords.js?v=2026.12.04.1";
 function w12(n) { return ((n % 12) + 12) % 12; }
 
 // The keyboard window snaps back to the selected key's tonic this long after a chip / Next /

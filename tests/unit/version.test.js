@@ -13,11 +13,11 @@ test('every relative import, link, script and image carries ?v=APP_VERSION', () 
   }
   assert.deepEqual(bad, []);
 });
-test('index.html loads boot-early.js (classic) and main.js (module) only', () => {
+test('index.html loads boot-early.js (classic) and main.js (module) only (plus the Cloudflare beacon)', () => {
   const h = readFileSync(root + 'index.html', 'utf8');
   assert.ok(h.includes(`<script src="js/boot-early.js?v=${V}"></script>`));
   assert.ok(h.includes(`<script type="module" src="js/main.js?v=${V}"></script>`));
-  assert.equal((h.match(/<script(?![^>]*application\/json)[^>]*>/g) || []).length, 2, 'no other scripts in index.html');
+  assert.equal((h.match(/<script(?![^>]*application\/json)(?![^>]*static\.cloudflareinsights\.com)[^>]*>/g) || []).length, 2, 'no other scripts in index.html');
 });
 test('the DEV badge script still finds </head>, <title>, </body>', () => {
   const h = readFileSync(root + 'index.html', 'utf8'); for (const t of ['</head>', '<title>', '</body>']) assert.ok(h.includes(t), t);
