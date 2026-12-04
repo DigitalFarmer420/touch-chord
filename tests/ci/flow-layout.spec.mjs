@@ -21,6 +21,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeF
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright-core';
+import { noBeacon } from './no-beacon.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = join(ROOT, 'tests/ci/out');
@@ -2629,7 +2630,7 @@ const DM11 = JSON.stringify({
 // Equal chip heights (within 1px) and nothing off the page. Chord-grid internals stay with the grid rewrite.
 async function webkitIpadChips(port) {
   let wk;
-  try { wk = await webkit.launch(); }
+  try { wk = noBeacon(await webkit.launch()); }
   catch (err) {
     add('webkit', 'webkit-ipad', [{ kind: 'thrown', el: 'webkit', detail: String(err && err.message || err).split('\n')[0].slice(0, 160) }]);
     return;
@@ -2795,7 +2796,7 @@ try {
   process.exit(1);
 }
 const port = srv.address().port;
-const browser = await chromium.launch();
+const browser = noBeacon(await chromium.launch());
 const t0 = Date.now();
 try {
   for (const [w, h] of VPS) {

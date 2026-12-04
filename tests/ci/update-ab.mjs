@@ -359,7 +359,8 @@ export async function runUpdateCheck(browser, opts = {}) {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { chromium } = await import('playwright-core');
-  const browser = await chromium.launch();
+  const { noBeacon } = await import('./no-beacon.mjs');
+  const browser = noBeacon(await chromium.launch());
   let failed = 0;
   try {
     await runUpdateCheck(browser, { record: (n, ok, d) => { if (!ok) failed++; console.log((ok ? 'PASS' : 'FAIL') + '  ' + n + (d ? '  ' + d : '')); } });
