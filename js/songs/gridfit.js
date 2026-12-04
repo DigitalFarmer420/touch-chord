@@ -1,6 +1,6 @@
 // Layout counts for the screen. Not the chord plan.
-import { wrap12 } from "../theory/quality.js?v=2026.12.03.3";
-import { songBand, songChordKey } from "./gridplan.js?v=2026.12.03.3";
+import { wrap12 } from "../theory/quality.js?v=2026.12.03.4";
+import { songBand, songChordKey } from "./gridplan.js?v=2026.12.03.4";
 
 export function songBands(steps) {
   var happy = {}, minor = {};

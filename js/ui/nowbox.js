@@ -1,14 +1,14 @@
 // Now box: chord symbol and its fitting.
-import { modeKey, syncKeySel } from "../keys.js?v=2026.12.03.3";
-import { paintLoop } from "../loop.js?v=2026.12.03.3";
-import { VOICINGS, state, scheduleSave, shared } from "../state.js?v=2026.12.03.3";
-import { accSym } from "../theory/spelling.js?v=2026.12.03.3";
-import { kbUpdate } from "./keyboard.js?v=2026.12.03.3";
-import { paintKeyChip, fitKeyRow, keyLabel } from "./keychip.js?v=2026.12.03.3";
-import { computeSpec, paintPads } from "./pads.js?v=2026.12.03.3";
-import { typeHeld, extStillHeld } from "./palette.js?v=2026.12.03.3";
-import { paintSuggestions } from "./strip.js?v=2026.12.03.3";
-import { paintGuitar } from "./guitar.js?v=2026.12.03.3";
+import { modeKey, syncKeySel } from "../keys.js?v=2026.12.03.4";
+import { paintLoop } from "../loop.js?v=2026.12.03.4";
+import { VOICINGS, state, scheduleSave, shared } from "../state.js?v=2026.12.03.4";
+import { accSym } from "../theory/spelling.js?v=2026.12.03.4";
+import { kbUpdate } from "./keyboard.js?v=2026.12.03.4";
+import { paintKeyChip, fitKeyRow, keyLabel } from "./keychip.js?v=2026.12.03.4";
+import { computeSpec, paintPads } from "./pads.js?v=2026.12.03.4";
+import { typeHeld, extStillHeld } from "./palette.js?v=2026.12.03.4";
+import { paintSuggestions } from "./strip.js?v=2026.12.03.4";
+import { paintGuitar } from "./guitar.js?v=2026.12.03.4";
 
 // Shrink the Now symbol only when a long name (e.g. F#6sus4(add9)) would
 // overflow its card; short ones like Cmaj7 keep the full display size.
@@ -32,9 +32,10 @@ export function fitNowSymbol() {
   // and shrink only as far as needed; the name never goes below the Simple key note's size unless
   // the note row and the padding have already given way.
   card.style.paddingTop = card.style.paddingBottom = ""; card.style.rowGap = ""; if (tones) tones.style.lineHeight = "";
-  var cr = card.getBoundingClientRect(), bTop = card.clientTop;
   function gap() {
-    var m = 1e9;
+    // Read the card again. A rect taken before the spacing change stays stale and the
+    // name then shrinks to the floor even after the lines already fit.
+    var cr = card.getBoundingClientRect(), bTop = card.clientTop, m = 1e9;
     for (var c = 0; c < card.children.length; c++) {
       var ch = card.children[c];
       if (ch.offsetParent === null || getComputedStyle(ch).display === "none") continue;
@@ -50,24 +51,23 @@ export function fitNowSymbol() {
   // v112.5 (#5): the line boxes must fit too (no text box past the card edge), not only the ink.
   function ok() { return gap() >= NEED && card.scrollHeight <= card.clientHeight; }
   if (!(card.clientHeight > 0) || ok()) return;
+  // A line that merely kisses the card edge must not shrink the chord down to the floor.
+  if (card.scrollHeight <= card.clientHeight + 1 && gap() > -1) return;
   // 0) tighter spacing first (no size change): no gap between the lines, note row line-height 1
   card.style.rowGap = "0px"; if (tones) tones.style.lineHeight = "1";
   if (ok()) return;
   var kn = document.querySelector(".kk-name");
-  var floor = state.simple && kn && kn.offsetParent ? Math.max(14, parseFloat(getComputedStyle(kn).fontSize) || 14) : 14;
-  var fsS = parseFloat(getComputedStyle(sym).fontSize);
-  // 1) the name, down to the floor
-  for (var k = 0; k < 80 && !ok() && fsS > floor; k++) { fsS = Math.max(floor, fsS - 0.5); sizeOf(sym, fsS); }
-  if (ok()) return;
-  // 2) the note row, down to 10 px
+  var floor = state.simple && kn && kn.offsetParent ? Math.max(14, parseFloat(getComputedStyle(kn).fontSize) || 14) : 20;
+  // 1) the note row, down to 11px. It is the line that hits the card edge; the chord size comes from CSS.
   var fsT = tones ? parseFloat(getComputedStyle(tones).fontSize) : 0;
-  for (k = 0; k < 20 && !ok() && fsT > 11; k++) { fsT = Math.max(11, fsT - 0.5); sizeOf(tones, fsT); }
+  for (var k = 0; k < 20 && !ok() && fsT > 11; k++) { fsT = Math.max(11, fsT - 0.5); sizeOf(tones, fsT); }
   if (ok()) return;
-  // 3) the padding
+  // 2) the padding
   card.style.paddingTop = card.style.paddingBottom = "2px";
   if (ok()) return;
-  // 4) last resort: the name below the floor
-  for (k = 0; k < 80 && !ok() && fsS > 11; k++) { fsS -= 0.5; sizeOf(sym, fsS); }
+  // 3) the name, but not below the floor (20px on Expert, so a short card cannot leave a 12px chord)
+  var fsS = parseFloat(getComputedStyle(sym).fontSize);
+  for (k = 0; k < 80 && !ok() && fsS > floor; k++) { fsS = Math.max(floor, fsS - 0.5); sizeOf(sym, fsS); }
 }
 
 export function updateSymbol() {
@@ -133,6 +133,12 @@ export function updateSymbol() {
 
 // Boot step (runs once, in the original v112.3 order, from main.js)
 export function boot() {
-
-  window.addEventListener("resize", function () { fitNowSymbol(); });
+  var wait = 0;
+  function again() {
+    if (wait) clearTimeout(wait);
+    wait = setTimeout(function () { wait = 0; fitNowSymbol(); }, 60);
+  }
+  window.addEventListener("resize", again);
+  window.addEventListener("orientationchange", again);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", again);
 }
