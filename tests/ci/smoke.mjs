@@ -55,6 +55,7 @@ import { mkdirSync, existsSync, statSync, createReadStream, readFileSync } from 
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { noBeacon } from './no-beacon.mjs';
 import { runUpdateCheck } from './update-ab.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -394,7 +395,7 @@ if (REMOTE) {
   port = served.port;
   console.log('target: http://127.0.0.1:' + port + '/ (local)');
 }
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const browser = noBeacon(await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }));
 const t0 = Date.now();
 try {
   for (const [w, h] of VIEWPORTS) {
