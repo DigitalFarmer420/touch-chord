@@ -82,6 +82,14 @@ function build() {
   els.lyr = h("div", "kv-lyr"); els.lyr.setAttribute("aria-live", "off");
   top.appendChild(home); top.appendChild(els.chip); top.appendChild(h("span", "kv-sp")); top.appendChild(chipBtn());
   els.top = top; play.appendChild(top); play.appendChild(els.lyr);
+  // Training / Free play (state.kidsFree): Training is how Kids always played; Free play lets every key sound (wireKey)
+  els.mode = h("div", "kv-mode"); els.mode.setAttribute("role", "radiogroup"); els.mode.setAttribute("aria-label", "Play mode");
+  [false, true].forEach(function (free) {
+    var b = btn("kv-mb", emo(free ? "\uD83C\uDF88" : "\uD83C\uDFAF") + (free ? "Free play" : "Training")); b.setAttribute("role", "radio"); b.dataset.free = free ? "1" : "0";
+    b.addEventListener("click", function () { unlock(); state.kidsFree = free; scheduleSave(); kv.log.push(free ? "free" : "training"); paint(true); });
+    els.mode.appendChild(b);
+  });
+  play.appendChild(els.mode);
   var mid = h("div", "kv-mid");
   els.pads = h("div", "kv-pads"); els.pads.setAttribute("role", "group"); els.pads.setAttribute("aria-label", "Seven chords");
   LETTERS.forEach(function (L, i) {
@@ -369,13 +377,14 @@ function wireKey(k) {
       return;
     }
     shared.paEvT = e.timeStamp || performance.now();
-    if (!playAlongKeyOk(k)) paHintMiss("key", k);
+    if (!state.kidsFree && !playAlongKeyOk(k)) paHintMiss("key", k);   // Free play: no miss, no hint
     var needReplay = !(ChordAudio.ctx && ChordAudio.ctx.state === "running");
     var pending = unlock();
     try { k.setPointerCapture(e.pointerId); } catch (err) {}
     var twin = document.querySelector('#pads .pad[data-midi="' + k.dataset.midi + '"]');   // the hidden Kids keyboard's own key (same id, degree, in-key rule: out-of-key black keys stay silent as in the Kids style)
     var kk = twin ? padKey(twin) : keyOf(k.dataset.id, k.dataset.pc, k.dataset.midi, null, false, true);   // no twin (a key outside the hidden window, e.g. G3..B3 on Happy Birthday): playable, the in-key rule below still mutes it
-    if (kk.playable && keyOutOfKey(twin, Number(k.dataset.pc))) kk.playable = false;   // rd3: decided from the key itself, not from the twin's "nokey" paint (unpainted on the first tap after a song opens)
+    if (state.kidsFree) kk.playable = true;   // Free play: every key sounds its chord (out-of-key keys too); only the gold key above moves the song
+    else if (kk.playable && keyOutOfKey(twin, Number(k.dataset.pc))) kk.playable = false;   // rd3: decided from the key itself, not from the twin's "nokey" paint (unpainted on the first tap after a song opens)
     soundFinger(e.pointerId, kk);
     if (needReplay && pending && typeof pending.then === "function") pending.then(function () { resoundHeldFinger(e.pointerId); });
     paint(true);
@@ -496,6 +505,8 @@ function layoutSlots() {   // phone landscape: the lyric line moves into the top
   var sp = els.top.querySelector(".kv-sp");
   if (land) { if (els.lyr.parentNode !== els.top) els.top.insertBefore(els.lyr, sp); }
   else if (els.lyr.parentNode !== els.playScr) els.playScr.insertBefore(els.lyr, els.top.nextSibling);
+  if (land) { if (els.mode.parentNode !== els.top) els.top.insertBefore(els.mode, sp); }   // landscape: the switch sits in the top bar, before the Kids chip
+  else if (els.mode.parentNode !== els.playScr || els.mode.previousSibling !== els.lyr) els.playScr.insertBefore(els.mode, els.lyr.nextSibling);   // else its own row under the lyric card
 }
 export function paint(force) {
   if (!kv.on || !root) return;
@@ -520,10 +531,11 @@ export function paint(force) {
   if (kv.screen === "play" && name && KV_SONGS[name] && state.kidsSong !== name) { state.kidsSong = name; scheduleSave(); }   // Hello opens the last song played
   if (kv.screen === "play" && name && KV_SONGS[name]) saveWalk(progWalkAt());   // rd6: the step is saved with the song
   var cueOn = kidsCueSoon();   // v3.2 test.5: the cue brightens by time while Play runs
-  var sig = [kv.screen, name, prog.cur, magic ? magic.pos : -1, prog.playing, g, goldPad, paOff, Object.keys(lit).join(","), state.theme, kv.reward, cueOn].join("|");
+  var sig = [kv.screen, name, prog.cur, magic ? magic.pos : -1, prog.playing, g, goldPad, paOff, Object.keys(lit).join(","), state.theme, kv.reward, cueOn, state.kidsFree].join("|");
   if (!force && sig === kv.sig) return;
   kv.sig = sig;
   root.classList.toggle("pa-off", paOff);
+  Array.prototype.forEach.call(els.mode.children, function (b) { var on = (b.dataset.free === "1") === !!state.kidsFree; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
   // Keep Play's label current even after Home leaves the play screen (paused -> idle = "Play song").
   els.play.classList.toggle("on", !!prog.playing);
   var kl = playButtonLabel();

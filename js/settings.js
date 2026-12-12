@@ -64,6 +64,7 @@ export function applySettings(s) {
   state.jam = !!s.jam;
   state.expert = s.expert !== false;   // Kids redesign: Simple (Kids view) / Expert
   state.theme = s.theme === "lamp" || s.theme === "day" ? s.theme : "auto";   // rd6: + Auto (kids/view.js applies the look)
+  state.kidsFree = !!s.kidsFree;
   state.kidsSong = s.kidsSong || null;
   state.kidsWalk = s.kidsWalk || null;
   lookApplyNow("kids");   // rd6: no-op until the Kids view registers its look (boot), then a reset re-applies it

@@ -2406,6 +2406,60 @@ try {
   }
   // kids-free-cases
 
+  // Kids Play: Training | Free play (state.kidsFree). Training (the default) is unchanged: an off-star key plays its chord, a key
+  // outside the key is silent, and only the gold (starred) key moves the song. Free play: every key plays its major chord (out-of-key
+  // and the keys below the hidden window too), no hint, and the song still moves only on the gold key.
+  async function kfModeCase(name, settings, fn) {
+    const { ctx, page } = await kfOpen(412, 915, settings);
+    try {
+      const notes = [];
+      await fn(page, notes);
+      record(name, !notes.length, notes.join(' | '));
+    } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
+    finally { await ctx.close(); }
+  }
+  const kfExpect = (notes, label, t, chord, adv) => {
+    if (JSON.stringify(t.chords) !== JSON.stringify(chord ? [chord] : [])) notes.push(label + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(chord ? [chord] : []) + ')');
+    if (t.adv !== adv) notes.push(label + ' advanced ' + t.adv + ' times (want ' + adv + ')');
+  };
+  const kfOn = page => page.evaluate(() => [...document.querySelectorAll('#kv .kv-mb')].map(b => b.getAttribute('aria-checked') === 'true' ? (b.dataset.free === '1' ? 'Free play' : 'Training') : '').join(''));
+  await kfModeCase('Kids Training is the default; the star advances, other keys do not, out-of-key keys are silent', {}, async (page, notes) => {
+    const on = await kfOn(page);
+    if (on !== 'Training') notes.push('selected: ' + JSON.stringify(on));
+    if (await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('touchChord.settings.v1')).settings.kidsFree || false)) !== 'false') notes.push('kidsFree is not off by default');
+    kfExpect(notes, 'E4 (off-star)', await kfTap(page, 64), [64, 68, 71], 0);
+    kfExpect(notes, 'C#4 (out of key)', await kfTap(page, 61), null, 0);
+    kfExpect(notes, 'A3 (low, in key)', await kfTap(page, 57), [57, 61, 64], 0);
+    const g = await kfTap(page, 55);
+    if (g.adv !== 1 || JSON.stringify(g.chords) !== '[[55]]') notes.push('the star (G3) sounded ' + JSON.stringify(g.chords) + ', advanced ' + g.adv);
+  });
+  await kfModeCase('Kids Free play: every key plays its chord (out-of-key and low keys too); only the star advances', { kidsFree: true }, async (page, notes) => {
+    const on = await kfOn(page);
+    if (on !== 'Free play') notes.push('selected: ' + JSON.stringify(on));
+    kfExpect(notes, 'E4 (off-star)', await kfTap(page, 64), [64, 68, 71], 0);
+    kfExpect(notes, 'C#4 (out of key)', await kfTap(page, 61), [61, 65, 68], 0);
+    kfExpect(notes, 'G#3 (low, out of key)', await kfTap(page, 56), [56, 60, 63], 0);
+    kfExpect(notes, 'A3 (low, in key)', await kfTap(page, 57), [57, 61, 64], 0);
+    kfExpect(notes, 'B3 (low, in key)', await kfTap(page, 59), [59, 63, 66], 0);
+    const g = await kfTap(page, 55);
+    if (g.adv !== 1 || JSON.stringify(g.chords) !== '[[55]]') notes.push('the star (G3) sounded ' + JSON.stringify(g.chords) + ', advanced ' + g.adv);
+    const taps = await page.evaluate(() => window.__kidsTap.taps.length);
+    if (taps !== 1) notes.push('song moved ' + taps + ' times (want 1, the star)');
+  });
+  await kfModeCase('Kids Free play: the switch sets it, saves it, and a reload keeps it', {}, async (page, notes) => {
+    await page.locator('#kv .kv-mb[data-free="1"]').click();
+    if (await kfOn(page) !== 'Free play') notes.push('click did not select Free play');
+    await page.waitForTimeout(900);
+    if (await page.evaluate(() => JSON.parse(localStorage.getItem('touchChord.settings.v1')).settings.kidsFree) !== true) notes.push('kidsFree not saved');
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('#kv .kv-go', { timeout: 8000 });
+    await page.locator('#kv .kv-go').click();
+    await page.waitForSelector('#kv .kv-playbtn', { state: 'visible', timeout: 8000 });
+    if (await kfOn(page) !== 'Free play') notes.push('reload lost Free play: ' + await kfOn(page));
+    await page.locator('#kv .kv-mb[data-free="0"]').click();
+    if (await kfOn(page) !== 'Training') notes.push('click did not return to Training');
+  });
+
 } finally {
   await browser.close();
   if (srv) srv.close();
