@@ -277,7 +277,7 @@ export function wireUpload() {
       var lw = r.warnings.filter(function (w) { return /^(Length check|Tempo unknown)/.test(w); }), ow = r.warnings.filter(function (w) { return lw.indexOf(w) < 0; });   // v112.12
       msg.innerHTML = upEsc("Loaded " + shared.U.title + ": " + shared.U.secs.length + " sections, " + n + " chords, " + shared.U.bpm + " BPM." +   // v87: no key on the Upload form
         (lw.length ? " \u26a0 " + lw.join(" ") : "") +
-        (fl ? " " + fl + " need review: tap the pencil on its row." : "") + (shared.U.two ? " Simple and Full versions: switch with the pencil on the song in My songs." : "")) +
+        (fl ? " " + fl + " need review: tap the pencil on its row." : "")) +
         upNotesHtml(ow) + "<span class=\"us-n\">" + upEsc("Close this and tap Next or Play.") + "</span>";   // v112.13: every note, grouped
       msg.hidden = false;
       document.getElementById("upPaste").value = "";

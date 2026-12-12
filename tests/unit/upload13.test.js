@@ -149,3 +149,10 @@ test('the AI prompt and the copied schema ask for one full chart, never two vers
   assert.match(U.UP_PROMPT, /"sections" is the one full chart/);
   assert.deepEqual(Object.keys(JSON.parse(U.upListSchema13Text).$defs.song.properties), ['song', 'timing', 'form', 'sections', 'notes']);
 });
+
+test('no UI copy tells the player about Simple and Full versions or switching between them', () => {
+  const js = readFileSync(new URL('js/ui/upload-dialog.js', R), 'utf8');
+  const head = /<div class="ud-head" id="upDHead"[\s\S]*?<\/div><\/div>/.exec(html)[0];
+  for (const src of [js, head]) assert.doesNotMatch(src, /Simple and Full versions|switch with the pencil|easy chart|easy one|get the full one/i);
+  assert.match(head, /plays in Simple and Expert/);
+});
