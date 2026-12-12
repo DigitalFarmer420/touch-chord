@@ -109,6 +109,8 @@ jobs:
         run: node tests/ci/smoke.mjs
       - name: Flow layout
         run: node tests/ci/flow-layout.spec.mjs
+      - name: Mode parity
+        run: node tests/ci/mode-parity.spec.mjs
       - name: Upload smoke screenshots
         if: failure()
         uses: actions/upload-artifact@v4

@@ -143,3 +143,9 @@ test('prompt and schemas: v1.3 prompt in app, schema parses, chord pattern agree
   }
   assert.ok(N.BARSUM_TOL > 0 && N.BARSUM_TOL < 0.05);
 });
+
+test('the AI prompt and the copied schema ask for one full chart, never two versions', () => {
+  assert.doesNotMatch(U.UP_PROMPT + U.upListSchema13Text, /sectionsFull|simple version|easy|easier|both versions|two versions/i);
+  assert.match(U.UP_PROMPT, /"sections" is the one full chart/);
+  assert.deepEqual(Object.keys(JSON.parse(U.upListSchema13Text).$defs.song.properties), ['song', 'timing', 'form', 'sections', 'notes']);
+});

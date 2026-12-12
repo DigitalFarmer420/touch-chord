@@ -50,7 +50,7 @@ test('rd6: no Kids style in Simple (saved Simple + Kids loads as Pop) or Expert'
   assert.equal(expertStyleFix({ kv: true, simple: false, on: false, style: 'kids' }), null);
   assert.equal(expertStyleFix({ kv: false, simple: true, on: false, style: 'jazz' }), null);
 });
-test('rd6: uploaded song chart by mode', () => {
-  assert.equal(chartFor('simple', true), 'simple'); assert.equal(chartFor('expert', true), 'full');
+test('uploaded song chart: the same (full) chart in Simple and Expert', () => {
+  assert.equal(chartFor('simple', true), 'full'); assert.equal(chartFor('expert', true), 'full');
   assert.equal(chartFor('kids', true), null); assert.equal(chartFor('expert', false), null); assert.equal(chartFor('simple', false), null);
 });
