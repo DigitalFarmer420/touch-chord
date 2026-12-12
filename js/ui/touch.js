@@ -124,6 +124,7 @@ function kbPlace(chord, rootMidi) {
   var full = kbFullMode() ? kbFullRange() : null;   // v85
   if (fromKey && rootMidi != null && ((kbWindowMode() && shared.kbWinLow != null) || full)) {
     var W = full ? full.lo : shared.kbWinLow, H = full ? full.hi : shared.kbWinLow + 12, X = rootMidi;
+    if (shared.kidsView && (X < W || X > H)) return keyTapMidis(chord.midis, X);   // a Kids piano key outside the hidden window (G3..B3 on Happy Birthday) sounds at its own pitch, not folded up into it
     while (X > H) X -= 12;
     while (X < W) X += 12;
     return keyTapMidis(chord.midis, X);

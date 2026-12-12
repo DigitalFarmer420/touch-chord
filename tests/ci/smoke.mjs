@@ -2355,6 +2355,57 @@ try {
   } else {
     for (const w of walks) record('toggle ' + w.label, !w.toggleNotes.length, w.toggleNotes.join(' | '));
   }
+  // Kids Play, Happy Birthday (G3..B4 piano, C major): every visible key that should sound does, including the keys below
+  // the hidden #pads window (A3 = 57, B3 = 59), at their own pitch. A black key outside the key stays silent (Training).
+  // Taps are real pointer events on the Kids piano; the sounded chord is read from ChordAudio.playChord.
+  async function kfOpen(w, h, settings, query) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
+    const seed = Object.assign({ style: 'kids', simple: false, layout: 'octave', expert: false, theme: 'day', kidsSong: 'Kids Happy Birthday' }, settings || {});
+    await ctx.addInitScript(s => {
+      try { if (!sessionStorage.getItem('kf')) { sessionStorage.setItem('kf', '1'); localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); localStorage.setItem('touchChord.settings.v1', JSON.stringify({ v: 1, settings: s })); } } catch (e) {}
+    }, seed);
+    const page = await ctx.newPage();
+    await boot(page, query || 'test=1&hour=12&kv=1');
+    await page.evaluate(() => {
+      window.__kfL = [];
+      const A = window.ChordAudio, o = A.playChord;
+      A.playChord = function (g, midis) { window.__kfL.push(midis.slice()); return o.apply(this, arguments); };
+    });
+    await page.locator('#kv .kv-go').click();
+    await page.waitForSelector('#kv .kv-playbtn', { state: 'visible', timeout: 8000 });
+    return { ctx, page };
+  }
+  async function kfTap(page, midi) {   // one key down + up; what sounded (chords) and how many gold taps advanced the song
+    await page.evaluate(() => { window.__kfL = []; window.__kfN = window.__kidsTap.taps.length; });
+    await page.evaluate(m => {
+      const e = document.querySelector('#kv [data-midi="' + m + '"]'), r = e.getBoundingClientRect();
+      const o = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', button: 0, clientX: r.x + r.width / 2, clientY: r.y + r.height * 0.8 };
+      e.dispatchEvent(new PointerEvent('pointerdown', o));
+    }, midi);
+    await page.waitForTimeout(150);
+    const out = await page.evaluate(() => ({ chords: window.__kfL, adv: window.__kidsTap.taps.length - window.__kfN }));
+    await page.evaluate(() => { const o = { bubbles: true, pointerId: 7, pointerType: 'touch' }; document.querySelectorAll('#kv [data-midi]').forEach(e => e.dispatchEvent(new PointerEvent('pointerup', o))); });
+    await page.waitForTimeout(100);
+    return out;
+  }
+  {
+    const name = 'Kids Happy Birthday: low keys A3 / B3 sound their own chord (Training)';
+    const { ctx, page } = await kfOpen(412, 915);
+    try {
+      const notes = [];
+      for (const [m, want] of [[57, [57, 61, 64]], [59, [59, 63, 66]], [60, [60, 64, 67]]]) {
+        const t = await kfTap(page, m);
+        if (JSON.stringify(t.chords) !== JSON.stringify([want])) notes.push('key ' + m + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(want) + ')');
+        if (t.adv) notes.push('key ' + m + ' advanced the song');
+      }
+      const black = await kfTap(page, 56);
+      if (black.chords.length) notes.push('out-of-key black key 56 sounded in Training ' + JSON.stringify(black.chords));
+      record(name, !notes.length, notes.join(' | '));
+    } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
+    finally { await ctx.close(); }
+  }
+  // kids-free-cases
+
 } finally {
   await browser.close();
   if (srv) srv.close();

@@ -374,7 +374,7 @@ function wireKey(k) {
     var pending = unlock();
     try { k.setPointerCapture(e.pointerId); } catch (err) {}
     var twin = document.querySelector('#pads .pad[data-midi="' + k.dataset.midi + '"]');   // the hidden Kids keyboard's own key (same id, degree, in-key rule: out-of-key black keys stay silent as in the Kids style)
-    var kk = twin ? padKey(twin) : keyOf(k.dataset.id, k.dataset.pc, k.dataset.midi, null, false, false);
+    var kk = twin ? padKey(twin) : keyOf(k.dataset.id, k.dataset.pc, k.dataset.midi, null, false, true);   // no twin (a key outside the hidden window, e.g. G3..B3 on Happy Birthday): playable, the in-key rule below still mutes it
     if (kk.playable && keyOutOfKey(twin, Number(k.dataset.pc))) kk.playable = false;   // rd3: decided from the key itself, not from the twin's "nokey" paint (unpainted on the first tap after a song opens)
     soundFinger(e.pointerId, kk);
     if (needReplay && pending && typeof pending.then === "function") pending.then(function () { resoundHeldFinger(e.pointerId); });
