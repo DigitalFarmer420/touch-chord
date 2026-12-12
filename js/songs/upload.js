@@ -663,22 +663,24 @@ function upCheckObj(obj, pre) {
   var ign = [];   // v112.12: one line for every field left out
   out.warnings = out.warnings.filter(function (w) { var m = / is not a field of the song form \(ignored\)$/.exec(w); if (m) ign.push(w.slice(0, m.index)); return !m; });
   if (ign.length) out.warnings.push("Left out " + ign.length + " field" + (ign.length > 1 ? "s" : "") + " the app doesn't read: " + ign.slice(0, 4).join(", ") + (ign.length > 4 ? ", \u2026" : ""));
-  if (!out.errors.length) { out.ok = true; out.song = obj; }
+  if (!out.errors.length) { out.ok = true; out.song = obj; upOneChart(obj); }
   return out;
+}
+// One chart per song: an older two-chart answer (sectionsFull) keeps its Full chart, with lyrics borrowed from the
+// easy sections where the Full ones have none (fullchart.js), and the easy chart is dropped.
+function upOneChart(o) {
+  if (!o.sectionsFull || !o.sectionsFull.length) { delete o.sectionsFull; return; }
+  o.sections = upFullSecs(o.sectionsFull, o.sections, parseInt(o.timing.timeSignature, 10) || 4);
+  delete o.sectionsFull;
 }
 
 // --- the loaded song ---
 // U = { raw, title, artist, key, bpm, bpb, ts, events: [{ si, ci, rep, dur }], choice: {"si:ci": sym}, reviewed: {"si:ci": true} }
-// v80: U.secs = the version being played (raw.sections, or raw.sectionsFull when U.ver is "full");
-// U.two = the answer has both. U.choice / U.reviewed are the current version's (U.choiceAll[ver]).
-export function upBuild(raw, choice, reviewed, ver) {
-  var two = !!(raw.sectionsFull && raw.sectionsFull.length);
+// U.secs = the song's one chart (raw.sections).
+export function upBuild(raw, choice, reviewed) {
   var u = { raw: raw, title: raw.song.title, artist: raw.song.artist, key: raw.song.key,
     bpm: raw.timing.bpm, ts: raw.timing.timeSignature, bpb: parseInt(raw.timing.timeSignature, 10) || 4,
-    events: [], choice: choice || {}, reviewed: reviewed || {}, two: two, ver: two && ver === "full" ? "full" : "simple" };
-  u.secs = u.ver === "full" ? upFullSecs(raw.sectionsFull, raw.sections, u.bpb) : raw.sections;
-  u.choiceAll = { simple: {}, full: {} }; u.reviewedAll = { simple: {}, full: {} };
-  u.choiceAll[u.ver] = u.choice; u.reviewedAll[u.ver] = u.reviewed;
+    events: [], choice: choice || {}, reviewed: reviewed || {}, secs: raw.sections };
   u.secs.forEach(function (sec, si) {
     var reps = sec.repeat || 1;
     for (var r = 0; r < reps; r++) sec.chords.forEach(function (c, ci) { u.events.push({ si: si, ci: ci, rep: r, dur: c.durationBeats }); });
@@ -714,7 +716,7 @@ export function upSecName(si) {
 // v89: Load for every answer shape. Single objects (and a list giving exactly one song with no skips)
 // keep the old path and message. Lists: each song is checked on its own, then committed in one write.
 function upFlagCount(song) {
-  var n = 0, L = [song.sections].concat(song.sectionsFull && song.sectionsFull.length ? [song.sectionsFull] : []);
+  var n = 0, L = [song.sections];
   L.forEach(function (secs) { secs.forEach(function (sec) { sec.chords.forEach(function (c) { if (c.confidence < UP_FLAG) n++; }); }); });
   return n;
 }

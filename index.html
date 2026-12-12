@@ -207,7 +207,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://digitalfarmer420.github.io/touch-chord/schema/song-contract-v1.json",
   "title": "Touch Chord Song Contract v1.2",
-  "description": "A song's key, timed chords by section, lyric chord markers and per-chord confidence, for upload into Touch Chord. 1.1 adds the optional sectionsFull (a second, fuller version of the chords). 1.2 adds the song list (song-list-contract.schema.json) and tightens song.album (optional, never empty). This file is ONE song; 1.0 and 1.1 answers still load.",
+  "description": "A song's key, timed chords by section, lyric chord markers and per-chord confidence, for upload into Touch Chord. 1.2 adds the song list (song-list-contract.schema.json) and tightens song.album (optional, never empty). This file is ONE song; 1.0 and 1.1 answers still load.",
   "type": "object",
   "required": [
     "contractVersion",
@@ -344,7 +344,7 @@
       }
     },
     "sections": {
-      "description": "Song sections in play order. Repeat a section by listing it again (or use repeat). With sectionsFull this is the Simple version.",
+      "description": "Song sections in play order. Repeat a section by listing it again (or use repeat).",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -352,7 +352,7 @@
       }
     },
     "sectionsFull": {
-      "description": "Optional, only when asked for both versions: the Full version of the same song, faithful to the record (passing chords, slash chords, richer voicings), each section listed once with repeat, about 15 to 25 chord entries in all. Same section shape as sections; it shares song (and its key), timing and the lyric text, and its lyric markers point into its own chords.",
+      "description": "Older answers only: a second chart. Read as the song's one chart (the chords as on the record); the app keeps one chart.",
       "type": "array",
       "minItems": 1,
       "items": {

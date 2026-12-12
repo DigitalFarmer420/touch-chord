@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { kidsSongProblems, KIDS_LYRICS } from '../../js/songs/kids-songs.js';
 import { lookFor, autoLook, sanitizeLook, lookQuiet, LOOK_CHOICES, LOOK_LABELS, LOOK_PAUSE_MS } from '../../js/ui/lookmath.js';
-import { sanitizePref, expertDefaults, modeOf, fullToExpert, chartFor, expertStyleFix } from '../../js/expert/model.js';
+import { sanitizePref, expertDefaults, modeOf, fullToExpert, expertStyleFix } from '../../js/expert/model.js';
 const SRC = readFileSync(new URL('../../js/songs/presets.js', import.meta.url), 'utf8');
 const KIDS = [...SRC.matchAll(/P\("(Kids [^"]+)", "([^"]+)"\)/g)].map(m => m[1]);
 const at = h => new Date(2026, 9, 31, h, 30);
@@ -49,8 +49,4 @@ test('rd6: no Kids style in Simple (saved Simple + Kids loads as Pop) or Expert'
   assert.equal(expertStyleFix({ kv: false, simple: false, on: true, style: 'kids' }), 'pop');
   assert.equal(expertStyleFix({ kv: true, simple: false, on: false, style: 'kids' }), null);
   assert.equal(expertStyleFix({ kv: false, simple: true, on: false, style: 'jazz' }), null);
-});
-test('uploaded song chart: the same (full) chart in Simple and Expert', () => {
-  assert.equal(chartFor('simple', true), 'full'); assert.equal(chartFor('expert', true), 'full');
-  assert.equal(chartFor('kids', true), null); assert.equal(chartFor('expert', false), null); assert.equal(chartFor('simple', false), null);
 });

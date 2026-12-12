@@ -3,7 +3,7 @@ import { secLyrics } from "./songs/fullchart.js?v=2026.12.11.1";
 import { api as ChordAudio } from "./audio/index.js?v=2026.12.11.1";
 import { attachNoteLog } from "./audio/engine.js?v=2026.12.11.1";
 import { KIDS_LYRICS } from "./songs/kids-songs.js?v=2026.12.11.1";
-import { upSave, libSaveErr, libOpen, libSetVer, libDelete } from "./songs/library.js?v=2026.12.11.1";
+import { upSave, libSaveErr, libOpen, libDelete } from "./songs/library.js?v=2026.12.11.1";
 import { progNext, magicReset, magicHome, magicPool } from "./songs/magic.js?v=2026.12.11.1";
 import { paLog } from "./songs/playalong.js?v=2026.12.11.1";
 import { magic, progStop, progPlay, prog, PROG_TEST, progSet, applySongKey, getTransportState } from "./songs/playback.js?v=2026.12.11.1";
@@ -81,8 +81,7 @@ export function install() {
     listSchema13: function () { return upListSchema13Text; },
     caps: function () { return { artist: UP_ARTIST_MAX, skip: UP_SKIP_MAX, list: UP_LIST_MAX }; },   // v105; v110 no album
     remove: function () { upRemove(); paintUpload(); },
-    song: function () { return shared.U ? { title: shared.U.title, artist: shared.U.artist, key: shared.U.key, bpm: shared.U.bpm, ts: shared.U.ts, events: shared.U.events.length, sections: shared.U.secs.map(function (s) { return s.id; }), selected: upSelected(), two: !!shared.U.two, ver: shared.U.ver } : null; },
-    setVer: function (id, v) { var r = libSetVer(id, v); paintUpload(); return r; },
+    song: function () { return shared.U ? { title: shared.U.title, artist: shared.U.artist, key: shared.U.key, bpm: shared.U.bpm, ts: shared.U.ts, events: shared.U.events.length, sections: shared.U.secs.map(function (s) { return s.id; }), selected: upSelected() } : null; },
     setPrompt: function (v) { upSetPrompt(v); return shared.upPromptVer; },
     prompt: function () { return shared.upPromptVer; },
     steps: function () { return prog.steps.map(function (s) { return { sym: stripLabel(s.item), roman: s.roman, bars: s.bars }; }); },

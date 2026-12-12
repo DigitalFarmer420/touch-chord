@@ -2,6 +2,8 @@
 // the bar-sum length warning and honest version / cut-off messages. Runs the real upload module in node.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { upFullSecs } from '../../js/songs/fullchart.js';
+import { from13 } from '../../js/songs/normalize.js';
 import './dom-stub.js';
 const R = new URL('../../', import.meta.url);
 const V = readFileSync(new URL('js/version.js', R), 'utf8').match(/APP_VERSION = "([^"]+)"/)[1];
@@ -25,11 +27,12 @@ function load(text) {
 const one = text => { const r = load(text); if (r.list) { assert.equal(r.rows[0].status, undefined, JSON.stringify(r.rows[0].errors)); return { song: r.rows[0].song, warnings: r.rows[0].warnings, note: r.rows[0].note }; } assert.ok(r.ok, JSON.stringify(r.errors)); return r; };
 const beats = secs => secs.reduce((a, s) => a + (s.repeat || 1) * s.chords.reduce((b, c) => b + c.durationBeats, 0), 0);
 
-test('Noff v1.2 samples load unchanged, no length warning', () => {
+test('Noff v1.2 samples load as their one Full chart, no length warning', () => {
   for (const f of ['noff-v12.json', 'noff-v12.min.json']) {
-    const src = JSON.parse(fx(f)), r = one(fx(f));
+    const src = JSON.parse(fx(f)).songs[0], r = one(fx(f));
     assert.ok(!r.warnings.some(w => /Length check/.test(w)), f);
-    assert.deepEqual(r.song.sections.map(s => s.chords.map(c => c.chord)), src.songs[0].sections.map(s => s.chords.map(c => c.chord)), f);
+    assert.equal(r.song.sectionsFull, undefined, f);
+    assert.deepEqual(r.song.sections.map(s => s.chords.map(c => c.chord)), upFullSecs(src.sectionsFull, src.sections, 4).map(s => s.chords.map(c => c.chord)), f);
   }
 });
 
@@ -42,15 +45,14 @@ test('Noff v1.3 samples load in form order with the +8% length warning', () => {
     assert.equal(r.note, w);
     assert.equal(r.song.contractVersion, '1.2');
     assert.equal(r.song.sections.length, src.form.length);                    // one section per form entry
-    assert.equal(r.song.sectionsFull.length, src.form.length);
-    const bpb = 4, bars = src.form.reduce((a, id) => a + src.sections.find(s => s.id === id).bars.length, 0);
-    assert.equal(beats(r.song.sections), bars * bpb);                         // Simple covers every bar of the form
-    assert.equal(beats(r.song.sectionsFull), bars * bpb);                     // Full covers the same bars
-    r.song.sections.forEach((s, i) => assert.equal(beats([s]), beats([r.song.sectionsFull[i]]), 'section ' + i));
+    assert.equal(r.song.sectionsFull, undefined);                                 // one chart: the Full chart, the easy one dropped
+    const bpb = 4, bars = src.form.reduce((a, id) => a + src.sectionsFull.find(s => s.id === id).bars.length, 0);
+    assert.equal(beats(r.song.sections), bars * bpb);                             // the Full chart covers every bar of the form
+    assert.deepEqual(r.song.sections.map(x => x.chords.map(c => c.chord)), upFullSecs(from13(src).song.sectionsFull, from13(src).song.sections, 4).map(x => x.chords.map(c => c.chord)));
     for (const s of r.song.sections) for (const l of s.lyrics || []) for (const m of l.markers || []) assert.ok(m.chordIndex >= 0 && m.chordIndex < s.chords.length);
-    const u = U.upBuild(r.song, {}, {}, 'simple');
+    const u = U.upBuild(r.song, {}, {});
     assert.equal(u.events.length, r.song.sections.reduce((a, s) => a + s.chords.length, 0));
-    assert.equal(U.upBuild(r.song, {}, {}, 'full').secs.length, src.form.length);
+    assert.equal(u.secs.length, src.form.length);
     assert.equal(r.song.timing.bpm, v12.timing.bpm);
   }
 });
@@ -155,4 +157,24 @@ test('no UI copy tells the player about Simple and Full versions or switching be
   const head = /<div class="ud-head" id="upDHead"[\s\S]*?<\/div><\/div>/.exec(html)[0];
   for (const src of [js, head]) assert.doesNotMatch(src, /Simple and Full versions|switch with the pencil|easy chart|easy one|get the full one/i);
   assert.match(head, /plays in Simple and Expert/);
+});
+
+test('an older two-chart JSON upload becomes one Full chart, lyrics kept', () => {
+  for (const f of ['anh-v13.json', 'anh-v12.json', 'diag-v12-single.json']) {
+    const r = one(fx(f)), src = JSON.parse(fx(f));
+    const song = src.songs ? src.songs[0] : src;
+    assert.equal(r.song.sectionsFull, undefined, f);
+    assert.ok(song.sectionsFull && song.sectionsFull.length, f + ' fixture has two charts');
+    const easyRaw = JSON.stringify(song.sections);
+    const full = new Set((song.sectionsFull.flatMap(x => (x.chords || []).concat((x.bars || []).flatMap(b => b.chords || [])))).map(c => c.chord));
+    const got = r.song.sections.flatMap(x => x.chords.map(c => c.chord)).filter(c => c);
+    assert.ok(got.some(c => full.has(c)), f + ' plays Full chords');
+    assert.ok(r.song.sections.some(x => (x.lyrics || []).length || (x.passLyrics || []).length), f + ' has lyrics');
+  }
+});
+
+test('the prompt and both embedded schemas have no two-version wording', () => {
+  const s12 = schemaOf('songSchemaJson'), s13 = schemaOf('songSchema13Json');
+  assert.doesNotMatch(U.UP_PROMPT + s13, /sectionsFull|simple version|easy|both versions|two versions/i);
+  assert.doesNotMatch(s12, /simple version|both versions|two versions|second, fuller/i);
 });

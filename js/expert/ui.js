@@ -30,14 +30,13 @@ import { stripRelease } from "../ui/strip.js?v=2026.12.11.1";
 import { fitStrip, stripLabel, stripChips } from "../ui/strip.js?v=2026.12.11.1";
 import { setExpert as setKidsViewOff, setModeHandler, kidsStartOver, setTheme as setKidsTheme } from "../kids/view.js?v=2026.12.11.1";
 import { setSimple } from "../ui/layout.js?v=2026.12.11.1";
-import { libSetVer } from "../songs/library.js?v=2026.12.11.1";
 import { secLyrics } from "../songs/fullchart.js?v=2026.12.11.1";
 import { KEYS_CHOICES, makeChip, configureSheet, openModeSheet, bootSheet, paintSheet, sheetOpen } from "../ui/modesheet.js?v=2026.12.11.1";
 import { registerLook, lookApplyNow, lookShown } from "../ui/look.js?v=2026.12.11.1";
 import { paintGuitar } from "../ui/guitar.js?v=2026.12.11.1";
 import { toggleHelpMenu, placeInBand } from "../ui/helpmenu.js?v=2026.12.11.1";   // redesign-dev: the Kids view (kids-build) is the switch's Kids
 import { EXPERT_STORE, parsePref, prefFromUrl, modeOf, modeTarget, typeBarInit, typeBarReduce, typeBarLabel, TYPEBAR_HOLD_MS,
-  sourceInit, sourceReduce, progDots, songCardRows, capLayout, cardHead, STYLE_MENU, styleName, expertWindowKeys, expertStyleFix, fullToExpert, chartFor, expertPlayFace } from "./model.js?v=2026.12.11.1";
+  sourceInit, sourceReduce, progDots, songCardRows, capLayout, cardHead, STYLE_MENU, styleName, expertWindowKeys, expertStyleFix, fullToExpert, expertPlayFace } from "./model.js?v=2026.12.11.1";
 // rd6: ?test=1&classic=1 keeps the legacy classic screens (Full layout, Kids style chip in Simple) for the sound-equivalence
 // suites (audioeq / kvaudio replay the 351c02c taps). Users can no longer reach them.
 const CLASSIC = /[?&]test=1(&|$)/.test(location.search) && /[?&]classic=1(&|$)/.test(location.search);
@@ -176,35 +175,9 @@ function paintMode() {
   if (on) placeTog(); else paintSimpleSrc();
   paintModeSegs();
   paintSimpleLook();
-  syncChart();
   if (sheetOpen()) paintSheet();
   if (on) { paint(); paintKeysChip(); placeKeysChip(); }
 }
-// Uploaded songs play the same chart in Simple and Expert (an older two-chart upload plays its Full chart). Set on every
-// mode switch, load and song change; the per-song Simple / Full pick in My songs still works until the next one.
-var chartAt = { id: null, mode: null }, chartAnchor = null;
-function syncChart() {
-  var U = shared.U, m = currentMode();
-  if (!U || CLASSIC) return;
-  if (chartAt.id === U.id && chartAt.mode === m) return;
-  chartAt = { id: U.id, mode: m };
-  var want = chartFor(m, !!U.two);
-  if (want && U.ver !== want && U.id) {
-    // rd7 (Noff rd6 #2): both charts share the form, so the position is kept by time (as 351c02c's Simple toggle kept
-    // the step with progWalkAt / To).
-    var w = upSelected() ? progWalkAt() : null;
-    // rd9 (Noff rd8 #3): a round trip comes back to the same step. When the player has not moved since the last switch,
-    // the beat they came from is used again (Abmaj7 @21.5 -> Simple Ab @21 -> Expert Abmaj7 @21.5, not Gm7 @21).
-    var an = chartAnchor;
-    if (w && !w.end && an && an.id === U.id && an.ver === U.ver && an.pos === magic.pos && !prog.playing) w.t = an.t;
-    xLog.chart.push(m + ":" + want); try { libSetVer(U.id, want); } catch (e) { xLog.chart.push("err:" + e); }
-    // rd8 (Noff rd7 Low): the exact beat, not the bar's start: the step that covers it in the other chart is next
-    // (Bb13 at bar 3.5 -> Simple's Bb at 3.5, not Fm at 3), so the chord just played is never played again.
-    if (w) { progWalkTo(w); xLog.chart.push("at:" + (w.end ? "end" : w.t) + ">" + magic.pos); }
-    chartAnchor = w && !w.end && shared.U ? { id: shared.U.id, ver: shared.U.ver, pos: magic.pos, t: w.t } : null;
-  }
-}
-export function chartState() { var U = shared.U; return U ? { id: U.id, two: !!U.two, ver: U.ver, events: U.events.length } : null; }
 function paintModeSegs() {
   var m = currentMode();
   Array.prototype.forEach.call(document.querySelectorAll("#msMode button[data-mode]"), function (b) {
@@ -914,4 +887,4 @@ export function boot() {
   if (oldFull) { xLog.oldFull = true; showDenseNote(); }
   setTimeout(function () { if (active) { placeTog(); placeSheets(); fitStrip(); placeBadges(); fitNowSymbol(); } }, 60);
 }
-if (/[?&]test=1(&|$)/.test(location.search)) window.__xmode = { log: xLog, mode: function () { return currentMode(); }, chart: chartState, scrollSel: scrollStyleSel, pref: function () { return Object.assign({}, pref); }, keys: keysPick, setKeys: setKeys, cue: cueState };
+if (/[?&]test=1(&|$)/.test(location.search)) window.__xmode = { log: xLog, mode: function () { return currentMode(); }, scrollSel: scrollStyleSel, pref: function () { return Object.assign({}, pref); }, keys: keysPick, setKeys: setKeys, cue: cueState };

@@ -1,7 +1,7 @@
 // Upload song dialog: prompt copy, paste, check, load, library list.
 import { unlock } from "../audio/unlock.js?v=2026.12.11.1";
 import { namePc, keyRootName } from "../keys.js?v=2026.12.11.1";
-import { upSave, libGet, paintLib, libEntryToU, upRestoreSel, libOpen, libSetVer, libDelete, libConfirm } from "../songs/library.js?v=2026.12.11.1";
+import { upSave, libGet, paintLib, libEntryToU, upRestoreSel, libOpen, libDelete, libConfirm } from "../songs/library.js?v=2026.12.11.1";
 import { progBadge } from "../songs/magic.js?v=2026.12.11.1";
 import { progRedecorate } from "../songs/playback.js?v=2026.12.11.1";
 import { upInList, paintUpNext, upSelected, upKeyApply, upKeyNow, upTr, upLiveKeyObj, upT, upA, upSetLock, upPlaceLock, upSelect, upEsc, upStepOf, upCurStep, upPickAlt, upLoadOne } from "../songs/song.js?v=2026.12.11.1";
@@ -68,12 +68,6 @@ export function paintUpload() {
   det.classList.toggle("ro", ro);
   var hd = document.getElementById("upDHead");
   hd.hidden = !V;   // v107: any song in the details (was: two-version songs only, and a CSS rule beat [hidden])
-  if (V) {
-    // rd17 (Uiux, one home per control): the chart is not picked here any more; the mode picks it (expert/ui.js syncChart).
-    var one = !V.two;
-    document.getElementById("upDChart").hidden = one;
-    document.getElementById("upDNote").hidden = !one;
-  }
   shared.U = V;
   try { upPaintDetail(ro); } finally { shared.U = U0; }
   document.documentElement.classList.toggle("up-locked", !!(shared.U && shared.U.locked));
@@ -387,7 +381,6 @@ export function wireUpload() {
       if (eb) eb.focus();
       return;
     }
-    if (b.dataset.lib === "ver") { unlock(); libSetVer(id, b.dataset.ver); paintUpload(); return; }   // v80
     if (b.dataset.lib === "del") {
       if (!libConfirm(ent)) return;
       if (shared.upEdit === id) shared.upEdit = null;
