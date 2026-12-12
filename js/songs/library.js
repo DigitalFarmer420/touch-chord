@@ -1,11 +1,11 @@
-// My songs library (touchChord.library.v1): storage, open, versions, delete, list.
-import { progStop } from "./playback.js?v=2026.12.03.4";
-import { upSelected, upKeyApply, upKeyNow, upSelect, upEsc } from "./song.js?v=2026.12.03.4";
-import { UP_STORE, upCheck, upBuild, upRemove } from "./upload.js?v=2026.12.03.4";
-import { state, shared } from "../state.js?v=2026.12.03.4";
-import { computeSpec } from "../ui/pads.js?v=2026.12.03.4";
-import { paintSongBar } from "../ui/songbar.js?v=2026.12.03.4";
-import { paintSuggestions } from "../ui/strip.js?v=2026.12.03.4";
+// My songs library (touchChord.library.v1): storage, open, delete, list.
+import { progStop } from "./playback.js?v=2026.12.11.1";
+import { upSelected, upKeyApply, upKeyNow, upSelect, upEsc, upStoreCopy } from "./song.js?v=2026.12.11.1";
+import { UP_STORE, upCheck, upBuild, upRemove } from "./upload.js?v=2026.12.11.1";
+import { state, shared } from "../state.js?v=2026.12.11.1";
+import { computeSpec } from "../ui/pads.js?v=2026.12.11.1";
+import { paintSongBar } from "../ui/songbar.js?v=2026.12.11.1";
+import { paintSuggestions } from "../ui/strip.js?v=2026.12.11.1";
 // v77: My songs. touchChord.library.v1 = { v: 1, active: id|null, sel, songs: [{ id, title, artist, added,
 // song: <raw JSON>, choice, reviewed, locked, liveKey }] }, max 50. U is the active song (or null).
 // Saving never fails silently (upSaveErr in the panel); a full library never evicts.
@@ -36,28 +36,33 @@ export function upSave() {
   if (!shared.U) { shared.LIB.active = null; shared.LIB.sel = false; }
   else {
     var e = libGet(shared.U.id);
-    if (e && shared.U.two) { e.choice = { simple: shared.U.choiceAll.simple, full: shared.U.choiceAll.full }; e.reviewed = { simple: shared.U.reviewedAll.simple, full: shared.U.reviewedAll.full }; e.ver = shared.U.ver; e.locked = !!shared.U.locked; e.liveKey = shared.U.liveKey || null; }
-    else if (e) { e.choice = shared.U.choice; e.reviewed = shared.U.reviewed; e.locked = !!shared.U.locked; e.liveKey = shared.U.liveKey || null; }   // sections only: stored as in v77
+    if (e) { e.choice = shared.U.choice; e.reviewed = shared.U.reviewed; e.locked = !!shared.U.locked; e.liveKey = shared.U.liveKey || null; }
     shared.LIB.active = e ? e.id : null;
     shared.LIB.sel = !!e && upSelected();
   }
   libWrite();
   paintLib();
 }
-// v80: choice / reviewed of a two-version entry are { simple: {...}, full: {...} }; a v77 entry (or a
-// sections-only song) keeps the flat {"si:ci": ...} map, which is the simple version.
-function libVerMaps(o, two) {
-  o = o && typeof o === "object" ? o : {};
-  var split = two && (Object.prototype.hasOwnProperty.call(o, "simple") || Object.prototype.hasOwnProperty.call(o, "full")) && !Object.keys(o).some(function (k) { return k.indexOf(":") >= 0; });
-  return split ? { simple: o.simple || {}, full: o.full || {} } : { simple: o, full: {} };
+// One chart per song. A stored older two-chart entry (sectionsFull) is rewritten once to its Full chart (upCheck folds it),
+// keeping the Full chart's chord picks; the easy chart is dropped. A song that no longer checks is left as it was.
+// picks of a one-chart entry: a flat { "si:ci": ... } map. An older split { simple: {...}, full: {...} } gives its Full picks.
+function libFlat(o) {
+  if (!o || typeof o !== "object") return {};
+  return Object.prototype.hasOwnProperty.call(o, "simple") || Object.prototype.hasOwnProperty.call(o, "full") ? o.full || {} : o;
+}
+function libOneChart(e) {
+  if (!e || !e.song || !(e.song.sectionsFull && e.song.sectionsFull.length)) return false;
+  var chk; try { chk = upCheck(JSON.stringify(e.song)); } catch (err) { return false; }
+  if (!chk.ok || (chk.song.sectionsFull && chk.song.sectionsFull.length)) return false;
+  e.song = upStoreCopy(chk.song);
+  e.choice = libFlat(e.choice); e.reviewed = libFlat(e.reviewed);
+  delete e.ver;
+  return true;
 }
 export function libEntryToU(e) {
   var chk = upCheck(JSON.stringify(e.song));
   if (!chk.ok) return null;
-  var two = !!(chk.song.sectionsFull && chk.song.sectionsFull.length), ver = two && e.ver === "full" ? "full" : "simple";
-  var cm = libVerMaps(e.choice, two), rm = libVerMaps(e.reviewed, two);
-  var u = upBuild(chk.song, cm[ver], rm[ver], ver);
-  u.choiceAll = cm; u.reviewedAll = rm;
+  var u = upBuild(chk.song, libFlat(e.choice), libFlat(e.reviewed));
   u.id = e.id; u.locked = e.locked !== false; u.liveKey = e.liveKey || null;
   return u;
 }
@@ -73,34 +78,6 @@ export function libOpen(id) {
   shared.U = u; shared.U.keep = true;
   upKeyApply(upKeyNow().tonic, upKeyNow().mode);
   upSelect();
-  return true;
-}
-// v80: the per-song Simple / Full pick (two-version songs). The active song is rebuilt in its saved
-// key and Lock (liveKey) and stays selected if it was; another row just saves the pick.
-export function libSetVer(id, ver) {
-  var e = libGet(id);
-  if (!e || !(e.song && e.song.sectionsFull && e.song.sectionsFull.length)) return false;
-  ver = ver === "full" ? "full" : "simple";
-  if (shared.U && shared.U.id === id) {
-    if (shared.U.ver === ver) return true;
-    upSave();   // the entry has this version's picks
-    var was = upSelected(), keep = shared.U.keep, locked = shared.U.locked, live = shared.U.liveKey;
-    e.ver = ver;
-    var u = libEntryToU(e);
-    if (!u) return false;
-    progStop();
-    u.locked = locked; u.liveKey = live; u.keep = keep;
-    shared.U = u;
-    if (was) { upKeyApply(upKeyNow().tonic, upKeyNow().mode); upSelect(); }
-    else { shared.suggestSig = ""; paintSuggestions(computeSpec()); upSave(); }
-    paintSongBar();
-  } else {
-    if ((e.ver || "simple") === ver) return true;
-    e.choice = libVerMaps(e.choice, true); e.reviewed = libVerMaps(e.reviewed, true);   // a v77 flat map = the simple picks
-    e.ver = ver;
-    libWrite();
-    paintLib();
-  }
   return true;
 }
 export function libDelete(id) {
@@ -177,6 +154,7 @@ upRestoreSel = false;
         }
       } catch (err) {}
     }
+    if (shared.LIB.songs.map(libOneChart).some(Boolean)) libWrite();   // older two-chart songs -> one Full chart
     var e = shared.LIB.active ? libGet(shared.LIB.active) : null;
     if (shared.LIB.active && !e) shared.LIB.active = null;
     if (e) {

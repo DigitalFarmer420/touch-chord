@@ -1,15 +1,15 @@
 // Upload song dialog: prompt copy, paste, check, load, library list.
-import { unlock } from "../audio/unlock.js?v=2026.12.03.4";
-import { namePc, keyRootName } from "../keys.js?v=2026.12.03.4";
-import { upSave, libGet, paintLib, libEntryToU, upRestoreSel, libOpen, libSetVer, libDelete, libConfirm } from "../songs/library.js?v=2026.12.03.4";
-import { progBadge } from "../songs/magic.js?v=2026.12.03.4";
-import { progRedecorate } from "../songs/playback.js?v=2026.12.03.4";
-import { upInList, paintUpNext, upSelected, upKeyApply, upKeyNow, upTr, upLiveKeyObj, upT, upA, upSetLock, upPlaceLock, upSelect, upEsc, upStepOf, upCurStep, upPickAlt, upLoadOne } from "../songs/song.js?v=2026.12.03.4";
-import { validateSong, LAYER_NAMES } from "../songs/validate.js?v=2026.12.03.4";
-import { UP_PROMPT, UP_ARTIST_MAX, UP_SKIP_MAX, upListSchema13Text, upEv, upSym, upFlagged, upFlagList, upSecName, upLoadBegin, upLoadCheck, upLoadCommit } from "../songs/upload.js?v=2026.12.03.4";
-import { state, shared } from "../state.js?v=2026.12.03.4";
-import { accSym } from "../theory/spelling.js?v=2026.12.03.4";
-import { paintUploadActive, upLyricHtml } from "./songbar.js?v=2026.12.03.4";
+import { unlock } from "../audio/unlock.js?v=2026.12.11.1";
+import { namePc, keyRootName } from "../keys.js?v=2026.12.11.1";
+import { upSave, libGet, paintLib, libEntryToU, upRestoreSel, libOpen, libDelete, libConfirm } from "../songs/library.js?v=2026.12.11.1";
+import { progBadge } from "../songs/magic.js?v=2026.12.11.1";
+import { progRedecorate } from "../songs/playback.js?v=2026.12.11.1";
+import { upInList, paintUpNext, upSelected, upKeyApply, upKeyNow, upTr, upLiveKeyObj, upT, upA, upSetLock, upPlaceLock, upSelect, upEsc, upStepOf, upCurStep, upPickAlt, upLoadOne } from "../songs/song.js?v=2026.12.11.1";
+import { validateSong, LAYER_NAMES } from "../songs/validate.js?v=2026.12.11.1";
+import { UP_PROMPT, UP_ARTIST_MAX, UP_SKIP_MAX, upListSchema13Text, upEv, upSym, upFlagged, upFlagList, upSecName, upLoadBegin, upLoadCheck, upLoadCommit } from "../songs/upload.js?v=2026.12.11.1";
+import { state, shared } from "../state.js?v=2026.12.11.1";
+import { accSym } from "../theory/spelling.js?v=2026.12.11.1";
+import { paintUploadActive, upLyricHtml } from "./songbar.js?v=2026.12.11.1";
 // v88: the empty-state hint shortens once both title and artist are filled in (live on input)
 // v89: "ready" = the Artist box is filled (an empty title asks for songs by the artist)
 const UP_EMPTY_FULL = "No song yet. Fill in the artist, and a song title if you like. Tap Copy for AI, paste it into any AI, then paste its answer and tap Load.";
@@ -68,12 +68,6 @@ export function paintUpload() {
   det.classList.toggle("ro", ro);
   var hd = document.getElementById("upDHead");
   hd.hidden = !V;   // v107: any song in the details (was: two-version songs only, and a CSS rule beat [hidden])
-  if (V) {
-    // rd17 (Uiux, one home per control): the chart is not picked here any more; the mode picks it (expert/ui.js syncChart).
-    var one = !V.two;
-    document.getElementById("upDChart").hidden = one;
-    document.getElementById("upDNote").hidden = !one;
-  }
   shared.U = V;
   try { upPaintDetail(ro); } finally { shared.U = U0; }
   document.documentElement.classList.toggle("up-locked", !!(shared.U && shared.U.locked));
@@ -277,7 +271,7 @@ export function wireUpload() {
       var lw = r.warnings.filter(function (w) { return /^(Length check|Tempo unknown)/.test(w); }), ow = r.warnings.filter(function (w) { return lw.indexOf(w) < 0; });   // v112.12
       msg.innerHTML = upEsc("Loaded " + shared.U.title + ": " + shared.U.secs.length + " sections, " + n + " chords, " + shared.U.bpm + " BPM." +   // v87: no key on the Upload form
         (lw.length ? " \u26a0 " + lw.join(" ") : "") +
-        (fl ? " " + fl + " need review: tap the pencil on its row." : "") + (shared.U.two ? " Simple and Full versions: switch with the pencil on the song in My songs." : "")) +
+        (fl ? " " + fl + " need review: tap the pencil on its row." : "")) +
         upNotesHtml(ow) + "<span class=\"us-n\">" + upEsc("Close this and tap Next or Play.") + "</span>";   // v112.13: every note, grouped
       msg.hidden = false;
       document.getElementById("upPaste").value = "";
@@ -387,7 +381,6 @@ export function wireUpload() {
       if (eb) eb.focus();
       return;
     }
-    if (b.dataset.lib === "ver") { unlock(); libSetVer(id, b.dataset.ver); paintUpload(); return; }   // v80
     if (b.dataset.lib === "del") {
       if (!libConfirm(ent)) return;
       if (shared.upEdit === id) shared.upEdit = null;

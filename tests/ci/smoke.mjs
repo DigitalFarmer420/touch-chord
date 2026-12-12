@@ -1205,7 +1205,8 @@ try {
         const last = rows.length ? rows[rows.length - 1][1] : [];
         if (last.length) {
           const rs = last.map(el => el.getBoundingClientRect());
-          box = { top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)), left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)) };
+          // The grid scrolls sideways by design when its columns need more than the width (GRID-LOGIC.md), so a chip the grid clips is not page overflow.
+          box = { top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)), left: Math.min(...rs.map(r => r.left)), right: Math.min(Math.max(...rs.map(r => r.right)), suggest.getBoundingClientRect().right) };
         }
         kind = 'last grid row';
       } else if (modeName === 'expert') {

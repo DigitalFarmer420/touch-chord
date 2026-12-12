@@ -61,7 +61,7 @@ Traced from the code on `develop` (version 2026.12.02.1) and written up in plain
 - `song`: `title`, `artist`, `key` (`tonic`, `mode`), and optionally `album`, `year`, `capo`, `sources`.
 - `timing`: `bpm` and `timeSignature`.
 - `sections[]`: `id`, `type`, `label`, optional `key`, `repeat`, then `chords[]` (`chord`, `durationBeats`, `confidence`, `alternates`, `borrowed`, `roman`, `position`) and `lyrics[]` (`text`, and `markers[]` of `charIndex` and `chordIndex`).
-- `sectionsFull[]`: an optional second chart used by Expert.
+- `sectionsFull[]`: no longer asked for. An older upload that has it plays this chart in both Simple and Expert.
 
 **Fields that are dropped after load:** `durationSeconds`, `position.startSeconds`, per-section start and end seconds, `timingSource`, `bpmConfidence`. They are checked, or used for the tempo fallback, and then thrown away.
 
