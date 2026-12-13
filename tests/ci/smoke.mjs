@@ -2355,6 +2355,65 @@ try {
   } else {
     for (const w of walks) record('toggle ' + w.label, !w.toggleNotes.length, w.toggleNotes.join(' | '));
   }
+  // Kids Play, Happy Birthday (G3..B4 piano, C major): every visible key that should sound does, including the keys below
+  // the hidden #pads window (A3 = 57, B3 = 59), at their own pitch. Out-of-key keys sound too (Kids is always Free play).
+  // Taps are real pointer events on the Kids piano; the sounded chord is read from ChordAudio.playChord.
+  async function kfOpen(w, h, settings, query) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
+    const seed = Object.assign({ style: 'kids', simple: false, layout: 'octave', expert: false, theme: 'day', kidsSong: 'Kids Happy Birthday' }, settings || {});
+    await ctx.addInitScript(s => {
+      try { if (!sessionStorage.getItem('kf')) { sessionStorage.setItem('kf', '1'); localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); localStorage.setItem('touchChord.settings.v1', JSON.stringify({ v: 1, settings: s })); } } catch (e) {}
+    }, seed);
+    const page = await ctx.newPage();
+    await boot(page, query || 'test=1&hour=12&kv=1');
+    await page.evaluate(() => {
+      window.__kfL = [];
+      const A = window.ChordAudio, o = A.playChord;
+      A.playChord = function (g, midis) { window.__kfL.push(midis.slice()); return o.apply(this, arguments); };
+    });
+    await page.locator('#kv .kv-go').click();
+    await page.waitForSelector('#kv .kv-playbtn', { state: 'visible', timeout: 8000 });
+    return { ctx, page };
+  }
+  async function kfTap(page, midi) {   // one key down + up; what sounded (chords) and how many gold taps advanced the song
+    await page.evaluate(() => { window.__kfL = []; window.__kfN = window.__kidsTap.taps.length; });
+    await page.evaluate(m => {
+      const e = document.querySelector('#kv [data-midi="' + m + '"]'), r = e.getBoundingClientRect();
+      const o = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', button: 0, clientX: r.x + r.width / 2, clientY: r.y + r.height * 0.8 };
+      e.dispatchEvent(new PointerEvent('pointerdown', o));
+    }, midi);
+    await page.waitForTimeout(150);
+    const out = await page.evaluate(() => ({ chords: window.__kfL, adv: window.__kidsTap.taps.length - window.__kfN }));
+    await page.evaluate(() => { const o = { bubbles: true, pointerId: 7, pointerType: 'touch' }; document.querySelectorAll('#kv [data-midi]').forEach(e => e.dispatchEvent(new PointerEvent('pointerup', o))); });
+    await page.waitForTimeout(100);
+    return out;
+  }
+  // Kids Play is always Free play: every key plays its major chord (out-of-key and the low keys G3..B3 too), there is no
+  // Training | Free play switch, and only the gold (starred) key moves the song.
+  {
+    const name = 'Kids Happy Birthday: always Free play, every key plays its chord, only the star advances, no switch';
+    const { ctx, page } = await kfOpen(412, 915);
+    try {
+      const notes = [];
+      if (await page.evaluate(() => document.querySelectorAll('#kv .kv-mode, #kv .kv-mb, #kv .kv-ft').length)) notes.push('a Training / Free play switch is still on the Kids screen');
+      const want = [[55, [55]], [56, [56, 60, 63]], [57, [57, 61, 64]], [58, [58, 62, 65]], [59, [59, 63, 66]], [61, [61, 65, 68]], [64, [64, 68, 71]]];
+      for (const [m, chord] of want) {
+        const t = await kfTap(page, m);
+        const adv = m === 55 ? 1 : 0;
+        if (JSON.stringify(t.chords) !== JSON.stringify([chord])) notes.push('key ' + m + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(chord) + ')');
+        if (t.adv !== adv) notes.push('key ' + m + ' advanced ' + t.adv + ' times (want ' + adv + ')');
+      }
+      // an off-star key is no play-along miss: repeated off-star taps leave the miss count at 0 and never show the hint pill
+      const before = await page.evaluate(() => window.__paHint.misses);
+      for (const m of [64, 62, 61, 57, 69]) await kfTap(page, m);
+      const hint = await page.evaluate(() => { const e = document.getElementById('paHint'); return { misses: window.__paHint.misses, shown: window.__paHint.shown.length, visible: !!(e && !e.hidden && e.getBoundingClientRect().width) }; });
+      if (hint.misses !== before) notes.push('off-star taps counted as hint misses: ' + before + ' -> ' + hint.misses);
+      if (hint.visible) notes.push('the hint pill is visible after off-star taps ' + JSON.stringify(hint));
+      record(name, !notes.length, notes.join(' | '));
+    } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
+    finally { await ctx.close(); }
+  }
+
 } finally {
   await browser.close();
   if (srv) srv.close();
