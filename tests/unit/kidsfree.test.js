@@ -16,3 +16,9 @@ test('Kids piano: every off-star key is playable, the gold key is still handled 
   assert.ok(w.indexOf('kidsGoldGo(k, "key")') < w.indexOf('kk.playable = true;'), 'the gold key is handled before the off-star path');
   assert.match(src('js/ui/touch.js'), /a Kids piano key outside the hidden window/);
 });
+
+test('Kids piano: an off-star key is no play-along hint miss', () => {
+  const v = src('js/kids/view.js'), w = v.slice(v.indexOf('function wireKey'), v.indexOf('function onNext'));
+  assert.doesNotMatch(w, /paHintMiss/);
+  assert.doesNotMatch(v, /paHintMiss/);
+});

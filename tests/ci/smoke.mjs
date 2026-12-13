@@ -2403,6 +2403,12 @@ try {
         if (JSON.stringify(t.chords) !== JSON.stringify([chord])) notes.push('key ' + m + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(chord) + ')');
         if (t.adv !== adv) notes.push('key ' + m + ' advanced ' + t.adv + ' times (want ' + adv + ')');
       }
+      // an off-star key is no play-along miss: repeated off-star taps leave the miss count at 0 and never show the hint pill
+      const before = await page.evaluate(() => window.__paHint.misses);
+      for (const m of [64, 62, 61, 57, 69]) await kfTap(page, m);
+      const hint = await page.evaluate(() => { const e = document.getElementById('paHint'); return { misses: window.__paHint.misses, shown: window.__paHint.shown.length, visible: !!(e && !e.hidden && e.getBoundingClientRect().width) }; });
+      if (hint.misses !== before) notes.push('off-star taps counted as hint misses: ' + before + ' -> ' + hint.misses);
+      if (hint.visible) notes.push('the hint pill is visible after off-star taps ' + JSON.stringify(hint));
       record(name, !notes.length, notes.join(' | '));
     } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
     finally { await ctx.close(); }

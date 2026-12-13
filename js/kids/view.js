@@ -16,7 +16,7 @@ import { nextChange, cueSoon, cueClock, cueWord, cuePieces, placeCueTag, cueLett
 import { state, fingers, shared, scheduleSave } from "../state.js?v=2026.12.13.1";
 import { wrap12 } from "../theory/quality.js?v=2026.12.13.1";
 import { APP_VERSION } from "../version.js?v=2026.12.13.1";
-import { playAlongKeyOk, paHintMiss, paHintHide } from "../ui/hints.js?v=2026.12.13.1";
+import { paHintHide } from "../ui/hints.js?v=2026.12.13.1";
 import { kidsTonic } from "../ui/keyboard.js?v=2026.12.13.1";
 import { kidsHintItem, kidsGoldStep, kidsGoldGo, kidsGoldPad } from "../ui/next.js?v=2026.12.13.1";
 import { renderPads, keyHaptic, padKey } from "../ui/pads.js?v=2026.12.13.1";
@@ -359,7 +359,6 @@ function wireKey(k) {
       return;
     }
     shared.paEvT = e.timeStamp || performance.now();
-    if (!playAlongKeyOk(k)) paHintMiss("key", k);
     var needReplay = !(ChordAudio.ctx && ChordAudio.ctx.state === "running");
     var pending = unlock();
     try { k.setPointerCapture(e.pointerId); } catch (err) {}
