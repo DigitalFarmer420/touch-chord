@@ -6,7 +6,7 @@
 // pad in #suggest), a piano key through touch.js soundFinger / liftFinger, a gold tap through next.js kidsGoldGo,
 // Next / Play song through magic.js progNext / playback.js progPlay. So sound and timing are those of the Kids style.
 import { unlock } from "../audio/unlock.js?v=2026.12.11.2";
-import { activeKey, keyDegrees } from "../keys.js?v=2026.12.11.2";
+import { activeKey } from "../keys.js?v=2026.12.11.2";
 import { KIDS_SONG_KEY } from "../songs/kids-songs.js?v=2026.12.11.2";
 import { KIDS_LYRICS } from "../songs/kids-songs.js?v=2026.12.11.2";
 import { magicQueue, progNext } from "../songs/magic.js?v=2026.12.11.2";
@@ -17,7 +17,7 @@ import { state, fingers, shared, scheduleSave } from "../state.js?v=2026.12.11.2
 import { wrap12 } from "../theory/quality.js?v=2026.12.11.2";
 import { APP_VERSION } from "../version.js?v=2026.12.11.2";
 import { playAlongKeyOk, paHintMiss, paHintHide } from "../ui/hints.js?v=2026.12.11.2";
-import { kidsTonic, kidsKeyNow } from "../ui/keyboard.js?v=2026.12.11.2";
+import { kidsTonic } from "../ui/keyboard.js?v=2026.12.11.2";
 import { kidsHintItem, kidsGoldStep, kidsGoldGo, kidsGoldPad } from "../ui/next.js?v=2026.12.11.2";
 import { renderPads, keyHaptic, padKey } from "../ui/pads.js?v=2026.12.11.2";
 import { stripPress, stripRelease } from "../ui/strip.js?v=2026.12.11.2";
@@ -82,14 +82,6 @@ function build() {
   els.lyr = h("div", "kv-lyr"); els.lyr.setAttribute("aria-live", "off");
   top.appendChild(home); top.appendChild(els.chip); top.appendChild(h("span", "kv-sp")); top.appendChild(chipBtn());
   els.top = top; play.appendChild(top); play.appendChild(els.lyr);
-  // Training / Free play (state.kidsFree): Training is how Kids always played; Free play lets every key sound (wireKey)
-  els.mode = h("div", "kv-mode"); els.mode.setAttribute("role", "radiogroup"); els.mode.setAttribute("aria-label", "Play mode");
-  [false, true].forEach(function (free) {
-    var b = btn("kv-mb", emo(free ? "\uD83C\uDF88" : "\uD83C\uDFAF") + (free ? "Free play" : "Training")); b.setAttribute("role", "radio"); b.dataset.free = free ? "1" : "0";
-    b.addEventListener("click", function () { unlock(); state.kidsFree = free; scheduleSave(); kv.log.push(free ? "free" : "training"); paint(true); });
-    els.mode.appendChild(b);
-  });
-  play.appendChild(els.mode);
   var mid = h("div", "kv-mid");
   els.pads = h("div", "kv-pads"); els.pads.setAttribute("role", "group"); els.pads.setAttribute("aria-label", "Seven chords");
   LETTERS.forEach(function (L, i) {
@@ -349,16 +341,6 @@ function keyMidi(k) {
   if (k && k.dataset && k.dataset.midi != null && k.dataset.midi !== "") return +k.dataset.midi;
   return kidsTonic() + wrap12(Number(k) - wrap12(kidsTonic()));
 }
-// rd3 (Noff rd2 Low 3): an out-of-key key is silent in the Kids view (Full Range off), the same rule paintKeyChip paints as
-// "nokey" and padPlayable reads. Root cause of the first-tap chord: enter() rebuilds the hidden twin pads with renderPads(),
-// which (unlike kbRebuild) does not run paintKeyChip, so the twins have no "nokey" until the first tap repaints them and the
-// first out-of-key tap read as playable (C# / Bb major). The old Kids style (351c02c) paints them on load: no bug there.
-function keyOutOfKey(twin, pc) {
-  if (state.allKeys || (twin && twin.dataset.borrow)) return false;
-  var k = activeKey() || kidsKeyNow();
-  if (!k) return false;
-  return !keyDegrees(k).some(function (d) { return wrap12(d.pc) === wrap12(pc); });
-}
 function wireKey(k) {
   if (k.dataset.midi == null) k.dataset.midi = String(keyMidi(Number(k.dataset.pc)));
   k.dataset.id = "kv" + k.dataset.midi;
@@ -377,14 +359,13 @@ function wireKey(k) {
       return;
     }
     shared.paEvT = e.timeStamp || performance.now();
-    if (!state.kidsFree && !playAlongKeyOk(k)) paHintMiss("key", k);   // Free play: no miss, no hint
+    if (!playAlongKeyOk(k)) paHintMiss("key", k);
     var needReplay = !(ChordAudio.ctx && ChordAudio.ctx.state === "running");
     var pending = unlock();
     try { k.setPointerCapture(e.pointerId); } catch (err) {}
-    var twin = document.querySelector('#pads .pad[data-midi="' + k.dataset.midi + '"]');   // the hidden Kids keyboard's own key (same id, degree, in-key rule: out-of-key black keys stay silent as in the Kids style)
-    var kk = twin ? padKey(twin) : keyOf(k.dataset.id, k.dataset.pc, k.dataset.midi, null, false, true);   // no twin (a key outside the hidden window, e.g. G3..B3 on Happy Birthday): playable, the in-key rule below still mutes it
-    if (state.kidsFree) kk.playable = true;   // Free play: every key sounds its chord (out-of-key keys too); only the gold key above moves the song
-    else if (kk.playable && keyOutOfKey(twin, Number(k.dataset.pc))) kk.playable = false;   // rd3: decided from the key itself, not from the twin's "nokey" paint (unpainted on the first tap after a song opens)
+    var twin = document.querySelector('#pads .pad[data-midi="' + k.dataset.midi + '"]');   // the hidden Kids keyboard's own key (same id, degree)
+    var kk = twin ? padKey(twin) : keyOf(k.dataset.id, k.dataset.pc, k.dataset.midi, null, false, true);   // no twin: a key outside the hidden window, e.g. G3..B3 on Happy Birthday
+    kk.playable = true;   // Free play always: every off-star key sounds its chord (out-of-key and low keys too); only the gold key above moves the song
     soundFinger(e.pointerId, kk);
     if (needReplay && pending && typeof pending.then === "function") pending.then(function () { resoundHeldFinger(e.pointerId); });
     paint(true);
@@ -505,8 +486,6 @@ function layoutSlots() {   // phone landscape: the lyric line moves into the top
   var sp = els.top.querySelector(".kv-sp");
   if (land) { if (els.lyr.parentNode !== els.top) els.top.insertBefore(els.lyr, sp); }
   else if (els.lyr.parentNode !== els.playScr) els.playScr.insertBefore(els.lyr, els.top.nextSibling);
-  if (land) { if (els.mode.parentNode !== els.top) els.top.insertBefore(els.mode, sp); }   // landscape: the switch sits in the top bar, before the Kids chip
-  else if (els.mode.parentNode !== els.playScr || els.mode.previousSibling !== els.lyr) els.playScr.insertBefore(els.mode, els.lyr.nextSibling);   // else its own row under the lyric card
 }
 export function paint(force) {
   if (!kv.on || !root) return;
@@ -531,11 +510,10 @@ export function paint(force) {
   if (kv.screen === "play" && name && KV_SONGS[name] && state.kidsSong !== name) { state.kidsSong = name; scheduleSave(); }   // Hello opens the last song played
   if (kv.screen === "play" && name && KV_SONGS[name]) saveWalk(progWalkAt());   // rd6: the step is saved with the song
   var cueOn = kidsCueSoon();   // v3.2 test.5: the cue brightens by time while Play runs
-  var sig = [kv.screen, name, prog.cur, magic ? magic.pos : -1, prog.playing, g, goldPad, paOff, Object.keys(lit).join(","), state.theme, kv.reward, cueOn, state.kidsFree].join("|");
+  var sig = [kv.screen, name, prog.cur, magic ? magic.pos : -1, prog.playing, g, goldPad, paOff, Object.keys(lit).join(","), state.theme, kv.reward, cueOn].join("|");
   if (!force && sig === kv.sig) return;
   kv.sig = sig;
   root.classList.toggle("pa-off", paOff);
-  Array.prototype.forEach.call(els.mode.children, function (b) { var on = (b.dataset.free === "1") === !!state.kidsFree; b.classList.toggle("on", on); b.setAttribute("aria-checked", on ? "true" : "false"); });
   // Keep Play's label current even after Home leaves the play screen (paused -> idle = "Play song").
   els.play.classList.toggle("on", !!prog.playing);
   var kl = playButtonLabel();

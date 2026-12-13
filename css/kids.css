@@ -97,11 +97,6 @@ html.kv-lamp .kv { --upc: #CDBFA8; }
 .kv-next { flex: 1; border-radius: 26px; border: none; background: var(--next); color: #fff; font-size: 40px; box-shadow: inset 0 -7px 0 var(--next-deep); display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0; }
 .kv-next:active, .kv-playbtn:active { transform: translateY(2px); }
 .kv-arrow { line-height: 1; }
-/* Training | Free play (state.kidsFree): a two-segment pill; portrait / tablet = a row under the lyric card, phone landscape = in the top bar */
-.kv-mode { display: flex; flex: none; padding: 4px; margin-top: 10px; height: 52px; box-sizing: border-box; border-radius: 26px; background: var(--card); border: 3px solid var(--line); }
-.kv-mode .kv-mb { flex: 1; min-width: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: none; border-radius: 20px; background: transparent; color: var(--muted); font: 800 16px/1 inherit; font-family: inherit; white-space: nowrap; }
-.kv-mode .kv-mb .kv-emo { font-size: 20px; }
-.kv-mode .kv-mb.on { background: var(--next); color: #fff; box-shadow: inset 0 -4px 0 var(--next-deep); }
 
 /* the Kids piano: one octave C..B, 7 white keys, short black keys */
 .kv-piano { --kpad: 4px; --nwhite: 7; --bkh: .38; --bkw: calc((100% - 2 * var(--kpad)) / var(--nwhite) * .56); position: relative; flex: 1 1 auto; min-height: 120px; margin: 12px -8px 0; background: var(--kbody); border-radius: 18px; overflow: hidden; }
@@ -196,8 +191,6 @@ html.lay-phone-land .kv-top { height: 60px; gap: 8px; }
 html.lay-phone-land .kv-top .kv-home { width: 60px; height: 60px; }
 html.lay-phone-land .kv-top .mode-chip { height: 60px; }   /* rd15: = Home and the song line (60px); was 52 */
 html.lay-phone-land .kv-chip { display: none; }
-html.lay-phone-land .kv-top .kv-mode { margin: 0; width: 232px; height: 60px; border-radius: 30px; }
-html.lay-phone-land .kv-mode .kv-mb { font-size: 15px; padding: 0 8px; gap: 4px; }
 html.lay-phone-land .kv-top .kv-lyr { flex: 1; min-width: 0; margin: 0; height: 60px; font-size: 24px; padding: 0 14px; }
 html.lay-phone-land .kv-top .kv-lyr .kv-l2 { display: none; }
 html.lay-phone-land .kv-mid { flex-direction: row; margin-top: 10px; gap: 12px; align-items: flex-start; }
@@ -234,7 +227,6 @@ html.lay-pad-land .kv-chip .kv-pic, html.lay-pad-port .kv-chip .kv-pic { font-si
 html.lay-pad-land .kv-sp, html.lay-pad-port .kv-sp { flex: 1; }
 html.lay-pad-land .kv-lyr, html.lay-pad-port .kv-lyr { margin-top: 16px; height: 124px; font-size: 42px; align-items: center; text-align: center; }
 html.lay-pad-port .kv-lyr { font-size: 34px; height: 116px; }
-html.lay-pad-land .kv-mode, html.lay-pad-port .kv-mode { align-self: center; width: min(100%, 460px); }
 html.lay-pad-land .kv-mid, html.lay-pad-port .kv-mid { margin-top: 16px; }
 html.lay-pad-land .kv-pads, html.lay-pad-port .kv-pads { grid-template-columns: repeat(7, 1fr); grid-auto-rows: 120px; gap: 12px; }
 html.lay-pad-land .kv-pad .kv-n, html.lay-pad-port .kv-pad .kv-n { font-size: 46px; }

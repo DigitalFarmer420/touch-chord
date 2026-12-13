@@ -2356,7 +2356,7 @@ try {
     for (const w of walks) record('toggle ' + w.label, !w.toggleNotes.length, w.toggleNotes.join(' | '));
   }
   // Kids Play, Happy Birthday (G3..B4 piano, C major): every visible key that should sound does, including the keys below
-  // the hidden #pads window (A3 = 57, B3 = 59), at their own pitch. A black key outside the key stays silent (Training).
+  // the hidden #pads window (A3 = 57, B3 = 59), at their own pitch. Out-of-key keys sound too (Kids is always Free play).
   // Taps are real pointer events on the Kids piano; the sounded chord is read from ChordAudio.playChord.
   async function kfOpen(w, h, settings, query) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
@@ -2388,77 +2388,25 @@ try {
     await page.waitForTimeout(100);
     return out;
   }
+  // Kids Play is always Free play: every key plays its major chord (out-of-key and the low keys G3..B3 too), there is no
+  // Training | Free play switch, and only the gold (starred) key moves the song.
   {
-    const name = 'Kids Happy Birthday: low keys A3 / B3 sound their own chord (Training)';
+    const name = 'Kids Happy Birthday: always Free play, every key plays its chord, only the star advances, no switch';
     const { ctx, page } = await kfOpen(412, 915);
     try {
       const notes = [];
-      for (const [m, want] of [[57, [57, 61, 64]], [59, [59, 63, 66]], [60, [60, 64, 67]]]) {
+      if (await page.evaluate(() => document.querySelectorAll('#kv .kv-mode, #kv .kv-mb, #kv .kv-ft').length)) notes.push('a Training / Free play switch is still on the Kids screen');
+      const want = [[55, [55]], [56, [56, 60, 63]], [57, [57, 61, 64]], [58, [58, 62, 65]], [59, [59, 63, 66]], [61, [61, 65, 68]], [64, [64, 68, 71]]];
+      for (const [m, chord] of want) {
         const t = await kfTap(page, m);
-        if (JSON.stringify(t.chords) !== JSON.stringify([want])) notes.push('key ' + m + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(want) + ')');
-        if (t.adv) notes.push('key ' + m + ' advanced the song');
+        const adv = m === 55 ? 1 : 0;
+        if (JSON.stringify(t.chords) !== JSON.stringify([chord])) notes.push('key ' + m + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(chord) + ')');
+        if (t.adv !== adv) notes.push('key ' + m + ' advanced ' + t.adv + ' times (want ' + adv + ')');
       }
-      const black = await kfTap(page, 56);
-      if (black.chords.length) notes.push('out-of-key black key 56 sounded in Training ' + JSON.stringify(black.chords));
       record(name, !notes.length, notes.join(' | '));
     } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
     finally { await ctx.close(); }
   }
-  // kids-free-cases
-
-  // Kids Play: Training | Free play (state.kidsFree). Training (the default) is unchanged: an off-star key plays its chord, a key
-  // outside the key is silent, and only the gold (starred) key moves the song. Free play: every key plays its major chord (out-of-key
-  // and the keys below the hidden window too), no hint, and the song still moves only on the gold key.
-  async function kfModeCase(name, settings, fn) {
-    const { ctx, page } = await kfOpen(412, 915, settings);
-    try {
-      const notes = [];
-      await fn(page, notes);
-      record(name, !notes.length, notes.join(' | '));
-    } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
-    finally { await ctx.close(); }
-  }
-  const kfExpect = (notes, label, t, chord, adv) => {
-    if (JSON.stringify(t.chords) !== JSON.stringify(chord ? [chord] : [])) notes.push(label + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(chord ? [chord] : []) + ')');
-    if (t.adv !== adv) notes.push(label + ' advanced ' + t.adv + ' times (want ' + adv + ')');
-  };
-  const kfOn = page => page.evaluate(() => [...document.querySelectorAll('#kv .kv-mb')].map(b => b.getAttribute('aria-checked') === 'true' ? (b.dataset.free === '1' ? 'Free play' : 'Training') : '').join(''));
-  await kfModeCase('Kids Training is the default; the star advances, other keys do not, out-of-key keys are silent', {}, async (page, notes) => {
-    const on = await kfOn(page);
-    if (on !== 'Training') notes.push('selected: ' + JSON.stringify(on));
-    if (await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('touchChord.settings.v1')).settings.kidsFree || false)) !== 'false') notes.push('kidsFree is not off by default');
-    kfExpect(notes, 'E4 (off-star)', await kfTap(page, 64), [64, 68, 71], 0);
-    kfExpect(notes, 'C#4 (out of key)', await kfTap(page, 61), null, 0);
-    kfExpect(notes, 'A3 (low, in key)', await kfTap(page, 57), [57, 61, 64], 0);
-    const g = await kfTap(page, 55);
-    if (g.adv !== 1 || JSON.stringify(g.chords) !== '[[55]]') notes.push('the star (G3) sounded ' + JSON.stringify(g.chords) + ', advanced ' + g.adv);
-  });
-  await kfModeCase('Kids Free play: every key plays its chord (out-of-key and low keys too); only the star advances', { kidsFree: true }, async (page, notes) => {
-    const on = await kfOn(page);
-    if (on !== 'Free play') notes.push('selected: ' + JSON.stringify(on));
-    kfExpect(notes, 'E4 (off-star)', await kfTap(page, 64), [64, 68, 71], 0);
-    kfExpect(notes, 'C#4 (out of key)', await kfTap(page, 61), [61, 65, 68], 0);
-    kfExpect(notes, 'G#3 (low, out of key)', await kfTap(page, 56), [56, 60, 63], 0);
-    kfExpect(notes, 'A3 (low, in key)', await kfTap(page, 57), [57, 61, 64], 0);
-    kfExpect(notes, 'B3 (low, in key)', await kfTap(page, 59), [59, 63, 66], 0);
-    const g = await kfTap(page, 55);
-    if (g.adv !== 1 || JSON.stringify(g.chords) !== '[[55]]') notes.push('the star (G3) sounded ' + JSON.stringify(g.chords) + ', advanced ' + g.adv);
-    const taps = await page.evaluate(() => window.__kidsTap.taps.length);
-    if (taps !== 1) notes.push('song moved ' + taps + ' times (want 1, the star)');
-  });
-  await kfModeCase('Kids Free play: the switch sets it, saves it, and a reload keeps it', {}, async (page, notes) => {
-    await page.locator('#kv .kv-mb[data-free="1"]').click();
-    if (await kfOn(page) !== 'Free play') notes.push('click did not select Free play');
-    await page.waitForTimeout(900);
-    if (await page.evaluate(() => JSON.parse(localStorage.getItem('touchChord.settings.v1')).settings.kidsFree) !== true) notes.push('kidsFree not saved');
-    await page.reload({ waitUntil: 'load' });
-    await page.waitForSelector('#kv .kv-go', { timeout: 8000 });
-    await page.locator('#kv .kv-go').click();
-    await page.waitForSelector('#kv .kv-playbtn', { state: 'visible', timeout: 8000 });
-    if (await kfOn(page) !== 'Free play') notes.push('reload lost Free play: ' + await kfOn(page));
-    await page.locator('#kv .kv-mb[data-free="0"]').click();
-    if (await kfOn(page) !== 'Training') notes.push('click did not return to Training');
-  });
 
 } finally {
   await browser.close();

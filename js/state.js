@@ -67,7 +67,6 @@ export const state = {
   theme: "auto",               // Kids view look: "auto" (rd6, the clock: Day 7:00-19:00), "day" or "lamp"
   kidsSong: null,              // Kids redesign: the last Kids song played in the Kids view (picker "last", Hello resume)
   kidsWalk: null,              // rd6: the Kids song's place ({ name, t } or { name, end }), saved so a reload keeps the step
-  kidsFree: false,             // Kids Play: false = Training (keys outside the key stay silent), true = Free play (every key plays its chord); only the starred key moves the song
   keySpell: {}                 // v50: key root spelling picks, e.g. { "1major": "Db" }
 };
 
@@ -134,7 +133,6 @@ export function factoryDefaults() {
     // (loadSettings) opens the Kids view. Factory reset keeps the full app, so it is unchanged.
     expert: true,
     theme: "auto",   // rd6: Auto is the default for new / unset setups; a saved "day" / "lamp" is kept
-    kidsFree: false,   // Kids Play: Training by default
     kidsSong: null,
     kidsWalk: null
   };
@@ -193,7 +191,6 @@ function sanitizeSettings(raw) {
       ? { pc: raw.lockKey.pc, mode: raw.lockKey.mode } : null,
     expert: bool(raw.expert, d.expert),
     theme: pick(raw.theme, ["auto", "day", "lamp"], d.theme),
-    kidsFree: bool(raw.kidsFree, d.kidsFree),
     kidsSong: typeof raw.kidsSong === "string" && raw.kidsSong.length < 80 ? raw.kidsSong : null,
     kidsWalk: sanitizeWalk(raw.kidsWalk)
     // Legacy `latch` key (cce4d86) is ignored; Sustain is never persisted.
@@ -254,7 +251,6 @@ export function collectSettings() {
     lockKey: shared.lockKey ? { pc: shared.lockKey.pc, mode: shared.lockKey.mode } : null,
     expert: state.expert !== false,
     theme: state.theme === "lamp" || state.theme === "day" ? state.theme : "auto",
-    kidsFree: !!state.kidsFree,
     kidsSong: state.kidsSong || null,
     kidsWalk: state.kidsWalk || null
   };
