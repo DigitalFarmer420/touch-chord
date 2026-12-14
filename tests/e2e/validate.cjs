@@ -17,7 +17,7 @@ const GOOD = mk('Good Data Song', 96, [['C', 1, 1, 4], ['F', 2, 1, 2], ['G7', 2,
     await ctx.addInitScript(`try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.clear();localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:{simple:false,tourDone:true}}));}}catch(e){}`);
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push('' + e)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.goto(URL + '?test=1'); await p.waitForTimeout(1000);
+    await p.goto(URL + '?test=1&classic=1'); await p.waitForTimeout(1000);
     await p.evaluate(() => { const t = document.getElementById('tour'); if (t && !t.hidden) { const x = t.querySelector('button[class*=x], .tr-skip'); if (x) x.click(); } });
     const libN = () => p.evaluate(() => { try { return (JSON.parse(localStorage.getItem('touchChord.library.v1')) || { songs: [] }).songs.length; } catch (e) { return -1; } });
     const n0 = await libN();

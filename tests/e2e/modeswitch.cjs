@@ -5,7 +5,7 @@
 // and after every switch assert:
 //  - in Kids: exactly one visible Kids screen and one visible gear; never Hello on a switch (Hello is only for opening the
 //    app); a kept song lands on its play screen with the same song and step, the chip and lyrics filled and exactly one
-//    gold key, Hello's disc / title / notes hidden; no song = the song list (six cards);
+//    gold key, Hello's disc / title / notes hidden; no song = the song list (ten cards; six before the four new Kids songs);
 //  - in Expert / Simple: #kv hidden, no Kids screen or gear visible, html.expert / html.simple as asked.
 // rd6: the switch is the mode chip (top right) + the shared Settings sheet in every mode; in Kids the chip needs a 1 s
 // press-and-hold (a real touch held 1.15 s). After every switch: exactly one mode chip visible, labelled with the mode, and
@@ -84,7 +84,7 @@ const go = async (p, from, to) => {
           if (keep.pos == null && s.screen === 'play') {   // first Kids entry after the reload (a reload starts the song over): move 2 steps on, then every later switch keeps that step
             for (let k = 0; k < 2; k++) { await p.evaluate(() => document.querySelector('#kv .kv-ctl .kv-next').click()); await p.waitForTimeout(200); }
             keep.pos = (await probe(p)).pos; }
-        } else F(s.screen === 'songs' && s.cards === 6, `${st}: no song but landed on ${s.screen} (${s.cards} cards)`);
+        } else F(s.screen === 'songs' && s.cards === 10, `${st}: no song but landed on ${s.screen} (${s.cards} cards)`);
         if (s.screen === 'play') {
           F(s.hello === 0, `${st}: Hello's disc / title / notes show on the play screen`);
           F(/MacDonald|Twinkle|Spider|Boat|Shoulders|Lamb/.test(s.chip), `${st}: song chip "${s.chip}"`);

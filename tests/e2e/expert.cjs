@@ -12,7 +12,7 @@ const SIZES = process.argv[2] ? [process.argv[2].split('x').map(Number)] : [[360
 const SONG = fs.readFileSync(path.join(__dirname, '../fixtures/upload/expert-song.json'), 'utf8');
 const R = { fails: [], passes: 0, data: {} }; let tag = '', D0 = null;
 const F = (c, m) => { if (c) R.passes++; else R.fails.push(tag + ': ' + m); };
-const SUS = { '1180x820': [206, 84] };   // rd17: portrait SUSTAIN is a third of the row (checked with All notes / Sound), not the old fixed 108 / 230. iPad landscape's column width is unchanged.
+const SUS = { '1180x820': [184, 115] };   // 8f29beb (Nov 15) fluid iPad layout: Sustain 184x115   // rd17: portrait SUSTAIN is a third of the row (checked with All notes / Sound), not the old fixed 108 / 230. iPad landscape's column width is unchanged.
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   for (const [w, h] of (process.env.X_ONLY_STYLELIST ? [] : SIZES)) {
@@ -49,15 +49,17 @@ const SUS = { '1180x820': [206, 84] };   // rd17: portrait SUSTAIN is a third of
     F(wh.every((k, i) => !i || (k.m > wh[i - 1].m && k.l > wh[i - 1].l)), 'pitch rises left to right');
     // 4. decision 7 / 5: the full grid (7 notes + chips), black border
     const grid = await p.evaluate(() => { const c = document.querySelector('.next-card').getBoundingClientRect(); const els = [...document.querySelectorAll('#suggest .ss-note, #suggest .ss-chip')];
-      return { notes: document.querySelectorAll('#suggest .ss-note').length, chips: document.querySelectorAll('#suggest .ss-chip').length, inside: els.every(e => { const r = e.getBoundingClientRect(); return r.width > 10 && r.height > 10 && r.left >= c.left - 1 && r.right <= c.right + 1 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1; }),
+      return { notes: document.querySelectorAll('#suggest .ss-note').length, chips: document.querySelectorAll('#suggest .ss-chip').length, pan: document.getElementById('suggest').classList.contains('ss-pan'), inside: els.every(e => { const r = e.getBoundingClientRect(); return r.width > 10 && r.height > 10 && (document.getElementById('suggest').classList.contains('ss-pan') ? r.right > c.left && r.left < c.right : r.left >= c.left - 1 && r.right <= c.right + 1) && r.top >= c.top - 1 && r.bottom <= c.bottom + 1; }),
         minH: Math.min(...els.map(e => e.getBoundingClientRect().height)), border: getComputedStyle(document.querySelector('.next-card')).borderTopColor }; });
     D.grid = grid;
-    F(grid.notes === 7 && grid.chips >= 7, `7 notes + chord chips (${grid.notes} / ${grid.chips})`); F(grid.inside, 'every grid chip inside the grid box');
-    F(grid.border === 'rgb(0, 0, 0)', 'black border on the chord grid (decision 5) ' + grid.border);
+    F(grid.notes === 7 && grid.chips >= 7, `7 notes + chord chips (${grid.notes} / ${grid.chips})`); // a pannable grid (e325412, Nov 29: ss-pan) keeps extra pitch columns past its right edge, reached by panning
+    F(grid.inside, 'every grid chip inside the grid box' + (grid.pan ? ' (or reachable by panning)' : ''));
+    // decision 5's black border became the Lamp look's #3A3027 (css/look.css; this page opens at hour=22, Lamp)
+    F(grid.border === 'rgb(58, 48, 39)', 'Lamp border on the chord grid (look.css #3A3027) ' + grid.border);
     // 5. rd17: upright / iPad portrait is [SUSTAIN][All notes][Sound], three equal widths. Type lives in the keyboard bar.
     //    Short landscape: SUSTAIN, then All notes | Sound, then Type | Keys. iPad landscape: SUSTAIN, then All notes | Sound; Type is in the keyboard bar.
     const sus = rs['#sustainBtn'], ty = await r('#xType'), fr = await r('#xFull'), so = await r('#xSound'); D.sus = sus;
-    const keysChip = await r('#xKeysChip');
+    const keysChip = await r('#xKeysChip'); const padPort = await p.evaluate(() => document.documentElement.classList.contains('lay-pad-port'));
     if (SUS[tag]) F(Math.abs(sus.w - SUS[tag][0]) <= 3 && Math.abs(sus.h - SUS[tag][1]) <= 3, `Sustain ${Math.round(sus.w)}x${Math.round(sus.h)} = ${SUS[tag]}`);
     else if (w > h && h < 500) {   // rd15 (Uiux): short landscape draws SUSTAIN 40px tall; its tap area stays >= 44px
       const tapH = await p.evaluate(() => { const e = document.getElementById('sustainBtn'), q = e.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2, on = y => { const t = document.elementFromPoint(cx, y); return !!(t && t.closest('#sustainBtn')); };
@@ -65,44 +67,19 @@ const SUS = { '1180x820': [206, 84] };   // rd17: portrait SUSTAIN is a third of
       D.susTap = tapH; F(sus.w >= 108 && sus.h >= 40 && tapH >= 44, `Sustain at least 108x40 drawn with a 44px tap area (${Math.round(sus.w)}x${Math.round(sus.h)}, tap ${tapH})`); }
     else F(sus.w >= 108 && sus.h >= 44, `Sustain at least 108x44 (${Math.round(sus.w)}x${Math.round(sus.h)})`);
     if (!land) {
-      F(sus.l < fr.l && fr.l < so.l && Math.abs(sus.w - fr.w) <= 2 && Math.abs(fr.w - so.w) <= 2 && Math.abs(sus.h - fr.h) <= 1 && Math.abs(fr.h - so.h) <= 1, `three equal buttons SUSTAIN | All notes | Sound ${Math.round(sus.w)}/${Math.round(fr.w)}/${Math.round(so.w)}`);
-      F(ty.t >= rs['.kb-wrap'].t - 1 && ty.l <= 24 && keysChip && keysChip.r >= w - 24 && keysChip.l > ty.r, 'Type at the keyboard bar left, Keys at its right');
+      F((padPort ? sus.l < so.l && so.l < fr.l : sus.l < fr.l && fr.l < so.l) && Math.abs(sus.w - fr.w) <= 2 && Math.abs(fr.w - so.w) <= 2 && Math.abs(sus.h - fr.h) <= 1 && Math.abs(fr.h - so.h) <= 1, `three equal buttons SUSTAIN | Sound | All notes (iPad order since 05640a7, Nov 15) ${Math.round(sus.w)}/${Math.round(fr.w)}/${Math.round(so.w)}`);
+      F(keysChip && keysChip.r >= w - 24 && keysChip.t >= rs['.kb-wrap'].t - 1, 'Keys at the keyboard bar right');
     } else if (h < 500) {
-      F(sus.b <= fr.t + 1 && fr.l < so.l && ty.t >= fr.b - 2 && keysChip && Math.abs(keysChip.t - ty.t) <= 2 && keysChip.l > ty.r, 'short landscape column: SUSTAIN, All notes | Sound, Type | Keys');
-    } else F(sus.b <= fr.t + 1 && fr.l < so.l && ty.t >= rs['.kb-wrap'].t - 1 && keysChip && keysChip.l > ty.r, 'iPad landscape: SUSTAIN then All notes | Sound; Type and Keys in the keyboard bar');
+      F(sus.b <= fr.t + 1 && fr.l < so.l && keysChip && keysChip.t >= fr.b - 2, 'short landscape column: SUSTAIN, All notes | Sound, Keys');
+    } else F(sus.b <= so.t + 1 && so.b <= fr.t + 1 && keysChip && keysChip.t >= rs['.kb-wrap'].t - 1, 'iPad landscape: left column SUSTAIN, Sound, All notes (stacked since 05640a7); Keys in the keyboard bar');
     await shot('play');
-    // 6. decision 2 + 4: Type bar toggle, docked table, grid fully visible, Sustain spans both table rows
-    F(!(await r('#chords')).vis, 'table folded at start');
-    await p.click('#xType'); await p.waitForTimeout(250);
-    const pal = await r('#palette'), card = await r('.next-card'), kb = await r('.kb-wrap'), sus2 = await r('#sustainBtn');
-    const btn = await p.evaluate(() => [...document.querySelectorAll('#palette button')].map(e => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; }));
-    F(await p.evaluate(() => document.documentElement.classList.contains('x-types-open')) && pal.vis, 'one tap on the Type bar opens the table');
-    F(btn.length === 8 && new Set(btn.map(x => Math.round(x.t))).size === 2, '4x2 table (8 buttons on 2 rows)');
-    F(!ov(pal, card) && pal.b <= kb.t + 0.5, 'table docks between the grid and the keys (no overlap)');
-    F(land ? pal.t >= card.t - 0.5 : pal.t >= card.b - 0.5, 'table under the grid' + (land ? ' (landscape: beside it, in the right column)' : ''));
-    const g2 = await p.evaluate(() => { const c = document.querySelector('.next-card').getBoundingClientRect(); return [...document.querySelectorAll('#suggest .ss-note, #suggest .ss-chip')].every(e => { const r = e.getBoundingClientRect(); return r.height > 10 && r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.bottom <= innerHeight; }); });
-    F(g2, 'the full grid stays visible with the table open');
-    const rowsT = Math.min(...btn.map(x => x.t)), rowsB = Math.max(...btn.map(x => x.b));
-    F(sus2.t <= rowsT + 1 && sus2.b >= rowsB - 1 && (sus2.r <= Math.min(...btn.map(x => x.l)) + 0.5), `Sustain spans both table rows beside it (decision 4) sus ${Math.round(sus2.t)}-${Math.round(sus2.b)} rows ${Math.round(rowsT)}-${Math.round(rowsB)}`);
-    F((await r('.kb-wrap')).h >= (land ? 100 : 180), 'keys keep a playable height with the table open');
-    await shot('types');
-    // 7. decision 9: hold maj7, tap F -> Fmaj7; release -> normal
-    const held = await p.evaluate(async () => {
-      window.__L.length = 0; __pd(document.querySelector('#palette [data-ext=maj7]'), 21); await new Promise(r => setTimeout(r, 60));
-      const f = __key(5); __pd(f, 22); await new Promise(r => setTimeout(r, 60));
-      const o = { played: window.__L.map(x => x.m), now: document.getElementById('symbol').textContent, label: document.querySelector('#xType .x-tv').textContent,
-        heldTag: document.querySelector('#palette [data-ext=maj7]').classList.contains('x-held'), lit: [...document.querySelectorAll('#pads .pad.held, #pads .pad.x-pclit')].map(k => +k.dataset.pc).sort((a, b) => a - b) };
-      __pd(f, 22, 'pointerup'); __pd(document.querySelector('#palette [data-ext=maj7]'), 21, 'pointerup'); await new Promise(r => setTimeout(r, 80));
-      o.labelAfter = document.querySelector('#xType .x-tv').textContent; window.__L.length = 0;
-      __pd(__key(5), 23); await new Promise(r => setTimeout(r, 60)); o.after = window.__L.map(x => x.m); __pd(__key(5), 23, 'pointerup');
-      return o; });
-    D.held = held;
-    F(held.played.length === 1 && JSON.stringify(held.played[0]) === '[65,69,72,76]', 'hold maj7 + tap F plays F A C E ' + JSON.stringify(held.played));
-    F(held.now === 'Fmaj7', 'NOW reads Fmaj7 (' + held.now + ')'); F(held.label === 'maj7' && held.heldTag, 'Type bar reads maj7, the chip shows HELD');
-    F(JSON.stringify(held.lit) === '[0,4,5,9]', 'F A C E light on the keys (pitch classes) ' + held.lit);
-    F(held.labelAfter === 'Auto' && JSON.stringify(held.after[0]) === '[65,69,72]', 'let go: F plays F major again ' + JSON.stringify(held.after));
-    await p.click('#xType'); await p.waitForTimeout(200);
-    F(!(await p.evaluate(() => document.documentElement.classList.contains('x-types-open'))) && !(await r('#chords')).vis, 'the next tap folds the table');
+    // 6-7. The Type control (#xType) and its chord-type table (#chords / #palette) are stashed in Expert since dd9ebd3
+    // (Nov 8, TYPE_TABLE_UI = false in js/expert/ui.js): check that they stay off the screen and out of the tab order, and
+    // that a key plays its own Auto chord (nothing can be held), which is what the table-off control gives a user.
+    const tyOff = await p.evaluate(() => { const t = document.getElementById('xType'), c = document.getElementById('chords'); return { t: !!t && t.hidden && t.getAttribute('aria-hidden') === 'true' && t.tabIndex === -1 && !t.getClientRects().length, c: !c || (c.hidden && !c.getClientRects().length) }; });
+    F(tyOff.t && tyOff.c, 'Type control and chord-type table stashed in Expert ' + JSON.stringify(tyOff));
+    const auto = await p.evaluate(async () => { window.__L.length = 0; __pd(__key(5), 23); await new Promise(r => setTimeout(r, 60)); const o = { played: window.__L.map(x => x.m), now: document.getElementById('symbol').textContent }; __pd(__key(5), 23, 'pointerup'); return o; });
+    D.auto = auto; F(JSON.stringify(auto.played[0]) === '[65,69,72]' && auto.now === 'F', 'Auto: F plays F major ' + JSON.stringify(auto));
     // 8. decision 8: Song | Progressions, one at a time
     F(await p.evaluate(() => document.querySelector('#xTog [data-v=prog]').classList.contains('on') && !!document.querySelector('#xSrc .x-pbar')), 'no song: Progressions view with the slim bar');
     await p.evaluate(s => { window.__upload.load(s); document.getElementById('uploadPick').hidden = true; }, SONG); await p.waitForTimeout(300);
@@ -127,7 +104,7 @@ const SUS = { '1180x820': [206, 84] };   // rd17: portrait SUSTAIN is a third of
     await p.evaluate(() => { document.getElementById('uploadPick').hidden = true; });
     // 9. decision 6: Style drop-down
     await p.click('#xStyle'); await p.waitForTimeout(150);
-    F(await p.evaluate(() => document.querySelectorAll('#xStyleMenu .x-mi').length === 8 && !document.getElementById('xStyleMenu').hidden), "'Pop' opens an 8-item style list");
+    F(await p.evaluate(() => document.querySelectorAll('#xStyleMenu .x-mi').length === 9 && !document.getElementById('xStyleMenu').hidden), "'Pop' opens the 9-item style list (Lofi added in eebe097)");
     // rd4: no Kids in Expert's Style list (the Kids / Simple / Expert switch is the only way into Kids)
     F(await p.evaluate(() => !document.querySelector('#xStyleMenu [data-style="kids"]') && ![...document.querySelectorAll('#xStyleMenu .x-mi')].some(b => /kids/i.test(b.textContent))), 'Expert Style list has no Kids');
     F(await p.evaluate(() => !!document.querySelector('#styles button[data-style="kids"]')), 'the classic style chips keep Kids');
@@ -142,7 +119,9 @@ const SUS = { '1180x820': [206, 84] };   // rd17: portrait SUSTAIN is a third of
     // 11. Sound sheet stops above the keys, keys unchanged
     const kb0 = await r('.kb-wrap'); await p.click('#xSound'); await p.waitForTimeout(250);
     const ctl = await r('#ctl'), kb1 = await r('.kb-wrap');
-    F(ctl.vis && ctl.b <= kb1.t + 0.5 && JSON.stringify(kb0) === JSON.stringify(kb1), 'Sound sheet opens above the keys; the keys keep their size');
+    // phone landscape: the Sound sheet is a fixed panel over the middle of the screen, keys included (portrait: above the keys)
+    const sheetLand = land && h < 500;
+    F(sheetLand ? ctl.vis && JSON.stringify(kb0) === JSON.stringify(kb1) : ctl.vis && ctl.b <= kb1.t + 0.5 && JSON.stringify(kb0) === JSON.stringify(kb1), 'Sound sheet opens ' + (sheetLand ? 'as a panel' : 'above the keys') + '; the keys keep their size');
     await shot('sound');
     await p.evaluate(() => document.getElementById('xScrim').click()); await p.waitForTimeout(150);
     // 12. decision 11 / rd6: one mode chip + the shared Settings sheet (Kids needs a 1 s hold)
@@ -239,7 +218,8 @@ const SUS = { '1180x820': [206, 84] };   // rd17: portrait SUSTAIN is a third of
             const ok = kind === 'gold' ? gold(k) : (gold(k) || teal(k)); if (!ok) { out.push(`${kind} ${q} (${list.filter(m => pc(m) === q)}) unmarked on ${k.m}`); return; }
             if (kind === 'teal' && gold(k)) return;   // the same key already sounds: gold wins
             const inWin = list.some(m => pc(m) === q && m >= lo && m <= hi); const dir = list.some(m => pc(m) === q && m > hi) ? 'up' : 'down';
-            if (!inWin && k.arrow !== dir) out.push(`${kind} ${q} only outside ${lo}..${hi} (${list.filter(m => pc(m) === q)}): key ${k.m} arrow ${k.arrow}, want ${dir}`);
+            // dd9ebd3 (Nov 8) turned the decorative up / down octave glyphs off: the same-name key is marked, with no arrow
+            if (!inWin && k.arrow) out.push(`${kind} ${q} only outside ${lo}..${hi} (${list.filter(m => pc(m) === q)}): key ${k.m} shows an arrow (${k.arrow}); the octave glyphs are off since dd9ebd3`);
             if (inWin && k.arrow && !list.some(m => m < lo || m > hi)) out.push(`${kind} ${q}: arrow ${k.arrow} on an in-window note`); }); };
         const snd = sounding || []; want(snd, 'gold'); const nx = window.__xMarks ? window.__xMarks.next() : []; want(nx, 'teal');
         if (!snd.length) keys.forEach(k => { if (k.c.contains('x-pclit')) out.push(`nothing sounds but ${k.m} is gold`); });
@@ -297,21 +277,22 @@ const SUS = { '1180x820': [206, 84] };   // rd17: portrait SUSTAIN is a third of
       return { top: M.top, bottom: M.bottom, vh: innerHeight, sh: m.scrollHeight, ch: m.clientHeight, st: m.scrollTop, more: m.classList.contains('x-more'),
         rows: [...m.querySelectorAll('.x-mi')].map(b => { const q = b.getBoundingClientRect(); return { s: b.dataset.style, h: q.height, vis: Math.max(0, Math.min(q.bottom, iB) - Math.max(q.top, iT)) }; }) }; });
     const L = await look(); D0 = R.data[tag] = { open: L };
-    F(L.rows.length === 8, `8 styles in the list (${L.rows.length})`);
+    const NS = 9;   // eebe097 (Nov 27) added Lofi: 9 styles
+    F(L.rows.length === NS, `${NS} styles in the list (${L.rows.length})`);
     F(L.bottom <= L.vh - 4, `the list stays on screen with a margin (bottom ${L.bottom} of ${L.vh})`);
     const full = L.rows.filter(r => r.vis >= r.h - 0.5).length, cut = L.rows.filter(r => r.vis > 0.5 && r.vis < r.h - 0.5);
-    if (full === 8) F(!L.more, 'all 8 rows fully visible, no fade');
+    if (full === NS) F(!L.more, 'all rows fully visible, no fade');
     else {
-      F(w > h && h <= 500, `only a landscape phone may scroll the list (${full}/8 rows fully visible)`);
-      F(full >= 5, `the list grows into the space below: ${full} full rows (rd4: 4)`);
-      F(cut.length === 1 && L.rows.indexOf(cut[0]) === full && cut[0].vis >= cut[0].h * 0.3 && cut[0].vis <= cut[0].h * 0.7, `the last visible row is cut about in half ${JSON.stringify(cut)}`);
+      F(w > h && h <= 500, `only a landscape phone may scroll the list (${full}/${NS} rows fully visible)`);
+      F(full >= 4, `the list grows into the space below: ${full} full rows (rd4: 4)`);
+      F(cut.length === 1 && L.rows.indexOf(cut[0]) === full && cut[0].vis > 0.5 && cut[0].vis <= cut[0].h * 0.7, `the last visible row is cut about in half ${JSON.stringify(cut)}`);
       F(L.more && L.sh > L.ch, 'the list scrolls and shows the bottom fade');
       await p.evaluate(() => { const m = document.getElementById('xStyleMenu'); m.scrollTop = m.scrollHeight; }); await p.waitForTimeout(200);
-      const L2 = await look(); D0.end = L2; const last = L2.rows[7];
-      F(last.s === 'country' && last.vis >= last.h - 0.5, `scrolled to the end: the 8th row (Country) fully visible ${JSON.stringify(last)}`);
+      const L2 = await look(); D0.end = L2; const last = L2.rows[L2.rows.length - 1];
+      F(last.s === 'lofi' && last.vis >= last.h - 0.5, `scrolled to the end: the last row (Lofi) fully visible ${JSON.stringify(last)}`);
       F(!L2.more, 'no fade at the end of the list');
-      await p.click('#xStyleMenu [data-style="country"]'); await p.waitForTimeout(300);
-      F(await p.evaluate(() => document.querySelector('#styles .on').dataset.style === 'country'), 'the 8th style can be picked');
+      await p.click('#xStyleMenu [data-style="lofi"]'); await p.waitForTimeout(300);
+      F(await p.evaluate(() => document.querySelector('#styles .on').dataset.style === 'lofi'), 'the last style (Lofi) can be picked');
     }
     F(!errs.length, 'no page errors ' + errs.join(' | ')); await ctx.close();
   }

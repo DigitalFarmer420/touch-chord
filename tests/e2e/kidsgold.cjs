@@ -2,7 +2,7 @@
 // reaches past the 13 keys (C: G A B pads; G: D E F# pads) must not slide the gold melody key off the keys: the gold key
 // stays visible at every probe up to 2.6 s after the tap, the window never moves, every sounding note on the keys lights
 // and nothing else lights (notes past the window sound dark), and a tap on the gold key right after a pad plays the
-// melody note only (Noff v112.9 M1 / k111 stale probe). 360x780 + 780x360 (phone emulation via -r emulate.cjs).
+// melody note only (Noff v112.9 M1 / k111 stale probe). Since PR #133 / #135 a Kids pad sounds and lights only its root. 360x780 + 780x360 (phone emulation via -r emulate.cjs).
 // node -r ./emulate.cjs kidsgold.cjs [WxH]   env BASE, OUT, SHOTS, EXPECT_FIX=0 to record without failing.
 const { chromium } = require('playwright-core'); const fs = require('fs'); const path = require('path');
 const URL = process.env.URL || process.env.BASE || 'http://localhost:8080/index.html';
@@ -21,7 +21,7 @@ async function open(b, w, h) {
   await ctx.addInitScript(`try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.clear();localStorage.setItem('touchChord.tour.v1','done');localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:${JSON.stringify(s)}}));}}catch(e){}`);
   const p = await ctx.newPage(); p.__errs = [];
   p.on('pageerror', e => p.__errs.push('' + e)); p.on('console', m => { if (m.type() === 'error') p.__errs.push(m.text()); });
-  await p.goto(URL + '?test=1'); await p.waitForTimeout(1200);
+  await p.goto(URL + '?test=1&classic=1'); await p.waitForTimeout(1200);
   await p.evaluate(() => { const A = window.ChordAudio; window.__L = []; const pc = A.playChord.bind(A);
     A.playChord = function (g, m, o) { window.__L.push({ g, m: (m || []).slice().sort((a, b) => a - b) }); return pc(g, m, o); }; });
   return p;
@@ -49,6 +49,7 @@ const st = p => p.evaluate(() => { const ps = [...document.querySelectorAll('#pa
           if (!shot && SHOTS && ms >= 300) { await p.screenshot({ path: path.join(SHOTS, `${w}x${h}-octave-${NN[kpc].replace('#', 's')}-pad${NN[rpc].replace('#', 's')}.png`) }); shot = true; } }
         const L = await take(p); const e = L.find(x => !/^live-/.test(x.g)) || L[0] || {}; const m = e.m || [];
         const lit0 = rows[1].lit, vis = m.filter(x => x >= a.lo && x <= a.hi);
+        F(m.length === 1, k + ': a Kids pad should play one note (its root, PR #133), played ' + m);   // lit = sounded = root (PR #135)
         F(m.length && w12(m[0]) === rpc && m.every((x, i) => !i || x > m[i - 1]), `${k}: pad chord not root position ${m}`);
         F(same(lit0, vis), `${k}: lit ${lit0} != sounded on the keys ${vis} (sounded ${m})`);
         R.data[k] = { sounded: m, win0: [a.lo, a.hi], gold0: a.gold.m, rows };

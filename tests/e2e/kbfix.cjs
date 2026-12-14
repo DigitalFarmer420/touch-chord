@@ -26,7 +26,7 @@ async function open(b, w, h, settings) {
   await ctx.addInitScript(`try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.clear();localStorage.setItem('touchChord.tour.v1','done');localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:${JSON.stringify(settings)}}));}}catch(e){}`);
   const p = await ctx.newPage(); p.__errs = [];
   p.on('pageerror', e => p.__errs.push('' + e)); p.on('console', m => { if (m.type() === 'error') p.__errs.push(m.text()); });
-  await p.goto(URL + '?test=1'); await p.waitForTimeout(1200);
+  await p.goto(URL + '?test=1&classic=1'); await p.waitForTimeout(1200);
   await p.evaluate(() => { const t = document.getElementById('tour'); if (t && !t.hidden) { const x = t.querySelector('button[class*=x], .tr-skip'); if (x) x.click(); }
     const A = window.ChordAudio; window.__L = []; const pc = A.playChord.bind(A);
     A.playChord = function (g, m, o) { window.__L.push({ g, m: (m || []).slice().sort((a, b) => a - b), key: !!(o && o.key) }); return pc(g, m, o); }; });
@@ -48,7 +48,12 @@ async function holdKey(p, m) {
 }
 async function tapKey(p, m) { const pt = await keyPt(p, m); if (!pt) return { midi: m, missing: true }; await take(p); await p.touchscreen.tap(pt.x, pt.y); await p.waitForTimeout(220);
   const L = await take(p); const c = L.find(x => /^live-/.test(x.g)) || L.find(x => x.g === 'suggest') || L[0]; return { midi: m, sounded: c ? c.m : [], pa: !!(c && !/^live-/.test(c.g)), g: c && c.g, nokey: pt.nokey }; }
-const chipPts = p => p.evaluate(() => [...document.querySelectorAll('#suggest .ss-note')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim(), x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+// The classic screen (?classic=1, test-only since rd6) can lay the key control over a chip at 360x780: tap each chip at a
+// point where elementFromPoint finds the chip itself (centre first); a chip with no such point is left out and recorded.
+const chipPts = p => p.evaluate(() => [...document.querySelectorAll('#suggest .ss-note')].filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect();
+  const pts = [[0.5, 0.5]]; for (const fy of [0.2, 0.35, 0.5, 0.65, 0.8]) for (const fx of [0.2, 0.35, 0.5, 0.65, 0.8]) pts.push([fx, fy]);
+  for (const [fx, fy] of pts) { const x = r.x + r.width * fx, y = r.y + r.height * fy, hit = document.elementFromPoint(x, y); if (hit && e.contains(hit)) return { t: e.textContent.trim(), x, y }; }
+  return { t: e.textContent.trim(), covered: true }; }));
 
 function checkKeys(tag, rows, keyPc, mode, lo, hi) {
   for (const r of rows) { if (r.missing) { F(false, `${tag} key ${r.midi} missing`); continue; } if (r.pa) continue;
@@ -66,7 +71,7 @@ function checkKeys(tag, rows, keyPc, mode, lo, hi) {
       const s0 = await kbState(p); D['win0-' + kn] = [s0.lo, s0.hi]; F(s0.lo === 60 + pc, `${tag} ${kn}: at-rest window starts ${nm(s0.lo)}, want ${nm(60 + pc)}`);
       const rows = []; for (let m = s0.lo; m <= s0.hi; m++) rows.push(await holdKey(p, m)); D['keys-' + kn] = rows; checkKeys(`${tag} ${kn}`, rows, pc, mode, s0.lo, s0.hi);
       // every chip, then the window: shifted while shown, back at the tonic within 1.2 s of release; key qualities unchanged
-      const chips = await chipPts(p); D['snap-' + kn] = [];
+      const chips0 = await chipPts(p), chips = chips0.filter(c => !c.covered); D['snap-' + kn] = []; D['covered-' + kn] = chips0.filter(c => c.covered).map(c => c.t);
       for (const c of chips) { await take(p); await p.touchscreen.tap(c.x, c.y); const t0 = Date.now(); await p.waitForTimeout(60); const sh = await kbState(p); const L = await take(p);
         let back = null; while (Date.now() - t0 < 1200) { await p.waitForTimeout(50); const s = await kbState(p); if (s.lo === 60 + pc) { back = Date.now() - t0; break; } }
         const cm = (L.find(x => x.g === 'suggest' || /^hold-/.test(x.g)) || {}).m;
@@ -113,7 +118,7 @@ function checkKeys(tag, rows, keyPc, mode, lo, hi) {
       for (let m = s.lo; m <= s.hi; m++) D.kids.keys.push(await tapKey(p, m)); for (const r of D.kids.keys) if (!r.missing && !r.pa && !r.nokey) F(r.sounded[0] === r.midi, `${tag} kids key ${nm(r.midi)} root not lowest ${r.sounded}`);
       F(!p.__errs.length, `${tag} kids errors ${p.__errs}`); await p.context().close(); }
     { const p = await open(b, w, h, { style: 'pop', simple: true, playAlong: false, lockKey: { pc: 0, mode: 'major' } }); D.simple = [];
-      for (const c of await chipPts(p)) { await take(p); await p.touchscreen.tap(c.x, c.y); await p.waitForTimeout(250); const L = await take(p); D.simple.push({ chip: c.t, m: (L[0] || {}).m }); }
+      for (const c of (await chipPts(p)).filter(c => !c.covered)) { await take(p); await p.touchscreen.tap(c.x, c.y); await p.waitForTimeout(250); const L = await take(p); D.simple.push({ chip: c.t, m: (L[0] || {}).m }); }
       F(D.simple.length === 7, `${tag} simple chips ${D.simple.length}`); F(!p.__errs.length, `${tag} simple errors ${p.__errs}`); await p.context().close(); }
     fs.writeFileSync(path.join(OUT, `kbfix-${tag}.json`), JSON.stringify(D, null, 1));
   }

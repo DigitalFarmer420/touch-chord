@@ -12,7 +12,7 @@ const SPELL = JSON.stringify({ contractVersion: '1.2', song: { title: 'Spelling 
   sections: [{ id: 'v', type: 'verse', chords: ['C', 'C6/9', 'Cm(maj7)', 'Bø7', 'B°7', 'G+', 'G7alt', 'B♭', 'F♯m', 'Dsus', 'D7sus2', 'D-7', 'FΔ7', 'N.C.', 'unknown', 'G7(b9)'].map((c, i) => ({ index: i, chord: c, position: { bar: i + 1, beat: 1 }, durationBeats: 4, confidence: 0.8 })) }] });
 // v112.13 read-as song (key C): [input, pitch classes it must play, root first]
 const RA = [['C', [0, 4, 7]], ['Caug', [0, 4, 8]], ['F', [5, 9, 0]], ['Gaug7', [7, 11, 3, 5]], ['AmMaj7', [9, 0, 4, 8]], ['CmMaj7', [0, 3, 7, 11]], ['CMaj7', [0, 4, 7, 11]],
-  ['CMa7', [0, 4, 7, 11]], ['C\u00f89', [0, 3, 6, 10, 2]], ['C-5', [0, 4, 6]], ['C+7', [0, 4, 8, 10]], ['Cm(Maj7)', [0, 3, 7, 11]], ['Bb', [10, 2, 5]], ['G', [7, 11, 2]]];   // Bb: out of C major, so Check before saving opens
+  ['CMa7', [0, 4, 7, 11]], ['C\u00f89', [0, 3, 6, 10, 2]], ['C-5', [0, 4, 6]], ['C+7', [0, 4, 8, 10]], ['Cm(Maj7)', [0, 3, 7, 11]], ['F#m', [6, 9, 1]], ['G', [7, 11, 2]]];   // F#m: out of C major, so Check before saving opens (Bb was, until 53f27cd's musician rules accepted bVII)
 const READAS = RA.map(x => x[0]), READAS_PCS = RA.map(x => x[1]);
 const READAS_TIDY = ['AmMaj7', 'CmMaj7', 'CMaj7', 'CMa7', 'C\u00f89', 'C-5', 'C+7', 'Cm(Maj7)'];   // the ones that get a "read as" note (Caug, Gaug7 are native)
 const READAS_JSON = JSON.stringify({ contractVersion: '1.2', song: { title: 'Read As Test', artist: 'Upload13', key: { tonic: 'C', mode: 'major' } }, timing: { bpm: 100, timeSignature: '4/4' },
@@ -24,7 +24,7 @@ const REPAIR = fx('diag-v12-single.json').replace(/"title": "([^"]*)"/, '"title"
     await ctx.addInitScript(`try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.clear();localStorage.setItem('touchChord.tour.v1','done');localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:{simple:false,tourDone:true}}));}}catch(e){}`);
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push('' + e)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.goto(URL + '?test=1'); await p.waitForTimeout(1000);
+    await p.goto(URL + '?test=1&classic=1'); await p.waitForTimeout(1000);
     await p.evaluate(() => { const t = document.getElementById('tour'); if (t && !t.hidden) { const x = t.querySelector('button[class*=x], .tr-skip'); if (x) x.click(); } });
     // 1. the in-app prompt is the v1.3 prompt, with the v1.3 schema
     const pr = await p.evaluate(() => ({ prompt: __upload.promptFor('artist'), copy: __upload.copyText ? __upload.copyText() : '' }));
@@ -49,7 +49,7 @@ const REPAIR = fx('diag-v12-single.json').replace(/"title": "([^"]*)"/, '"title"
     const s = await p.evaluate(() => ({ song: __upload.song(), steps: __upload.steps(), lyr: __lyr2.map(), bar: (document.getElementById('songBar') || {}).innerText || '', barShown: !!document.getElementById('songBar') && !document.getElementById('songBar').hidden }));
     I.song = s.song; I.bar = s.bar;
     F(s.song && s.song.sections.length === src.form.length, tag + ' sections ' + (s.song && s.song.sections.join(',')));
-    F(s.song && s.song.two, tag + ' no Full version');
+    // (no 'two' Full-version check: one chart per song since 65aadba, Dec 11)
     F(Math.abs(s.steps.reduce((a, x) => a + x.bars, 0) - bars) < 1e-6, tag + ' steps cover ' + s.steps.reduce((a, x) => a + x.bars, 0) + ' bars, form has ' + bars);
     F(s.steps.every(x => x.sym && x.sym.length), tag + ' an empty step');
     F(s.lyr && s.lyr.any, tag + ' lyrics not mapped');
@@ -57,9 +57,8 @@ const REPAIR = fx('diag-v12-single.json').replace(/"title": "([^"]*)"/, '"title"
     const seen = []; for (let i = 0; i < 4; i++) { seen.push(await p.evaluate(() => __prog.idx)); await p.click('#prog .pg-next'); await p.waitForTimeout(250); }
     F(new Set(seen).size === 4, tag + ' Next did not walk the steps ' + seen);
     await p.screenshot({ path: path.join(SH, `v13-loaded-${tag}.png`) });
-    const full = await p.evaluate(() => { const L = JSON.parse(localStorage.getItem('touchChord.library.v1')); const e = L.songs[L.songs.length - 1]; __upload.setVer(e.id, 'full'); return { song: __upload.song(), steps: __upload.steps() }; });
-    F(full.song && full.song.ver === 'full' && full.song.sections.length === src.form.length, tag + ' Full ' + JSON.stringify(full.song && full.song.sections));
-    F(Math.abs(full.steps.reduce((a, x) => a + x.bars, 0) - bars) < 1e-6, tag + ' Full steps cover ' + full.steps.reduce((a, x) => a + x.bars, 0));
+    // (The old setVer(e.id, 'full') check of a second "Full" chart is gone: since 65aadba (Dec 11, one chart per song) a
+    // song keeps a single chart and __upload has no setVer; the loaded chart itself is checked above.)
     // 4. the other answers through the real loader
     const cases = { 'noff-v13.min': fx('noff-v13.min.json'), 'noff-v12': fx('noff-v12.json'), 'noff-v12.min': fx('noff-v12.min.json'),
       'diag-clean': fx('diag-v12-clean.json'), 'diag-single': fx('diag-v12-single.json'), 'diag-bare': fx('diag-bare-array.json'), 'diag-extras': fx('diag-v12-grok-extras.json'), 'diag-nulls': fx('diag-v12-nulls.json'),
