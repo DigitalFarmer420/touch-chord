@@ -46,18 +46,34 @@ function runAsync(cmd, args, o) { return new Promise(res => { const p = spawn(cm
   p.stdout.on('data', d => out += d); p.stderr.on('data', d => err += d);
   const t = setTimeout(() => p.kill('SIGKILL'), o.timeout); p.on('close', c => { clearTimeout(t); res({ status: c, stdout: out, stderr: err }); }); }); }
 function failsOf(o) { let n = 0; (function w(x, k) { if (Array.isArray(x)) { if (/^(fails?|errs)$/i.test(k)) n += x.length; else x.forEach(e => w(e)); } else if (x && typeof x === 'object') for (const kk in x) w(x[kk], kk); })(o); return n; }
+// Parallel run: E2E_JOBS tests at a time (default: CPUs - 1, at most 4). Each test writes into its own folder
+// (out/<name>/) so its result JSON is never confused with another test's; the longest tests start first.
+const os = require('os');
+const JOBS = Math.max(1, +(process.env.E2E_JOBS || Math.min(4, Math.max(1, os.cpus().length - 1))));
+const WEIGHT = { 'kbaccept-360-octave': 9, 'kbaccept-360-full': 10, 'kbaccept-780-octave': 10, 'kbaccept-780-full': 10, playoff: 8, rd13: 6, kbfix: 5 };
+async function runOne(t) {
+  const name = t[0], file = t[1], args = t[2];
+  const dir = path.join(OUT, name); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  const s = Date.now();
+  const r = await runAsync(process.execPath, ['-r', path.join(__dirname, 'emulate.cjs'), path.join(__dirname, file)].concat(args), { cwd: __dirname, timeout: 25 * 60e3,
+    env: Object.assign({}, process.env, { BASE: 'http://127.0.0.1:' + PORT + '/index.html', OUT: dir, SHOTS: process.env.SHOTS || '/tmp/tc-shots' }) });
+  const log = (r.stdout || '') + (r.stderr || ''); fs.writeFileSync(path.join(dir, name + '.log'), log);
+  const js = fs.readdirSync(dir).filter(f => f.endsWith('.json'));
+  let fails = 0; for (const j of js) { try { fails += failsOf(JSON.parse(fs.readFileSync(path.join(dir, j), 'utf8'))); } catch (e) { fails++; } }
+  const crashed = r.status !== 0 || r.error || /^(TypeError|ReferenceError|Error|.*TimeoutError)/m.test(log) || !js.length;
+  const ok = !crashed && fails === 0;
+  const row = (ok ? 'PASS' : 'FAIL') + ' ' + name.padEnd(14) + ' fails=' + fails + (crashed ? ' (crashed/no result: exit ' + r.status + ')' : '') + ' ' + ((Date.now() - s) / 1000).toFixed(0) + 's';
+  console.log(row); if (!ok) console.log(log.slice(-1500));
+  return { name, ok, row };
+}
 srv.listen(PORT, '127.0.0.1', async () => {
-  const t0 = Date.now(); let bad = 0; const rows = [];
-  for (const [name, file, args] of SUITE) { if (only && !only.includes(name)) continue;
-    const s = Date.now(); const before = new Set(fs.readdirSync(OUT));
-    const r = await runAsync(process.execPath, ['-r', path.join(__dirname, 'emulate.cjs'), path.join(__dirname, file), ...args], { cwd: __dirname, timeout: 25 * 60e3,
-      env: Object.assign({}, process.env, { BASE: `http://127.0.0.1:${PORT}/index.html`, OUT, SHOTS: process.env.SHOTS || '/tmp/tc-shots' }) });
-    const log = (r.stdout || '') + (r.stderr || ''); fs.writeFileSync(path.join(OUT, name + '.log'), log);
-    const js = fs.readdirSync(OUT).filter(f => f.endsWith('.json') && fs.statSync(path.join(OUT, f)).mtimeMs >= s);
-    let fails = 0; for (const j of js) { try { fails += failsOf(JSON.parse(fs.readFileSync(path.join(OUT, j), 'utf8'))); } catch (e) { fails++; } }
-    const crashed = r.status !== 0 || r.error || /^(TypeError|ReferenceError|Error|.*TimeoutError)/m.test(log) || !js.length;
-    const ok = !crashed && fails === 0; if (!ok) bad++;
-    rows.push(`${ok ? 'PASS' : 'FAIL'} ${name.padEnd(14)} fails=${fails}${crashed ? ' (crashed/no result: exit ' + r.status + ')' : ''} ${((Date.now() - s) / 1000).toFixed(0)}s`); console.log(rows[rows.length - 1]);
-    if (!ok) console.log(log.slice(-1500)); }
-  console.log(`smoke: ${rows.length - bad}/${rows.length} passed in ${((Date.now() - t0) / 60e3).toFixed(1)} min`);
+  const t0 = Date.now();
+  const todo = SUITE.filter(t => !only || only.includes(t[0])).sort((x, y) => (WEIGHT[y[0]] || 1) - (WEIGHT[x[0]] || 1));
+  console.log('e2e: ' + todo.length + ' tests, ' + JOBS + ' at a time');
+  const res = []; let next = 0;
+  await Promise.all(Array.from({ length: Math.min(JOBS, todo.length) }, async () => { while (next < todo.length) { const t = todo[next++]; res.push(await runOne(t)); } }));
+  const order = SUITE.map(x => x[0]); res.sort((x, y) => order.indexOf(x.name) - order.indexOf(y.name));
+  const bad = res.filter(x => !x.ok).length;
+  console.log('---'); res.forEach(x => console.log(x.row));
+  console.log('smoke: ' + (res.length - bad) + '/' + res.length + ' passed in ' + ((Date.now() - t0) / 60e3).toFixed(1) + ' min');
   srv.close(); process.exit(bad ? 1 : 0); });
