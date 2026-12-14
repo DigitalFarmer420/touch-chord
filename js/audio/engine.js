@@ -1,5 +1,5 @@
 // ChordAudio: AudioContext, master chain, mix / cutoff / reverb / delay / warmth, play / morph / stop chords, voice limit.
-import { makeWarmCurve, makeSoftClip, makeImpulse, makePulse, clamp01 } from "./effects.js?v=2026.12.14.1";
+import { makeWarmCurve, makeSoftClip, makeImpulse, makePulse, clamp01 } from "./effects.js?v=2026.12.13.3";
 var VOICE_CAP = 28;
 var VOICE_HARD_CAP = 72;
 
@@ -427,7 +427,7 @@ ChordAudio.prototype.playChord = function (group, midis, opts) {
     for (var r = 0; r < midis.length; r++) if (((midis[r] % 12) + 12) % 12 === bpc && (lo < 0 || midis[r] < midis[lo])) lo = r;
     if (lo >= 0) midis = midis.slice(0, lo).concat(midis.slice(lo + 1));
   }
-  var vel = opts.noteVel != null ? opts.noteVel : chordVelocity(midis.length);   // Kids piano keys: every chord note at the star's single-note velocity
+  var vel = chordVelocity(midis.length);
   for (var i = 0; i < midis.length; i++) {
     this.voices.push(this.makeVoice({
       midi: midis[i], engine: engine, short: false, group: group,
@@ -453,7 +453,7 @@ ChordAudio.prototype.morphChord = function (group, midis, opts) {
   var ctx = this.ctx;
   var now = ctx.currentTime;
   var engine = opts.sound || this.sound;
-  var vel = opts.noteVel != null ? opts.noteVel : chordVelocity(midis.length);
+  var vel = chordVelocity(midis.length);
   var want = {};
   for (var i = 0; i < midis.length; i++) want[midis[i]] = (want[midis[i]] || 0) + 1;
   var wantBass = opts.bass != null && !this.bandOwnsBass() ? opts.bass : null;
