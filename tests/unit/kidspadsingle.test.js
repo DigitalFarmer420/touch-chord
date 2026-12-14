@@ -15,6 +15,9 @@ test('Kids pads: a pressed Kids note pad sounds its chord root as one note throu
   assert.ok(apply.includes("var root = kidsPadRoot(spec, item.rootPc);"));
   assert.ok(apply.includes("kidsKeyNote(root);"));
   assert.ok(apply.indexOf('kbSound(') < apply.indexOf('kidsKeyNote(root)'), 'window / chord bookkeeping still runs first');
+  const pad = apply.slice(apply.indexOf('var root = kidsPadRoot'), apply.indexOf('suggestPlay(spec, hold'));
+  assert.ok(!pad.includes('suggestPreview'), 'a Kids pad lights only the root it plays (no chord preview over it)');
+  assert.ok(!pad.includes('highlightMidisFromSpec'), 'no chord highlight for a Kids pad');
   const key = fn(t, 'export function kidsKeyNote', '// v48: scale strip');
   assert.ok(key.includes("suggestPlay({ type: \"major\", midis: [midi], bassOut: null }, null, needReplay, pending)"), 'one note, no bass');
 });
