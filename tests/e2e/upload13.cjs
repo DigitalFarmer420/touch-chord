@@ -12,7 +12,7 @@ const SPELL = JSON.stringify({ contractVersion: '1.2', song: { title: 'Spelling 
   sections: [{ id: 'v', type: 'verse', chords: ['C', 'C6/9', 'Cm(maj7)', 'Bø7', 'B°7', 'G+', 'G7alt', 'B♭', 'F♯m', 'Dsus', 'D7sus2', 'D-7', 'FΔ7', 'N.C.', 'unknown', 'G7(b9)'].map((c, i) => ({ index: i, chord: c, position: { bar: i + 1, beat: 1 }, durationBeats: 4, confidence: 0.8 })) }] });
 // v112.13 read-as song (key C): [input, pitch classes it must play, root first]
 const RA = [['C', [0, 4, 7]], ['Caug', [0, 4, 8]], ['F', [5, 9, 0]], ['Gaug7', [7, 11, 3, 5]], ['AmMaj7', [9, 0, 4, 8]], ['CmMaj7', [0, 3, 7, 11]], ['CMaj7', [0, 4, 7, 11]],
-  ['CMa7', [0, 4, 7, 11]], ['C\u00f89', [0, 3, 6, 10, 2]], ['C-5', [0, 4, 6]], ['C+7', [0, 4, 8, 10]], ['Cm(Maj7)', [0, 3, 7, 11]], ['Bb', [10, 2, 5]], ['G', [7, 11, 2]]];   // Bb: out of C major, so Check before saving opens
+  ['CMa7', [0, 4, 7, 11]], ['C\u00f89', [0, 3, 6, 10, 2]], ['C-5', [0, 4, 6]], ['C+7', [0, 4, 8, 10]], ['Cm(Maj7)', [0, 3, 7, 11]], ['F#m', [6, 9, 1]], ['G', [7, 11, 2]]];   // F#m: out of C major, so Check before saving opens (Bb was, until 53f27cd's musician rules accepted bVII)
 const READAS = RA.map(x => x[0]), READAS_PCS = RA.map(x => x[1]);
 const READAS_TIDY = ['AmMaj7', 'CmMaj7', 'CMaj7', 'CMa7', 'C\u00f89', 'C-5', 'C+7', 'Cm(Maj7)'];   // the ones that get a "read as" note (Caug, Gaug7 are native)
 const READAS_JSON = JSON.stringify({ contractVersion: '1.2', song: { title: 'Read As Test', artist: 'Upload13', key: { tonic: 'C', mode: 'major' } }, timing: { bpm: 100, timeSignature: '4/4' },
