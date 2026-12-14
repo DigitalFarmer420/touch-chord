@@ -1,7 +1,7 @@
 // v112.7: every chord label on the suggestion grid (#suggest: chips in every row, dashed borrowed chips, the middle
 // degree row, Kids pads) sits inside its button's border box, centred within 2.5 px, with no text overflow
-// (scrollWidth <= clientWidth). Styles Pop, Kids, Jazz (Jazz with an uploaded song of long names: F#m7b5/C, Am7/G,
-// Bm7b5/F ...), Full and Simple, at 360x780, 780x360, 820x1180, 1180x820. Run with the emulate.cjs preload.
+// (scrollWidth <= clientWidth). Styles Pop and Jazz (Jazz with an uploaded song of long names: F#m7b5/C, Am7/G,
+// Bm7b5/F ...), Expert and Simple, at 360x780, 780x360, 820x1180, 1180x820. Run with the emulate.cjs preload.
 const { chromium } = require('playwright-core'); const fs = require('fs');
 const URL = process.env.URL || (process.env.BASE || 'http://localhost:8080/index.html');
 const SH = (process.env.SHOTS || '/tmp/tc-shots') + '/labelfit/'; fs.mkdirSync(SH, { recursive: true });
@@ -34,18 +34,25 @@ function check() {   // runs in the page
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     await ctx.addInitScript(`try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.clear();localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:{simple:false,tourDone:true}}));}}catch(e){}`);
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push('' + e));
-    await p.goto(URL); await p.waitForTimeout(1200);
+    await p.goto(URL + '?test=1'); await p.waitForTimeout(1200);   // the screens users reach: Expert, then Simple
     const tap = async s => { const l = p.locator(s).first(); if (await l.count() && await l.isVisible()) { await l.tap({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(350); return true; } return false; };
     const simple = () => p.evaluate(() => document.documentElement.classList.contains('simple'));
-    const set = async (st, m) => { await tap(`#styles button[data-style="${st}"]`); if ((await simple()) !== (m === 'simple')) await tap('#simpleBtn'); await p.waitForTimeout(300); };
-    for (const st of ['pop', 'kids', 'jazz']) for (const m of ['full', 'simple']) {
+    // rd6 removed #simpleBtn and the classic Full screen: the modes are Expert and Simple (the switch is the mode sheet,
+    // #xModeChip / #modeChip -> #msMode); every style is checked in Expert first, then in Simple. Kids is neither an Expert
+    // nor a Simple style since rd4 / rd6 (its pads are the Kids view, which kidsview.cjs checks), so Pop and Jazz here.
+    const toSimple = async () => { await p.evaluate(() => { const c = [...document.querySelectorAll('#modeChip, #xModeChip')].find(e => e.getClientRects().length); if (c) c.click(); }); await p.waitForTimeout(300);
+      await p.evaluate(() => { const x = document.querySelector('#msMode button[data-mode="simple"]'); if (x) x.click(); }); await p.waitForTimeout(500); };
+    const set = async (st, m) => { if ((await simple()) !== (m === 'simple')) { if (m === 'simple') await toSimple(); else R.fails.push(sz + ' ' + st + ': not on Expert'); }
+      await p.evaluate(s => { const x = document.querySelector('#styles button[data-style="' + s + '"]'); if (x) x.click(); }, st); await p.waitForTimeout(400); };
+    for (const m of ['expert', 'simple']) for (const st of ['pop', 'jazz']) {
       await set(st, m);
-      if (st === 'jazz' && !(await p.evaluate(() => document.documentElement.classList.contains('up-on') && /Label Fit|F♯m7♭5\/C/.test((document.getElementById('songBar') || {}).textContent || '') ))) {
-        await tap('#uploadBtn'); await p.evaluate(t => { const e = document.getElementById('upPaste'); e.value = t; e.dispatchEvent(new Event('input', { bubbles: true })); }, SONG);
-        await tap('#upLoad'); await p.waitForTimeout(600); await tap('#upValSave'); await p.waitForTimeout(600);
-        await p.evaluate(() => { const d = document.getElementById('uploadPick'); if (d && !d.hidden) { const c = d.querySelector('.up-x'); if (c) c.click(); } }); await p.waitForTimeout(400);
+      // the long-name song: loaded through the app's own loader (__upload.load, as expert.cjs does); Expert / Simple have no
+      // classic #uploadBtn / #songBar any more (rd6), so "loaded" is read from the upload hook
+      const loaded = () => p.evaluate(() => !!(window.__upload && __upload.song() && /Label Fit/.test(__upload.song().title || '')));
+      if (st === 'jazz' && !(await loaded())) {
+        await p.evaluate(t => { __upload.load(t); const d = document.getElementById('uploadPick'); if (d) d.hidden = true; }, SONG); await p.waitForTimeout(600);
         await set(st, m);
-        if (!(await p.evaluate(() => document.documentElement.classList.contains('up-on') && /Label Fit|F♯m7♭5\/C/.test((document.getElementById('songBar') || {}).textContent || '') ))) R.fails.push(`${sz} jazz ${m}: song did not load`); }
+        if (!(await loaded())) R.fails.push(sz + ' jazz ' + m + ': song did not load'); }
       const r = await p.evaluate(check); const k = `${sz} ${st} ${m}`; R.info[k] = { labels: r.n, bad: r.bad.length };
       if (!r.n) R.fails.push(`${k}: no labels found`); r.bad.forEach(x => R.fails.push(`${k} ${x}`));
       await p.screenshot({ path: SH + `${st}-${m}-${sz}.png` }); }
