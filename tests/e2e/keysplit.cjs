@@ -31,7 +31,10 @@ const geo = p => p.evaluate(() => { const vis = e => e.getClientRects().length >
     const tap = async (sel, ms) => { if (JS) await p.evaluate(s => document.querySelector(s).click(), sel); else await p.tap(sel); await p.waitForTimeout(ms || 250); };
     const style = async s => { await p.evaluate(s => { const x = document.querySelector(`#styles button[data-style="${s}"]`); if (x) x.click(); }, s); await p.waitForTimeout(500); };
     const isSimple = () => p.evaluate(() => document.documentElement.classList.contains('simple'));
-    if (await isSimple()) { await p.tap('#simpleBtn'); await p.waitForTimeout(400); }
+    // rd6 removed #simpleBtn: modes switch through the mode sheet (#modeChip / #xModeChip -> #msMode), as a user does.
+    const toMode = async (q, m) => { await q.evaluate(() => { const c = [...document.querySelectorAll('#modeChip, #xModeChip')].find(e => e.getClientRects().length); if (c) c.click(); }); await q.waitForTimeout(300);
+      await q.evaluate(m => { const x = document.querySelector('#msMode button[data-mode="' + m + '"]'); if (x) x.click(); }, m); await q.waitForTimeout(500); };
+    F(!(await isSimple()), tag + ' classic test screen did not open Full');
     const have = await p.evaluate(S => S.filter(s => document.querySelector(`#styles button[data-style="${s}"]`)), STYLES);
     for (const st of SO ? [] : have) { await style(st); if (await isSimple()) { F(false, `${tag} ${st} Full turned Simple`); continue; }
       const s0 = await rd(p), g = await geo(p);
@@ -61,13 +64,16 @@ const geo = p => p.evaluate(() => { const vis = e => e.getClientRects().length >
     // persistence: F# minor in Full -> reload -> Simple -> Full
     if (!JS && !SO) { await style('pop'); let s = await rd(p), n = 0; while (s.pc !== 6 && n++ < 13) { await tap('#kidKey .kk-next', 120); s = await rd(p); } if (s.mode !== 'Minor') await tap('#kidKey .kk-mode', 300);
       await p.reload(); await p.waitForTimeout(1500); s = await rd(p); F(s.pc === 6 && s.mode === 'Minor' && !(await isSimple()), `${tag} reload F# minor ${s.vt}`);
-      await p.tap('#simpleBtn'); await p.waitForTimeout(400); s = await rd(p); F(s.pc === 6 && s.mode === 'Minor', `${tag} Full->Simple key ${s.vt}`);
-      await p.tap('#simpleBtn'); await p.waitForTimeout(400); s = await rd(p); F(s.pc === 6 && s.mode === 'Minor', `${tag} Simple->Full key ${s.vt}`); }
+      // Full -> Simple -> Expert -> Simple through the mode sheet (the classic Full screen cannot be re-entered since rd6).
+      await toMode(p, 'simple'); s = await rd(p); F(await isSimple() && s.pc === 6 && s.mode === 'Minor', `${tag} Full->Simple key ${s.vt}`);
+      await toMode(p, 'expert'); const xk = await p.evaluate(() => { const e = document.querySelector('#xKey .x-kl'); return { ex: document.documentElement.classList.contains('expert'), t: e ? e.textContent.trim() : null }; });
+      F(xk.ex && /^F[#♯] minor$/i.test(xk.t || ''), tag + ' Simple->Expert key ' + JSON.stringify(xk));
+      await toMode(p, 'simple'); s = await rd(p); F(await isSimple() && s.pc === 6 && s.mode === 'Minor', `${tag} Expert->Simple key ${s.vt}`); }
     F(!errs.length, `${tag} page errors ${errs.slice(0, 3)}`); R.rows.push({ tag, errs: errs.length });
     // Simple shots (screenshot diff vs v112.3), fresh context per style, fixed state
     if (SS) for (const st of have) { const c2 = await b.newContext({ viewport: { width: w, height: h } }); const q = await c2.newPage();
       await q.addInitScript(() => { try { if (!sessionStorage.getItem('ks')) { localStorage.clear(); sessionStorage.setItem('ks', '1'); } } catch (e) {} });
-      await q.goto(URL + '?test=1&classic=1'); await q.waitForTimeout(1200); if (!(await q.evaluate(() => document.documentElement.classList.contains('simple')))) { await q.tap('#simpleBtn'); await q.waitForTimeout(400); }
+      await q.goto(URL + '?test=1&classic=1'); await q.waitForTimeout(1200); if (!(await q.evaluate(() => document.documentElement.classList.contains('simple')))) await toMode(q, 'simple');
       await q.evaluate(s => document.querySelector(`#styles button[data-style="${s}"]`).click(), st); await q.waitForTimeout(600);
       await q.tap('#kidKey .kk-next'); await q.waitForTimeout(300); await q.tap('#kidKey .kk-mode'); await q.waitForTimeout(300);
       await q.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' }); await q.waitForTimeout(700);

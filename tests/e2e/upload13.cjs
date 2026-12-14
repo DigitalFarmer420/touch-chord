@@ -49,7 +49,7 @@ const REPAIR = fx('diag-v12-single.json').replace(/"title": "([^"]*)"/, '"title"
     const s = await p.evaluate(() => ({ song: __upload.song(), steps: __upload.steps(), lyr: __lyr2.map(), bar: (document.getElementById('songBar') || {}).innerText || '', barShown: !!document.getElementById('songBar') && !document.getElementById('songBar').hidden }));
     I.song = s.song; I.bar = s.bar;
     F(s.song && s.song.sections.length === src.form.length, tag + ' sections ' + (s.song && s.song.sections.join(',')));
-    F(s.song && s.song.two, tag + ' no Full version');
+    // (no 'two' Full-version check: one chart per song since 65aadba, Dec 11)
     F(Math.abs(s.steps.reduce((a, x) => a + x.bars, 0) - bars) < 1e-6, tag + ' steps cover ' + s.steps.reduce((a, x) => a + x.bars, 0) + ' bars, form has ' + bars);
     F(s.steps.every(x => x.sym && x.sym.length), tag + ' an empty step');
     F(s.lyr && s.lyr.any, tag + ' lyrics not mapped');
@@ -57,9 +57,8 @@ const REPAIR = fx('diag-v12-single.json').replace(/"title": "([^"]*)"/, '"title"
     const seen = []; for (let i = 0; i < 4; i++) { seen.push(await p.evaluate(() => __prog.idx)); await p.click('#prog .pg-next'); await p.waitForTimeout(250); }
     F(new Set(seen).size === 4, tag + ' Next did not walk the steps ' + seen);
     await p.screenshot({ path: path.join(SH, `v13-loaded-${tag}.png`) });
-    const full = await p.evaluate(() => { const L = JSON.parse(localStorage.getItem('touchChord.library.v1')); const e = L.songs[L.songs.length - 1]; __upload.setVer(e.id, 'full'); return { song: __upload.song(), steps: __upload.steps() }; });
-    F(full.song && full.song.ver === 'full' && full.song.sections.length === src.form.length, tag + ' Full ' + JSON.stringify(full.song && full.song.sections));
-    F(Math.abs(full.steps.reduce((a, x) => a + x.bars, 0) - bars) < 1e-6, tag + ' Full steps cover ' + full.steps.reduce((a, x) => a + x.bars, 0));
+    // (The old setVer(e.id, 'full') check of a second "Full" chart is gone: since 65aadba (Dec 11, one chart per song) a
+    // song keeps a single chart and __upload has no setVer; the loaded chart itself is checked above.)
     // 4. the other answers through the real loader
     const cases = { 'noff-v13.min': fx('noff-v13.min.json'), 'noff-v12': fx('noff-v12.json'), 'noff-v12.min': fx('noff-v12.min.json'),
       'diag-clean': fx('diag-v12-clean.json'), 'diag-single': fx('diag-v12-single.json'), 'diag-bare': fx('diag-bare-array.json'), 'diag-extras': fx('diag-v12-grok-extras.json'), 'diag-nulls': fx('diag-v12-nulls.json'),
