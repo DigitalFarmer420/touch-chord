@@ -18,7 +18,13 @@ function check() {   // runs in the page
     const I = { l: B.left + px('borderLeftWidth'), t: B.top + px('borderTopWidth'), r: B.right - px('borderRightWidth'), b: B.bottom - px('borderBottomWidth') };
     const rg = document.createRange(), tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let L = 1e9, T = 1e9, Rr = -1e9, Bb = -1e9, t;
     while ((t = tw.nextNode())) { if (!t.textContent.trim() || !vis(t.parentElement)) continue; rg.selectNodeContents(t);
-      for (const q of rg.getClientRects()) { L = Math.min(L, q.left); T = Math.min(T, q.top); Rr = Math.max(Rr, q.right); Bb = Math.max(Bb, q.bottom); } }
+      // v112.7 .ell chips clip a long quality with an ellipsis on purpose (css/strip.css): measure what is drawn, i.e. the
+      // text rect cut to the nearest clipping ancestor, not the hidden part of the text
+      let cl = null; for (let a = t.parentElement; a && a !== e.parentElement; a = a.parentElement) { const o = getComputedStyle(a); if (o.overflowX !== 'visible' || o.overflowY !== 'visible') { cl = a; break; } }
+      const C = cl ? cl.getBoundingClientRect() : null;
+      for (const q0 of rg.getClientRects()) { const q = C ? { left: Math.max(q0.left, C.left), right: Math.min(q0.right, C.right), top: Math.max(q0.top, C.top), bottom: Math.min(q0.bottom, C.bottom) } : q0;
+        if (q.right <= q.left || q.bottom <= q.top) continue;
+        L = Math.min(L, q.left); T = Math.min(T, q.top); Rr = Math.max(Rr, q.right); Bb = Math.max(Bb, q.bottom); } }
     if (L > 1e8) continue; n++;
     const lab = e.textContent.trim().replace(/\s+/g, ' '), tol = 0.75, is = [];
     if (L < I.l - tol) is.push('left ' + (I.l - L).toFixed(1)); if (Rr > I.r + tol) is.push('right ' + (Rr - I.r).toFixed(1));
