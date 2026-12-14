@@ -7,7 +7,7 @@ const T={a:"Try the marked key next",b:"Tap the dot chord next",c:"Let go of the
 const R={size:W+'x'+H,fails:[],count:{},seen:[]};const F=(c,m)=>{R.count[c?'ok':'FAIL']=(R.count[c?'ok':'FAIL']||0)+1;if(!c)R.fails.push(m)};
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--autoplay-policy=no-user-gesture-required']});
  const mk=async(style,extra)=>{const ctx=await b.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:true});const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(''+e));
-  await p.goto(U+'?test=1');await p.evaluate(([st,ex])=>localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:Object.assign({simple:false,style:st,layout:'octave'},ex||{})})),[style,extra]);await p.reload();await p.waitForTimeout(1200);
+  await p.goto(U+'?test=1&classic=1');await p.evaluate(([st,ex])=>localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:Object.assign({simple:false,style:st,layout:'octave'},ex||{})})),[style,extra]);await p.reload();await p.waitForTimeout(1200);
   p.cdp=await ctx.newCDPSession(p);p.ctx=ctx;return p;};
  const now=p=>p.evaluate(()=>ChordAudio.ctx?ChordAudio.ctx.currentTime:0);
  const hint=p=>p.evaluate(()=>{const e=document.getElementById('paHint'),q=e.getBoundingClientRect(),k=document.getElementById('pads').getBoundingClientRect();return {vis:!e.hidden&&e.classList.contains('on'),text:e.textContent,n:__paHint.shown.length,last:__paHint.shown[__paHint.shown.length-1]||null,top:q.top,bottom:q.bottom,left:q.left,right:q.right,kbTop:k.top,kbH:k.height,W:innerWidth}});
@@ -66,7 +66,7 @@ const R={size:W+'x'+H,fails:[],count:{},seen:[]};const F=(c,m)=>{R.count[c?'ok':
   await p.waitForTimeout(500);await p.reload();await p.waitForTimeout(1200);F(await p.evaluate(()=>document.getElementById('paHintsBtn').getAttribute('aria-checked'))==='false','Show hints off not saved');
   F(!p.errs.length,'errs '+J(p.errs));await p.ctx.close();}
  // Show hints default on (fresh), placed under Play along in Config
- {const ctx=await b.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:true});const p=await ctx.newPage();await p.goto(U+'?test=1');await p.waitForTimeout(1000);
+ {const ctx=await b.newContext({viewport:{width:W,height:H},hasTouch:true,isMobile:true});const p=await ctx.newPage();await p.goto(U+'?test=1&classic=1');await p.waitForTimeout(1000);
   const r=await p.evaluate(()=>{document.getElementById('configBtn').click();const a=document.getElementById('playAlongBtn').getBoundingClientRect(),h=document.getElementById('paHintsBtn');const q=h.getBoundingClientRect();return {on:h.getAttribute('aria-checked'),below:q.top>=a.bottom-1,vis:q.width>0&&q.bottom<=innerHeight}});
   F(r.on==='true'&&r.below&&r.vis,`Show hints default/position ${J(r)}`);if(W===360)await p.screenshot({path:`${process.env.SHOTS||'/tmp/tc-shots'}/config-showhints-${W}x${H}.png`});await ctx.close();}
  // Simple mode: chip miss -> b

@@ -27,7 +27,7 @@ const geo = p => p.evaluate(() => { const vis = e => e.getClientRects().length >
   for (const [w, h] of [[360, 780], [780, 360]]) { const tag = `${w}x${h}`;
     const ctx = await b.newContext({ viewport: { width: w, height: h } }); const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push('' + e)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    await p.goto(URL + '?test=1'); await p.waitForTimeout(1200);
+    await p.goto(URL + '?test=1&classic=1'); await p.waitForTimeout(1200);
     const tap = async (sel, ms) => { if (JS) await p.evaluate(s => document.querySelector(s).click(), sel); else await p.tap(sel); await p.waitForTimeout(ms || 250); };
     const style = async s => { await p.evaluate(s => { const x = document.querySelector(`#styles button[data-style="${s}"]`); if (x) x.click(); }, s); await p.waitForTimeout(500); };
     const isSimple = () => p.evaluate(() => document.documentElement.classList.contains('simple'));
@@ -67,7 +67,7 @@ const geo = p => p.evaluate(() => { const vis = e => e.getClientRects().length >
     // Simple shots (screenshot diff vs v112.3), fresh context per style, fixed state
     if (SS) for (const st of have) { const c2 = await b.newContext({ viewport: { width: w, height: h } }); const q = await c2.newPage();
       await q.addInitScript(() => { try { if (!sessionStorage.getItem('ks')) { localStorage.clear(); sessionStorage.setItem('ks', '1'); } } catch (e) {} });
-      await q.goto(URL + '?test=1'); await q.waitForTimeout(1200); if (!(await q.evaluate(() => document.documentElement.classList.contains('simple')))) { await q.tap('#simpleBtn'); await q.waitForTimeout(400); }
+      await q.goto(URL + '?test=1&classic=1'); await q.waitForTimeout(1200); if (!(await q.evaluate(() => document.documentElement.classList.contains('simple')))) { await q.tap('#simpleBtn'); await q.waitForTimeout(400); }
       await q.evaluate(s => document.querySelector(`#styles button[data-style="${s}"]`).click(), st); await q.waitForTimeout(600);
       await q.tap('#kidKey .kk-next'); await q.waitForTimeout(300); await q.tap('#kidKey .kk-mode'); await q.waitForTimeout(300);
       await q.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' }); await q.waitForTimeout(700);

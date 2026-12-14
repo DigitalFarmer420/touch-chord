@@ -10,12 +10,12 @@ const R={fails:[],info:{}};const F=(c,m)=>{if(!c)R.fails.push(m)};
 const KIDS=["Kids Twinkle","Kids Old MacDonald","Kids Itsy Bitsy Spider","Kids Row Your Boat","Kids Head Shoulders Knees and Toes","Kids Mary's Lamb","Kids Happy Birthday","Kids Jingle Bells","Kids London Bridge","Kids This Old Man"],BAL=['Ballad Classic','Ballad Hymn','Ballad Big Finish'];
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--autoplay-policy=no-user-gesture-required']});
 for(const [w,h] of [[360,780],[780,360]]){const tag=`${w}x${h}`;
- const mk=async(init)=>{const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:2});if(init)await ctx.addInitScript(init);const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});await p.goto(URL+'?test=1');await p.waitForTimeout(900);const cdp=await ctx.newCDPSession(p);return {ctx,p,errs,cdp};};
+ const mk=async(init)=>{const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:2});if(init)await ctx.addInitScript(init);const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});await p.goto(URL+'?test=1&classic=1');await p.waitForTimeout(900);const cdp=await ctx.newCDPSession(p);return {ctx,p,errs,cdp};};
  const names=p=>p.evaluate(()=>__prog.list.map(x=>x.name));const cur=p=>p.evaluate(()=>__prog.list[__prog.idx]&&__prog.list[__prog.idx].name);
  const style=(p,s)=>p.evaluate(s=>document.querySelector(`#styles button[data-style="${s}"]`).click(),s);
  const HOOK=`(()=>{window.__pc=[];const iv=setInterval(()=>{const A=window.ChordAudio;if(!A||A.__h)return;A.__h=1;clearInterval(iv);const o=A.playChord;A.playChord=function(g,mm,op){__pc.push({g,mid:(mm||[]).slice()});return o.apply(this,arguments)};},20);})();`;
- for(const mode of ['full','simple','fullkb']){const {ctx,p,errs,cdp}=await mk(HOOK+(mode==='fullkb'?`try{localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:{simple:false,layout:'full'}}));}catch(e){}`:''));
-  if(mode==='simple'){await p.click('#simpleBtn');await p.waitForTimeout(400);}
+ for(const mode of ['full','simple','fullkb']){const {ctx,p,errs,cdp}=await mk(HOOK+(mode==='fullkb'?`try{localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:{simple:false,layout:'full'}}));}catch(e){}`:mode==='simple'?`try{if(!sessionStorage.getItem('t111s')){sessionStorage.setItem('t111s',1);localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:{simple:true}}));}}catch(e){}`:''));   // rd6 removed #simpleBtn: Simple opens from a saved Simple setup
+  if(mode==='simple')F(await p.evaluate(()=>document.documentElement.classList.contains('simple')),tag+' simple: not in Simple');
   F(await p.evaluate(()=>document.getElementById('appVersion').textContent)==='Version '+APPV,`${tag} version`);
   // Ballad
   await style(p,'ballad');await p.waitForTimeout(500);

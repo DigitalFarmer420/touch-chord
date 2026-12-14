@@ -29,7 +29,7 @@ async function open(b, w, h, cs, pa) {
   await ctx.addInitScript(`try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.clear();localStorage.setItem('touchChord.tour.v1','done');localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:${JSON.stringify(s)}}));}}catch(e){}`);
   const p = await ctx.newPage(); p.__errs = [];
   p.on('pageerror', e => p.__errs.push('' + e)); p.on('console', m => { if (m.type() === 'error') p.__errs.push(m.text()); });
-  await p.goto(URL + '?test=1'); await p.waitForTimeout(1500);
+  await p.goto(URL + '?test=1&classic=1'); await p.waitForTimeout(1500);
   await p.evaluate(() => { const A = window.ChordAudio; window.__L = []; const pc = A.playChord.bind(A);
     A.playChord = function (g, m, o) { window.__L.push({ g: String(g), m: (m || []).slice().sort((a, b) => a - b), bass: o && o.bass != null ? o.bass : null }); return pc(g, m, o); }; });
   p.__cdp = await ctx.newCDPSession(p);
