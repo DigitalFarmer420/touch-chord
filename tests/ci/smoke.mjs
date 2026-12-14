@@ -2422,6 +2422,67 @@ try {
     finally { await ctx.close(); }
   }
 
+  // Kids note pads (the buttons on top): each plays ONE note, the pad chord's root, through the same calls and voice
+  // params as the star's note (kidsKeyNote -> suggestPlay). The starred pad still advances once and plays one note.
+  async function kpTap(page, label) {
+    await page.evaluate(() => { window.__kfA = []; window.__kfN = window.__kidsTap.taps.length; window.__kfM = window.__paHint.misses; });
+    const box = await page.locator('#kv .kv-pad', { hasText: new RegExp('^' + label + '$') }).first().boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+    await page.waitForTimeout(150);
+    const out = await page.evaluate(() => ({
+      audio: window.__kfA, adv: window.__kidsTap.taps.length - window.__kfN, miss: window.__paHint.misses - window.__kfM,
+      lit: [...document.querySelectorAll('#kv [data-midi].lit')].map(k => Number(k.dataset.midi)).sort((a, b) => a - b),
+    }));
+    await page.mouse.up(); await page.waitForTimeout(150);
+    return out;
+  }
+  {
+    const name = 'Kids Happy Birthday: every note pad plays one note exactly like the star (same audio calls and voice params), the starred pad advances once';
+    const { ctx, page } = await kfOpen(412, 915);
+    try {
+      const notes = [];
+      const want = m => JSON.stringify([
+        { c: 'stopChord', g: 'suggest', now: true, force: true }, { c: 'stopChord', g: 'suggest', now: true, force: false },
+        { c: 'playChord', g: 'suggest', midis: [m], opts: { bass: null, sound: 'bell', key: false } },
+        { c: 'makeVoice', d: { midi: m, engine: 'bell', short: false, group: 'suggest', velocity: 1, bass: false }, art: 'box' }]);
+      // the star first: the reference calls
+      const star = await kfTap(page, 55);
+      if (JSON.stringify(star.audio) !== want(55) || star.adv !== 1) notes.push('star key 55 ' + JSON.stringify(star));
+      // pads, in song order; the starred pad is whichever pad is gold at that moment
+      const seen = [];
+      for (let i = 0; i < 9; i++) {
+        await page.waitForTimeout(400);
+        const gold = await page.evaluate(() => { const g = document.querySelector('#kv .kv-pad.gold'); return g ? g.textContent.trim() : null; });
+        const labels = await page.evaluate(() => [...document.querySelectorAll('#kv .kv-pad')].map(p => p.textContent.trim()));
+        const label = i < 4 ? ['C', 'D', 'E', 'F'][i] : labels[(i * 3) % labels.length];
+        const t = await kpTap(page, label);
+        const voices = t.audio.filter(x => x.c === 'makeVoice');
+        if (label === gold) {
+          seen.push(label + '*');
+          if (t.adv !== 1) notes.push('starred pad ' + label + ' advanced ' + t.adv + ' times (want 1)');
+          if (voices.length !== 1 || JSON.stringify(t.audio.slice(0, 4)) !== want(voices[0] && voices[0].d.midi)) notes.push('starred pad ' + label + ' audio ' + JSON.stringify(t.audio));
+        } else {
+          seen.push(label);
+          const pc = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[label];
+          const m = voices[0] && voices[0].d.midi;
+          if (voices.length !== 1 || m % 12 !== pc) notes.push('pad ' + label + ' voices ' + JSON.stringify(voices));
+          if (JSON.stringify(t.audio) !== want(m)) notes.push('pad ' + label + ' audio ' + JSON.stringify(t.audio) + ' (want the star calls ' + want(m) + ')');
+          if (t.adv !== 0) notes.push('pad ' + label + ' advanced ' + t.adv);
+          if (t.miss !== 1) notes.push('pad ' + label + ' hint misses ' + t.miss + ' (want 1, as before)');
+          if (!t.lit.includes(m)) notes.push('pad ' + label + ' root ' + m + ' not lit ' + JSON.stringify(t.lit));
+        }
+      }
+      for (const l of ['C', 'D', 'E', 'F']) if (!seen.includes(l)) notes.push('pad ' + l + ' was the starred pad when tapped: ' + seen.join(','));
+      // the piano keys still play the star's single note
+      for (const m of [64, 67, 56]) {
+        const t = await kfTap(page, m);
+        if (JSON.stringify(t.audio) !== want(m) || t.adv !== 0) notes.push('key ' + m + ' audio ' + JSON.stringify(t.audio));
+      }
+      record(name, !notes.length, (notes.join(' | ') || 'pads tapped: ' + seen.join(',')));
+    } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
+    finally { await ctx.close(); }
+  }
+
 } finally {
   await browser.close();
   if (srv) srv.close();

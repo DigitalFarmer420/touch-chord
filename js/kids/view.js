@@ -5,26 +5,26 @@
 // Nothing here makes sound itself: a pad press goes through strip.js stripPress (the Kids pad path, with its hidden twin
 // pad in #suggest), a piano key through strip.js kidsKeyNote (its own single note), the gold key through next.js kidsGoldGo,
 // Next / Play song through magic.js progNext / playback.js progPlay. So sound and timing are those of the Kids style.
-import { unlock } from "../audio/unlock.js?v=2026.12.14.2";
-import { activeKey } from "../keys.js?v=2026.12.14.2";
-import { KIDS_SONG_KEY } from "../songs/kids-songs.js?v=2026.12.14.2";
-import { KIDS_LYRICS } from "../songs/kids-songs.js?v=2026.12.14.2";
-import { magicQueue, progNext } from "../songs/magic.js?v=2026.12.14.2";
-import { magic, prog, progSet, progPlay, progStop, applySongKey, progWalkAt, progWalkTo, playButtonLabel } from "../songs/playback.js?v=2026.12.14.2";
-import { progLoopBar } from "../songs/song.js?v=2026.12.14.2";
-import { nextChange, cueSoon, cueClock, cueWord, cuePieces, placeCueTag, cueLetterClass } from "../ui/chordcue.js?v=2026.12.14.2";
-import { state, fingers, shared, scheduleSave } from "../state.js?v=2026.12.14.2";
-import { wrap12 } from "../theory/quality.js?v=2026.12.14.2";
-import { APP_VERSION } from "../version.js?v=2026.12.14.2";
-import { paHintHide } from "../ui/hints.js?v=2026.12.14.2";
-import { kidsTonic } from "../ui/keyboard.js?v=2026.12.14.2";
-import { kidsHintItem, kidsGoldStep, kidsGoldGo, kidsGoldPad } from "../ui/next.js?v=2026.12.14.2";
-import { renderPads, keyHaptic } from "../ui/pads.js?v=2026.12.14.2";
-import { stripPress, stripRelease, kidsKeyNote } from "../ui/strip.js?v=2026.12.14.2";
-import { makeChip, openModeSheet } from "../ui/modesheet.js?v=2026.12.14.2";
-import { kidsRowPlan, KIDS_ROWS, kidsPadLabel } from "./grid.js?v=2026.12.14.2";
-import { kidsNeededMidis, kidsPianoRange, kidsPianoLayout, isKidsHomeKey, isWhiteMidi, KIDS_HOME_MIDI } from "./range.js?v=2026.12.14.2";
-import { registerLook, lookApplyNow } from "../ui/look.js?v=2026.12.14.2";
+import { unlock } from "../audio/unlock.js?v=2026.12.14.3";
+import { activeKey } from "../keys.js?v=2026.12.14.3";
+import { KIDS_SONG_KEY } from "../songs/kids-songs.js?v=2026.12.14.3";
+import { KIDS_LYRICS } from "../songs/kids-songs.js?v=2026.12.14.3";
+import { magicQueue, progNext } from "../songs/magic.js?v=2026.12.14.3";
+import { magic, prog, progSet, progPlay, progStop, applySongKey, progWalkAt, progWalkTo, playButtonLabel } from "../songs/playback.js?v=2026.12.14.3";
+import { progLoopBar } from "../songs/song.js?v=2026.12.14.3";
+import { nextChange, cueSoon, cueClock, cueWord, cuePieces, placeCueTag, cueLetterClass } from "../ui/chordcue.js?v=2026.12.14.3";
+import { state, fingers, shared, scheduleSave } from "../state.js?v=2026.12.14.3";
+import { wrap12 } from "../theory/quality.js?v=2026.12.14.3";
+import { APP_VERSION } from "../version.js?v=2026.12.14.3";
+import { paHintHide } from "../ui/hints.js?v=2026.12.14.3";
+import { kidsTonic } from "../ui/keyboard.js?v=2026.12.14.3";
+import { kidsHintItem, kidsGoldStep, kidsGoldGo, kidsGoldPad } from "../ui/next.js?v=2026.12.14.3";
+import { renderPads, keyHaptic } from "../ui/pads.js?v=2026.12.14.3";
+import { stripPress, stripRelease, kidsKeyNote } from "../ui/strip.js?v=2026.12.14.3";
+import { makeChip, openModeSheet } from "../ui/modesheet.js?v=2026.12.14.3";
+import { kidsRowPlan, KIDS_ROWS, kidsPadLabel } from "./grid.js?v=2026.12.14.3";
+import { kidsNeededMidis, kidsPianoRange, kidsPianoLayout, isKidsHomeKey, isWhiteMidi, KIDS_HOME_MIDI } from "./range.js?v=2026.12.14.3";
+import { registerLook, lookApplyNow } from "../ui/look.js?v=2026.12.14.3";
 
 // The ten Kids songs (presets.js order): picture, title for parents, short chip name.
 export const KV_SONGS = {
