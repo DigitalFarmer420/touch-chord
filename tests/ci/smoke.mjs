@@ -2366,46 +2366,50 @@ try {
     }, seed);
     const page = await ctx.newPage();
     await boot(page, query || 'test=1&hour=12&kv=1');
-    await page.evaluate(() => {
-      window.__kfL = [];
-      const A = window.ChordAudio, o = A.playChord;
-      A.playChord = function (g, midis, opts) { window.__kfL.push(midis.slice()); (window.__kfB = window.__kfB || []).push(opts && opts.bass != null ? opts.bass : null); return o.apply(this, arguments); };
-      const mv = A.makeVoice;
-      A.makeVoice = function (d) { (window.__kfV = window.__kfV || []).push(d.engine + '@' + d.velocity + (d.bass ? ':bass' : '')); return mv.apply(this, arguments); };
+    await page.evaluate(() => {   // every audio call of a key press, with its full args (the voice's params included)
+      window.__kfA = [];
+      const A = window.ChordAudio, j = x => JSON.parse(JSON.stringify(x === undefined ? null : x));
+      const po = A.playChord, so = A.stopChord, mv = A.makeVoice;
+      A.playChord = function (g, midis, opts) { window.__kfA.push({ c: 'playChord', g, midis: midis.slice(), opts: j(opts || {}) }); return po.apply(this, arguments); };
+      A.stopChord = function (g, when, tau, force) { window.__kfA.push({ c: 'stopChord', g, now: when == null, force: force === true }); return so.apply(this, arguments); };
+      A.makeVoice = function (d) { const o = j(d); delete o.time; window.__kfA.push({ c: 'makeVoice', d: o, art: this.art }); return mv.apply(this, arguments); };
     });
     await page.locator('#kv .kv-go').click();
     await page.waitForSelector('#kv .kv-playbtn', { state: 'visible', timeout: 8000 });
     return { ctx, page };
   }
   async function kfTap(page, midi) {   // one key down + up; what sounded (chords) and how many gold taps advanced the song
-    await page.evaluate(() => { window.__kfL = []; window.__kfB = []; window.__kfV = []; window.__kfN = window.__kidsTap.taps.length; });
+    await page.evaluate(() => { window.__kfA = []; window.__kfN = window.__kidsTap.taps.length; });
     await page.evaluate(m => {
       const e = document.querySelector('#kv [data-midi="' + m + '"]'), r = e.getBoundingClientRect();
       const o = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', button: 0, clientX: r.x + r.width / 2, clientY: r.y + r.height * 0.8 };
       e.dispatchEvent(new PointerEvent('pointerdown', o));
     }, midi);
     await page.waitForTimeout(150);
-    const out = await page.evaluate(() => ({ chords: window.__kfL, bass: window.__kfB, voices: window.__kfV, adv: window.__kidsTap.taps.length - window.__kfN }));
+    const out = await page.evaluate(() => ({ audio: window.__kfA, adv: window.__kidsTap.taps.length - window.__kfN }));
     await page.evaluate(() => { const o = { bubbles: true, pointerId: 7, pointerType: 'touch' }; document.querySelectorAll('#kv [data-midi]').forEach(e => e.dispatchEvent(new PointerEvent('pointerup', o))); });
     await page.waitForTimeout(100);
     return out;
   }
-  // Kids Play is always Free play: every key plays its major chord (out-of-key and the low keys G3..B3 too), there is no
-  // Training | Free play switch, and only the gold (starred) key moves the song.
+  // Kids Play is always Free play: every piano key sounds ONE note, the star's own: through the same calls with the same
+  // params as the gold key's note (magicPlay -> applySuggestion -> kidsSoloSpec -> playChord on "suggest"). Only the gold
+  // key moves the song, and there is no Training | Free play switch.
   {
-    const name = 'Kids Happy Birthday: always Free play, every key plays its chord, only the star advances, no switch';
+    const name = 'Kids Happy Birthday: every key plays one note exactly like the star (same audio calls and voice params), only the star advances, no switch';
     const { ctx, page } = await kfOpen(412, 915);
     try {
       const notes = [];
       if (await page.evaluate(() => document.querySelectorAll('#kv .kv-mode, #kv .kv-mb, #kv .kv-ft').length)) notes.push('a Training / Free play switch is still on the Kids screen');
-      const want = [[55, [55, 59, 62]], [56, [56, 60, 63]], [57, [57, 61, 64]], [58, [58, 62, 65]], [59, [59, 63, 66]], [61, [61, 65, 68]], [64, [64, 68, 71]]];
-      for (const [m, chord] of want) {
+      // the star's original calls (2026.12.13.3 and before), as logged at 8243e3e: cut, cut, one note, one bell voice (the Kids music-box art)
+      const want = m => JSON.stringify([
+        { c: 'stopChord', g: 'suggest', now: true, force: true }, { c: 'stopChord', g: 'suggest', now: true, force: false },
+        { c: 'playChord', g: 'suggest', midis: [m], opts: { bass: null, sound: 'bell', key: false } },
+        { c: 'makeVoice', d: { midi: m, engine: 'bell', short: false, group: 'suggest', velocity: 1, bass: false }, art: 'box' }]);
+      for (const m of [55, 56, 57, 58, 59, 61, 64]) {   // 55 is the star; the rest are off-star keys, low and out-of-key ones included
         const t = await kfTap(page, m);
         const adv = m === 55 ? 1 : 0;
-        if (JSON.stringify(t.chords) !== JSON.stringify([chord])) notes.push('key ' + m + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(chord) + ')');
+        if (JSON.stringify(t.audio) !== want(m)) notes.push('key ' + m + ' audio ' + JSON.stringify(t.audio) + ' (want the star calls ' + want(m) + ')');
         if (t.adv !== adv) notes.push('key ' + m + ' advanced ' + t.adv + ' times (want ' + adv + ')');
-        if (!t.bass.length || t.bass.some(x => x != null)) notes.push('key ' + m + ' played a bass voice ' + JSON.stringify(t.bass) + ' (the starred key plays none, so the timbre differs)');
-        if (!t.voices.length || t.voices.some(v => v !== 'bell@1')) notes.push('key ' + m + ' voices ' + JSON.stringify(t.voices) + ' (want every chord note on the bell at velocity 1)');
       }
       // an off-star key is no play-along miss: repeated off-star taps leave the miss count at 0 and never show the hint pill
       const before = await page.evaluate(() => window.__paHint.misses);

@@ -1,23 +1,23 @@
 // The chord table / scale strip: model, chips, taps, preview, fitting.
-import { api as ChordAudio } from "../audio/index.js?v=2026.12.14.1";
-import { unlock } from "../audio/unlock.js?v=2026.12.14.1";
-import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.12.14.1";
-import { paintKidChip } from "../kids.js?v=2026.12.14.1";
-import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.12.14.1";
-import { rootColumn } from "../songs/jam.js?v=2026.12.14.1";
-import { setItemState, progSync, progDecorate, placeBadges, syncGridFrame } from "../songs/playback.js?v=2026.12.14.1";
-import { state, fingers, shared } from "../state.js?v=2026.12.14.1";
-import { Theory } from "../theory/index.js?v=2026.12.14.1";
-import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.12.14.1";
-import { accSym } from "../theory/spelling.js?v=2026.12.14.1";
-import { paHintMiss } from "./hints.js?v=2026.12.14.1";
-import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.12.14.1";
-import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.12.14.1";
-import { updateSymbol } from "./nowbox.js?v=2026.12.14.1";
-import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.12.14.1";
-import { paintProg } from "./progbar.js?v=2026.12.14.1";
-import { fxTapPulse } from "./pulse.js?v=2026.12.14.1";
-import { sustainPool, sustainActive } from "./sustain.js?v=2026.12.14.1";
+import { api as ChordAudio } from "../audio/index.js?v=2026.12.14.2";
+import { unlock } from "../audio/unlock.js?v=2026.12.14.2";
+import { activeKey, keyDegrees, keyRootName, suggestionKey } from "../keys.js?v=2026.12.14.2";
+import { paintKidChip } from "../kids.js?v=2026.12.14.2";
+import { paTwin, playAlongGo, playAlongChip } from "../songs/playalong.js?v=2026.12.14.2";
+import { rootColumn } from "../songs/jam.js?v=2026.12.14.2";
+import { setItemState, progSync, progDecorate, placeBadges, syncGridFrame } from "../songs/playback.js?v=2026.12.14.2";
+import { state, fingers, shared } from "../state.js?v=2026.12.14.2";
+import { Theory } from "../theory/index.js?v=2026.12.14.2";
+import { wrap12, blankExt, mapQuality } from "../theory/quality.js?v=2026.12.14.2";
+import { accSym } from "../theory/spelling.js?v=2026.12.14.2";
+import { paHintMiss } from "./hints.js?v=2026.12.14.2";
+import { kbSound, kidsSoloSpec, kbScheduleReset, kbCancelReset } from "./keyboard.js?v=2026.12.14.2";
+import { paintNextHint, paintProgActive, kidsGoldGo, kidsGoldPad } from "./next.js?v=2026.12.14.2";
+import { updateSymbol } from "./nowbox.js?v=2026.12.14.2";
+import { computeSpec, highlightMidisFromSpec, refreshHeld } from "./pads.js?v=2026.12.14.2";
+import { paintProg } from "./progbar.js?v=2026.12.14.2";
+import { fxTapPulse } from "./pulse.js?v=2026.12.14.2";
+import { sustainPool, sustainActive } from "./sustain.js?v=2026.12.14.2";
 const suggestTapAt = 0;   // last touch/pen tap on a Next chip (click de-dupe)
 var suggestSeq;
 
@@ -115,6 +115,12 @@ export function applySuggestion(item, hold) {
   } else spec = computeSpec();
   if (shared.kidsSolo) spec = kidsSoloSpec(spec, item.rootPc, item.mel);
   if (!Object.keys(fingers).length) kbSound(spec.midis, spec, item, !!hold && state.style === "kids" && !shared.kidsSolo && shared.paKeyMidi == null);   // v112.9: a Kids chord pad pressed by hand   // v83: move the window before mapping the lit keys (v84: not under a held key)
+  suggestPlay(spec, hold, needReplay, pending);
+}
+
+// The sound end of applySuggestion: light the notes, cut the previous suggestion, play spec.midis on the "suggest" group
+// (or the held chip's own group), replay once the audio unlocks, and end the preview after PREVIEW_MS.
+function suggestPlay(spec, hold, needReplay, pending) {
   // Highlight uses exact pad midis when present; otherwise nearest same-pc
   // pad so drop/low/bright (and off-keyboard registers) still light the
   // notes the suggestion is sounding. Audio keeps the true voiced midis.
@@ -169,6 +175,13 @@ export function applySuggestion(item, hold) {
   if (shared.suggestTimer) clearTimeout(shared.suggestTimer);
   if (!hold) shared.suggestTimer = setTimeout(clearSuggestPreview, PREVIEW_MS);
   else shared.suggestTimer = 0;
+}
+// A Kids piano key (not the gold one): its own single note through the very path the gold key's note takes
+// (magicPlay: cut the ringing note, then suggestPlay), so every key sounds the same bell voice with the same params.
+export function kidsKeyNote(midi) {
+  var needReplay = !(ChordAudio.ctx && ChordAudio.ctx.state === "running"), pending = unlock();
+  if (ChordAudio.ctx && !sustainPool["suggest"]) ChordAudio.stopChord("suggest", null, null, true);
+  suggestPlay({ type: "major", midis: [midi], bassOut: null }, null, needReplay, pending);
 }
 
 // v48: scale strip. Middle row = the key's 7 notes in scale order with home

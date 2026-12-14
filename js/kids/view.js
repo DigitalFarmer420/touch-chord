@@ -3,30 +3,28 @@
 //   Next, a piano covering the song's melody plus C4..B4, edges on white keys) -> Reward when a song is finished. Settings sheet (no grown-up gate: the
 //   Simple / Expert switch is in it), Daylight / Lamplight looks.
 // Nothing here makes sound itself: a pad press goes through strip.js stripPress (the Kids pad path, with its hidden twin
-// pad in #suggest), a piano key through touch.js soundFinger / liftFinger, a gold tap through next.js kidsGoldGo,
+// pad in #suggest), a piano key through strip.js kidsKeyNote (its own single note), the gold key through next.js kidsGoldGo,
 // Next / Play song through magic.js progNext / playback.js progPlay. So sound and timing are those of the Kids style.
-import { unlock } from "../audio/unlock.js?v=2026.12.14.1";
-import { activeKey } from "../keys.js?v=2026.12.14.1";
-import { KIDS_SONG_KEY } from "../songs/kids-songs.js?v=2026.12.14.1";
-import { KIDS_LYRICS } from "../songs/kids-songs.js?v=2026.12.14.1";
-import { magicQueue, progNext } from "../songs/magic.js?v=2026.12.14.1";
-import { magic, prog, progSet, progPlay, progStop, applySongKey, progWalkAt, progWalkTo, playButtonLabel } from "../songs/playback.js?v=2026.12.14.1";
-import { progLoopBar } from "../songs/song.js?v=2026.12.14.1";
-import { nextChange, cueSoon, cueClock, cueWord, cuePieces, placeCueTag, cueLetterClass } from "../ui/chordcue.js?v=2026.12.14.1";
-import { state, fingers, shared, scheduleSave } from "../state.js?v=2026.12.14.1";
-import { wrap12 } from "../theory/quality.js?v=2026.12.14.1";
-import { APP_VERSION } from "../version.js?v=2026.12.14.1";
-import { paHintHide } from "../ui/hints.js?v=2026.12.14.1";
-import { kidsTonic } from "../ui/keyboard.js?v=2026.12.14.1";
-import { kidsHintItem, kidsGoldStep, kidsGoldGo, kidsGoldPad } from "../ui/next.js?v=2026.12.14.1";
-import { renderPads, keyHaptic, padKey } from "../ui/pads.js?v=2026.12.14.1";
-import { stripPress, stripRelease } from "../ui/strip.js?v=2026.12.14.1";
-import { keyOf, soundFinger, liftFinger, resoundHeldFinger } from "../ui/touch.js?v=2026.12.14.1";
-import { api as ChordAudio } from "../audio/index.js?v=2026.12.14.1";
-import { makeChip, openModeSheet } from "../ui/modesheet.js?v=2026.12.14.1";
-import { kidsRowPlan, KIDS_ROWS, kidsPadLabel } from "./grid.js?v=2026.12.14.1";
-import { kidsNeededMidis, kidsPianoRange, kidsPianoLayout, isKidsHomeKey, isWhiteMidi, KIDS_HOME_MIDI } from "./range.js?v=2026.12.14.1";
-import { registerLook, lookApplyNow } from "../ui/look.js?v=2026.12.14.1";
+import { unlock } from "../audio/unlock.js?v=2026.12.14.2";
+import { activeKey } from "../keys.js?v=2026.12.14.2";
+import { KIDS_SONG_KEY } from "../songs/kids-songs.js?v=2026.12.14.2";
+import { KIDS_LYRICS } from "../songs/kids-songs.js?v=2026.12.14.2";
+import { magicQueue, progNext } from "../songs/magic.js?v=2026.12.14.2";
+import { magic, prog, progSet, progPlay, progStop, applySongKey, progWalkAt, progWalkTo, playButtonLabel } from "../songs/playback.js?v=2026.12.14.2";
+import { progLoopBar } from "../songs/song.js?v=2026.12.14.2";
+import { nextChange, cueSoon, cueClock, cueWord, cuePieces, placeCueTag, cueLetterClass } from "../ui/chordcue.js?v=2026.12.14.2";
+import { state, fingers, shared, scheduleSave } from "../state.js?v=2026.12.14.2";
+import { wrap12 } from "../theory/quality.js?v=2026.12.14.2";
+import { APP_VERSION } from "../version.js?v=2026.12.14.2";
+import { paHintHide } from "../ui/hints.js?v=2026.12.14.2";
+import { kidsTonic } from "../ui/keyboard.js?v=2026.12.14.2";
+import { kidsHintItem, kidsGoldStep, kidsGoldGo, kidsGoldPad } from "../ui/next.js?v=2026.12.14.2";
+import { renderPads, keyHaptic } from "../ui/pads.js?v=2026.12.14.2";
+import { stripPress, stripRelease, kidsKeyNote } from "../ui/strip.js?v=2026.12.14.2";
+import { makeChip, openModeSheet } from "../ui/modesheet.js?v=2026.12.14.2";
+import { kidsRowPlan, KIDS_ROWS, kidsPadLabel } from "./grid.js?v=2026.12.14.2";
+import { kidsNeededMidis, kidsPianoRange, kidsPianoLayout, isKidsHomeKey, isWhiteMidi, KIDS_HOME_MIDI } from "./range.js?v=2026.12.14.2";
+import { registerLook, lookApplyNow } from "../ui/look.js?v=2026.12.14.2";
 
 // The ten Kids songs (presets.js order): picture, title for parents, short chip name.
 export const KV_SONGS = {
@@ -350,27 +348,17 @@ function wireKey(k) {
     keyHaptic();
     if (k.dataset.midi == null) k.dataset.midi = String(keyMidi(Number(k.dataset.pc)));
     var g = kidsGoldStep() ? goldMidi() : null;
-    var gold = g != null && Number(k.dataset.midi) === g;   // the gold key at its real pitch (no octave shift)
-    if (gold) {   // the star only advances (silently): it then sounds its chord through the same key path as every other key
+    if (g != null && Number(k.dataset.midi) === g) {   // the gold key at its real pitch (no octave shift)
       var fin = lastStepNext();
       shared.kbKeyGo = true; shared.kbKeyStay = true;   // as a gold key tap on the grown-up keyboard
-      shared.kidsKeyMute = true;
-      try { kidsGoldGo(k, "key"); } finally { shared.kidsKeyMute = false; shared.kbKeyGo = false; }
+      try { kidsGoldGo(k, "key"); } finally { shared.kbKeyGo = false; }
       if (fin) rewardSoon();
+      paint(true);
+      return;
     }
-    shared.paEvT = e.timeStamp || performance.now();
-    var needReplay = !(ChordAudio.ctx && ChordAudio.ctx.state === "running");
-    var pending = unlock();
-    try { k.setPointerCapture(e.pointerId); } catch (err) {}
-    var twin = document.querySelector('#pads .pad[data-midi="' + k.dataset.midi + '"]');   // the hidden Kids keyboard's own key (same id, degree)
-    var kk = twin ? padKey(twin) : keyOf(k.dataset.id, k.dataset.pc, k.dataset.midi, null, false, true);   // no twin: a key outside the hidden window, e.g. G3..B3 on Happy Birthday
-    kk.playable = true;   // Free play always: every off-star key sounds its chord (out-of-key and low keys too); only the gold key above moves the song
-    soundFinger(e.pointerId, kk);
-    if (needReplay && pending && typeof pending.then === "function") pending.then(function () { resoundHeldFinger(e.pointerId); });
+    kidsKeyNote(Number(k.dataset.midi));   // every other key: its own single note through the star's sound path (strip.js); only the gold key above moves the song
     paint(true);
   });
-  function up(e) { if (fingers[e.pointerId]) liftFinger(e.pointerId); paint(true); }   // (pads.js also lifts on window pointerup)
-  k.addEventListener("pointerup", up); k.addEventListener("pointercancel", up);
   k.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 }
 function onNext() {

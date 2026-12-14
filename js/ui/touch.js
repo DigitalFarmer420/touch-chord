@@ -2,18 +2,18 @@
 // (computeSpec / kbPlace), finger tracking, spec from a finger, sounding / re-sounding a finger, release / lift,
 // the held-chord refresh and the Kids pointer set. Any view (the grown-up keyboard in pads.js, the Kids piano)
 // calls soundFinger(pointerId, keyOf(...)) / liftFinger(pointerId), so sound and timing are the same everywhere.
-import { api as ChordAudio } from "../audio/index.js?v=2026.12.14.1";
-import { keyRootSpell, modeKey, activeKey, keyDegrees, maybeLockKey } from "../keys.js?v=2026.12.14.1";
-import { finalizeOne, armPending } from "../loop.js?v=2026.12.14.1";
-import { setItemState } from "../songs/playback.js?v=2026.12.14.1";
-import { state, loop, fingers, shared } from "../state.js?v=2026.12.14.1";
-import { Theory } from "../theory/index.js?v=2026.12.14.1";
-import { hasDoubleAcc, plainToneName, enharmonicSpell } from "../theory/names.js?v=2026.12.14.1";
-import { wrap12 } from "../theory/quality.js?v=2026.12.14.1";
-import { kbFullMode, kbFullRange, kbWindowMode, kbKeyLayout, kidsTonic, kbChord, kbUpdate, kbScheduleReset } from "./keyboard.js?v=2026.12.14.1";
-import { keyTapMidis, chipMidis, placeChipMidis, keyTapType } from "./kbmath.js?v=2026.12.14.1";
-import { clearStripExt, clearSuggestPreview } from "./strip.js?v=2026.12.14.1";
-import { sustainActive, poolFingerGroup } from "./sustain.js?v=2026.12.14.1";
+import { api as ChordAudio } from "../audio/index.js?v=2026.12.14.2";
+import { keyRootSpell, modeKey, activeKey, keyDegrees, maybeLockKey } from "../keys.js?v=2026.12.14.2";
+import { finalizeOne, armPending } from "../loop.js?v=2026.12.14.2";
+import { setItemState } from "../songs/playback.js?v=2026.12.14.2";
+import { state, loop, fingers, shared } from "../state.js?v=2026.12.14.2";
+import { Theory } from "../theory/index.js?v=2026.12.14.2";
+import { hasDoubleAcc, plainToneName, enharmonicSpell } from "../theory/names.js?v=2026.12.14.2";
+import { wrap12 } from "../theory/quality.js?v=2026.12.14.2";
+import { kbFullMode, kbFullRange, kbWindowMode, kbKeyLayout, kidsTonic, kbChord, kbUpdate, kbScheduleReset } from "./keyboard.js?v=2026.12.14.2";
+import { keyTapMidis, chipMidis, placeChipMidis, keyTapType } from "./kbmath.js?v=2026.12.14.2";
+import { clearStripExt, clearSuggestPreview } from "./strip.js?v=2026.12.14.2";
+import { sustainActive, poolFingerGroup } from "./sustain.js?v=2026.12.14.2";
 
 // The touched key as plain data (from a key element's data-* and its playable state), so any view can sound it.
 export function keyOf(id, pc, midi, degree, borrow, playable) {
@@ -171,7 +171,7 @@ export function resoundHeldFinger(pointerId) {
   rememberFinger(finger);
   var spec = kidsChordNow() ? kidsMajorSpec(finger) : computeSpec();
   ChordAudio.stopChord(finger.group);
-  ChordAudio.playChord(finger.group, spec.midis, { bass: spec.bassOut, sound: state.sound, key: true, noteVel: spec.noteVel });
+  ChordAudio.playChord(finger.group, spec.midis, { bass: spec.bassOut, sound: state.sound, key: true });
   finger.sig = chordSig(spec);
   finger.midis = spec.midis.slice();
 }
@@ -217,7 +217,7 @@ function kidsMajorSpec(finger) {
   state.extensions.six = state.extensions.min7 = state.extensions.maj7 = state.extensions.nine = false;
   clearStripExt();
   var spec;
-  try { spec = computeSpec(); spec.bassOut = null; spec.noteVel = 1; }   // no bass voice, and every chord note at the velocity of the star's single note: the starred key (kidsSoloSpec) plays none either, and the bass engine sounds like another instrument
+  try { spec = computeSpec(); spec.bassOut = null; }   // no bass voice: the starred key (kidsSoloSpec) plays none either, and the bass engine sounds like another instrument
   finally {
     state.keyMode = saved.km; state.forceChord = saved.fc; state.type = saved.type; state.stripSpell = saved.spell;
     state.rootPc = saved.root; state.rootMidi = saved.midi; state.degree = saved.deg;
@@ -285,7 +285,7 @@ export function soundFinger(pointerId, key) {   // key = keyOf(pad): what the to
   }
   // New pad: release the old chord (ramped) and attack the new one.
   if (!sustainSlide) ChordAudio.stopChord(finger.group);
-  ChordAudio.playChord(finger.group, spec.midis, { bass: spec.bassOut, sound: state.sound, key: true, noteVel: spec.noteVel });
+  ChordAudio.playChord(finger.group, spec.midis, { bass: spec.bassOut, sound: state.sound, key: true });
   finger.sig = chordSig(spec);
   finger.midis = spec.midis.slice();
   state.holding = true;
@@ -353,9 +353,9 @@ export function refreshHeld() {
     // change; morphing kept faded notes, so the new chord was near-silent.
     if (shared.paletteStrike || PERCUSSIVE_SOUNDS[state.sound] || ChordAudio.art || ChordAudio.grooving()) { // v41: any chord-button press re-strikes on every sound
       ChordAudio.stopChord(finger.group);
-      ChordAudio.playChord(finger.group, spec.midis, { bass: spec.bassOut, sound: state.sound, key: true, noteVel: spec.noteVel });
+      ChordAudio.playChord(finger.group, spec.midis, { bass: spec.bassOut, sound: state.sound, key: true });
     } else {
-      ChordAudio.morphChord(finger.group, spec.midis, { bass: spec.bassOut, sound: state.sound, noteVel: spec.noteVel });
+      ChordAudio.morphChord(finger.group, spec.midis, { bass: spec.bassOut, sound: state.sound });
     }
     if (loop.recording) armPending(finger, spec);
   });
