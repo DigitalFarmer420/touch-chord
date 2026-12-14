@@ -2370,20 +2370,22 @@ try {
       window.__kfL = [];
       const A = window.ChordAudio, o = A.playChord;
       A.playChord = function (g, midis, opts) { window.__kfL.push(midis.slice()); (window.__kfB = window.__kfB || []).push(opts && opts.bass != null ? opts.bass : null); return o.apply(this, arguments); };
+      const mv = A.makeVoice;
+      A.makeVoice = function (d) { (window.__kfV = window.__kfV || []).push(d.engine + '@' + d.velocity + (d.bass ? ':bass' : '')); return mv.apply(this, arguments); };
     });
     await page.locator('#kv .kv-go').click();
     await page.waitForSelector('#kv .kv-playbtn', { state: 'visible', timeout: 8000 });
     return { ctx, page };
   }
   async function kfTap(page, midi) {   // one key down + up; what sounded (chords) and how many gold taps advanced the song
-    await page.evaluate(() => { window.__kfL = []; window.__kfB = []; window.__kfN = window.__kidsTap.taps.length; });
+    await page.evaluate(() => { window.__kfL = []; window.__kfB = []; window.__kfV = []; window.__kfN = window.__kidsTap.taps.length; });
     await page.evaluate(m => {
       const e = document.querySelector('#kv [data-midi="' + m + '"]'), r = e.getBoundingClientRect();
       const o = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', button: 0, clientX: r.x + r.width / 2, clientY: r.y + r.height * 0.8 };
       e.dispatchEvent(new PointerEvent('pointerdown', o));
     }, midi);
     await page.waitForTimeout(150);
-    const out = await page.evaluate(() => ({ chords: window.__kfL, bass: window.__kfB, adv: window.__kidsTap.taps.length - window.__kfN }));
+    const out = await page.evaluate(() => ({ chords: window.__kfL, bass: window.__kfB, voices: window.__kfV, adv: window.__kidsTap.taps.length - window.__kfN }));
     await page.evaluate(() => { const o = { bubbles: true, pointerId: 7, pointerType: 'touch' }; document.querySelectorAll('#kv [data-midi]').forEach(e => e.dispatchEvent(new PointerEvent('pointerup', o))); });
     await page.waitForTimeout(100);
     return out;
@@ -2396,13 +2398,14 @@ try {
     try {
       const notes = [];
       if (await page.evaluate(() => document.querySelectorAll('#kv .kv-mode, #kv .kv-mb, #kv .kv-ft').length)) notes.push('a Training / Free play switch is still on the Kids screen');
-      const want = [[55, [55]], [56, [56, 60, 63]], [57, [57, 61, 64]], [58, [58, 62, 65]], [59, [59, 63, 66]], [61, [61, 65, 68]], [64, [64, 68, 71]]];
+      const want = [[55, [55, 59, 62]], [56, [56, 60, 63]], [57, [57, 61, 64]], [58, [58, 62, 65]], [59, [59, 63, 66]], [61, [61, 65, 68]], [64, [64, 68, 71]]];
       for (const [m, chord] of want) {
         const t = await kfTap(page, m);
         const adv = m === 55 ? 1 : 0;
         if (JSON.stringify(t.chords) !== JSON.stringify([chord])) notes.push('key ' + m + ' sounded ' + JSON.stringify(t.chords) + ' (want ' + JSON.stringify(chord) + ')');
         if (t.adv !== adv) notes.push('key ' + m + ' advanced ' + t.adv + ' times (want ' + adv + ')');
         if (!t.bass.length || t.bass.some(x => x != null)) notes.push('key ' + m + ' played a bass voice ' + JSON.stringify(t.bass) + ' (the starred key plays none, so the timbre differs)');
+        if (!t.voices.length || t.voices.some(v => v !== 'bell@1')) notes.push('key ' + m + ' voices ' + JSON.stringify(t.voices) + ' (want every chord note on the bell at velocity 1)');
       }
       // an off-star key is no play-along miss: repeated off-star taps leave the miss count at 0 and never show the hint pill
       const before = await page.evaluate(() => window.__paHint.misses);
