@@ -88,7 +88,8 @@ const st = p => p.evaluate(() => { const rc = e => { const r = e.getBoundingClie
     F(s.wk.concat(s.bk).every(k => vis(k.r, w, h)), `${tag}: a key is off screen`);
     D.whiteKey = { w: s.wk[0].r.w, h: s.wk[0].r.h }; D.blackKey = { w: s.bk[0].r.w, h: s.bk[0].r.h };
     // rd2 (Uiux #1): the piano starts right under Play / Next (no empty band); on iPad portrait the white keys are tall (>= 262)
-    const geo = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { ctlB: r('#kv .kv-play .kv-ctl').bottom, piaT: r('#kv .kv-piano').top, piaB: r('#kv .kv-piano').bottom, port: document.documentElement.classList.contains('lay-pad-port') }; });
+    // Measured from the lower of Play / Next and the pads: on phone landscape Play / Next sit beside the pads, centred in that row.
+    const geo = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { ctlB: Math.max(r('#kv .kv-play .kv-ctl').bottom, ...[...document.querySelectorAll('#kv .kv-pad')].map(e => e.getBoundingClientRect().bottom)), piaT: r('#kv .kv-piano').top, piaB: r('#kv .kv-piano').bottom, port: document.documentElement.classList.contains('lay-pad-port') }; });
     D.pianoGap = Math.round(geo.piaT - geo.ctlB); F(D.pianoGap >= 0 && D.pianoGap <= 24, `${tag}: ${D.pianoGap}px gap between Play / Next and the piano`);
     F(geo.piaB >= h - 40, `${tag}: the piano stops ${Math.round(h - geo.piaB)}px above the bottom`);
     if (geo.port) F(s.wk[0].r.h >= 262, `${tag}: iPad portrait white keys only ${s.wk[0].r.h}px tall`);

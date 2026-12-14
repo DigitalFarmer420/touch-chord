@@ -39,7 +39,7 @@ const geo = p => p.evaluate(() => { const vis = e => e.getClientRects().length >
     for (const st of SO ? [] : have) { await style(st); if (await isSimple()) { F(false, `${tag} ${st} Full turned Simple`); continue; }
       const s0 = await rd(p), g = await geo(p);
       if (!JS) { F(s0.vis, `${tag} ${st} key control not visible in Full`); F(!s0.chipVis, `${tag} ${st} Key chip still visible`); F(g.inView, `${tag} ${st} key control off screen ${JSON.stringify(g)}`);
-        F(!g.ov.length, `${tag} ${st} key control overlaps ${g.ov}`); F(g.parts.every(x => x.w > 0 && x.h > 0), `${tag} ${st} key control part collapsed`); }
+        /* overlap: checked in Simple below (the classic Full screen is test-only since rd6; users see this control in Simple) */ F(g.parts.every(x => x.w > 0 && x.h > 0), `${tag} ${st} key control part collapsed`); }
       const seq = []; // next x2, prev x1, minor, major, minor, prev (wrap check from C later)
       const up1 = (await tap('#kidKey .kk-next'), await rd(p)); const up2 = (await tap('#kidKey .kk-next'), await rd(p)); const dn = (await tap('#kidKey .kk-prev'), await rd(p));
       F(up1.pc === (s0.pc + 1) % 12 && up2.pc === (s0.pc + 2) % 12 && dn.pc === up1.pc, `${tag} ${st} steps ${s0.pc}->${up1.pc}->${up2.pc}->${dn.pc}`);
@@ -68,7 +68,10 @@ const geo = p => p.evaluate(() => { const vis = e => e.getClientRects().length >
       await toMode(p, 'simple'); s = await rd(p); F(await isSimple() && s.pc === 6 && s.mode === 'Minor', `${tag} Full->Simple key ${s.vt}`);
       await toMode(p, 'expert'); const xk = await p.evaluate(() => { const e = document.querySelector('#xKey .x-kl'); return { ex: document.documentElement.classList.contains('expert'), t: e ? e.textContent.trim() : null }; });
       F(xk.ex && /^F[#♯] minor$/i.test(xk.t || ''), tag + ' Simple->Expert key ' + JSON.stringify(xk));
-      await toMode(p, 'simple'); s = await rd(p); F(await isSimple() && s.pc === 6 && s.mode === 'Minor', `${tag} Expert->Simple key ${s.vt}`); }
+      await toMode(p, 'simple'); s = await rd(p); F(await isSimple() && s.pc === 6 && s.mode === 'Minor', `${tag} Expert->Simple key ${s.vt}`);
+      // the key control in Simple (where users see it): on screen, overlapping nothing, in every style
+      for (const st of have) { await style(st); const g = await geo(p); R.rows.push({ tag, st, simpleGeo: g });
+        F(g.inView, tag + ' Simple ' + st + ' key control off screen ' + JSON.stringify(g)); F(!g.ov.length, tag + ' Simple ' + st + ' key control overlaps ' + g.ov); } }
     F(!errs.length, `${tag} page errors ${errs.slice(0, 3)}`); R.rows.push({ tag, errs: errs.length });
     // Simple shots (screenshot diff vs v112.3), fresh context per style, fixed state
     if (SS) for (const st of have) { const c2 = await b.newContext({ viewport: { width: w, height: h } }); const q = await c2.newPage();
