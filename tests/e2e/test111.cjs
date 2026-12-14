@@ -1,13 +1,15 @@
 const APPV=require('fs').readFileSync(require('path').resolve(__dirname,'../../js/version.js'),'utf8').match(/APP_VERSION = "([^"]+)"/)[1];   // CI: version from js/version.js
 // Kids list: ten public-domain songs (the six kept in the redesign, plus Happy Birthday, Jingle Bells, London Bridge and This Old Man).
 // v109 final: Kids = 10 songs (4 kept + 6 new); per tap: step, lyric syllable, gold key/pad = sounded note.
-// v109: Ballad = 3 presets (All I Ask removed); Kids = 4 songs (Sunny Day, Lullaby, Silly Walk, Spooky, Rainy Day removed),
+// v109: Ballad = 3 presets (All I Ask removed); since da14b93 (Nov 14, ranked menus) Ballad lists 13, from Ballad Axis; the saved-Kids check excludes
+// the removed "If You're Happy" only ("Happy Birthday" is one of the ten Kids songs); Kids = 4 songs (Sunny Day, Lullaby, Silly Walk, Spooky, Rainy Day removed),
 // each plays with Play song and tap-along through every note with its lyrics; Minor in Kids falls back to the song key;
 // old saved state (Kids in a minor key, Ballad) loads safely. 360x780 + 780x360.
 const { chromium } = require('playwright-core');const fs=require('fs');
 const URL=process.env.URL||(process.env.BASE||'http://localhost:8080/index.html');const SH=(process.env.SHOTS||'/tmp/tc-shots')+'/s111/';
 const R={fails:[],info:{}};const F=(c,m)=>{if(!c)R.fails.push(m)};
-const KIDS=["Kids Twinkle","Kids Old MacDonald","Kids Itsy Bitsy Spider","Kids Row Your Boat","Kids Head Shoulders Knees and Toes","Kids Mary's Lamb","Kids Happy Birthday","Kids Jingle Bells","Kids London Bridge","Kids This Old Man"],BAL=['Ballad Classic','Ballad Hymn','Ballad Big Finish'];
+const KIDS=["Kids Twinkle","Kids Old MacDonald","Kids Itsy Bitsy Spider","Kids Row Your Boat","Kids Head Shoulders Knees and Toes","Kids Mary's Lamb","Kids Happy Birthday","Kids Jingle Bells","Kids London Bridge","Kids This Old Man"],BAL=['Ballad Classic','Ballad Hymn','Ballad Big Finish']   // v109's three; da14b93 (Nov 14) ranked menus: Ballad now lists 13, starting with Ballad Axis
+const BAL13=13,BAL0='Ballad Axis';
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROME||undefined,args:['--autoplay-policy=no-user-gesture-required']});
 for(const [w,h] of [[360,780],[780,360]]){const tag=`${w}x${h}`;
  const mk=async(init)=>{const ctx=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:2});if(init)await ctx.addInitScript(init);const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});await p.goto(URL+'?test=1&classic=1');await p.waitForTimeout(900);const cdp=await ctx.newCDPSession(p);return {ctx,p,errs,cdp};};
@@ -19,13 +21,13 @@ for(const [w,h] of [[360,780],[780,360]]){const tag=`${w}x${h}`;
   F(await p.evaluate(()=>document.getElementById('appVersion').textContent)==='Version '+APPV,`${tag} version`);
   // Ballad
   await style(p,'ballad');await p.waitForTimeout(500);
-  let n=await names(p);F(JSON.stringify(n)===JSON.stringify(BAL),`${tag} ${mode} ballad list ${JSON.stringify(n)}`);
+  let n=await names(p);F(n.length===BAL13&&n[0]===BAL0&&new Set(n).size===BAL13&&n.every(x=>/^Ballad /.test(x)),`${tag} ${mode} ballad list ${JSON.stringify(n)}`);
   const seen=[];for(let i=0;i<4;i++){seen.push(await cur(p));await p.click('#prog .pg-next');await p.waitForTimeout(250);}
-  F(JSON.stringify(seen)===JSON.stringify([...BAL,BAL[0]]),`${tag} ${mode} ballad cycle ${JSON.stringify(seen)}`);
-  for(let i=0;i<3;i++){await p.evaluate(i=>__progApi.set(i),i);await p.click('.pg-song');await p.waitForTimeout(1300);const s=await p.evaluate(()=>({playing:__prog.playing,cur:__prog.cur,name:__prog.list[__prog.idx].name}));await p.click('.pg-song');await p.waitForTimeout(200);
-   F(s.playing&&s.cur>=0&&s.name===BAL[i],`${tag} ${mode} play ${BAL[i]} ${JSON.stringify(s)}`);}
-  await p.evaluate(()=>{__prog.idx=3;});await p.evaluate(()=>__applySongKey('D','major'));await p.waitForTimeout(300);F(await cur(p)==='Ballad Classic',`${tag} ${mode} stale ballad idx 3`);
-  await p.evaluate(()=>__applySongKey('A','minor'));await p.waitForTimeout(300);n=await names(p);F(n.length===3,`${tag} ${mode} ballad minor ${n}`);
+  F(seen[0]===BAL0&&new Set(seen).size===4,`${tag} ${mode} ballad cycle ${JSON.stringify(seen)}`);
+  const BALN=await names(p);for(let i=0;i<3;i++){await p.evaluate(i=>__progApi.set(i),i);await p.locator('.pg-song:visible').first().click();await p.waitForTimeout(1300);const s=await p.evaluate(()=>({playing:__prog.playing,cur:__prog.cur,name:__prog.list[__prog.idx].name}));await p.locator('.pg-song:visible').first().click();await p.waitForTimeout(450);   // a Play tap within 280 ms of the last one is ignored (PLAY_DEBOUNCE_MS)
+   F(s.playing&&s.cur>=0&&s.name===BALN[i],`${tag} ${mode} play ${BAL[i]} ${JSON.stringify(s)}`);}
+  await p.evaluate(n=>{__prog.idx=n;},BALN.length);await p.evaluate(()=>__applySongKey('D','major'));await p.waitForTimeout(300);F(await cur(p)===BAL0,`${tag} ${mode} stale ballad idx 3`);
+  await p.evaluate(()=>__applySongKey('A','minor'));await p.waitForTimeout(300);n=await names(p);F(n.length>=3&&n.every(x=>/^Ballad /.test(x)),`${tag} ${mode} ballad minor ${n}`);
   await p.evaluate(()=>__progApi.set(0));await p.screenshot({path:SH+`ballad-${mode}-${tag}.png`});
   // Kids
   await style(p,'kids');await p.waitForTimeout(700);
@@ -53,7 +55,7 @@ for(const [w,h] of [[360,780],[780,360]]){const tag=`${w}x${h}`;
    const ok=steps.slice(0,info.n).every((s,i)=>s===i)&&steps[info.n]===0;
    F(ok,`${tag} ${mode} ${info.name} tap-along steps ${JSON.stringify(steps)}`);F(words.size>=2,`${tag} ${mode} ${info.name} lyrics did not move (${words.size})`);
    // Play song: runs and advances
-   await p.click('.pg-song');await p.waitForTimeout(400);const a=await p.evaluate(()=>__prog.cur);await p.waitForTimeout(2200);const c=await p.evaluate(()=>({cur:__prog.cur,playing:__prog.playing}));await p.click('.pg-song');await p.waitForTimeout(250);
+   await p.locator('.pg-song:visible').first().click();await p.waitForTimeout(400);const a=await p.evaluate(()=>__prog.cur);await p.waitForTimeout(2200);const c=await p.evaluate(()=>({cur:__prog.cur,playing:__prog.playing}));await p.locator('.pg-song:visible').first().click();await p.waitForTimeout(250);
    F(c.playing&&c.cur>a,`${tag} ${mode} ${info.name} play ${JSON.stringify([a,c])}`);
    R.info[`${tag} ${mode} ${info.name}`]={steps:info.n,lyricStates:words.size,play:[a,c.cur]};}
   await p.screenshot({path:SH+`kids-${mode}-${tag}.png`});
@@ -67,9 +69,9 @@ for(const [w,h] of [[360,780],[780,360]]){const tag=`${w}x${h}`;
   const {ctx,p,errs}=await mk(init);await p.waitForTimeout(300);
   const s=await p.evaluate(()=>({style:(document.querySelector('#styles button.on')||{dataset:{}}).dataset.style,names:__prog.list.map(x=>x.name),name:__prog.list[__prog.idx]&&__prog.list[__prog.idx].name,mode:__prog.key&&__prog.key.mode}));
   R.info[`${tag} saved ${lab}`]=s;
-  if(lab==='ballad')F(s.name==='Ballad Classic'&&s.names.length===3,`${tag} saved ballad ${JSON.stringify(s)}`);
-  else F(s.names.length===KIDS.length&&s.name==='Kids Twinkle'&&s.mode==='major'&&!s.names.some(n=>/Wheels|Happy/.test(n)),`${tag} saved ${lab} ${JSON.stringify(s)}`);
-  await p.click('.pg-song');await p.waitForTimeout(1200);F(await p.evaluate(()=>__prog.playing&&__prog.cur>=0),`${tag} saved ${lab} does not play`);await p.click('.pg-song');
+  if(lab==='ballad')F(s.name===BAL0&&s.names.length===BAL13,`${tag} saved ballad ${JSON.stringify(s)}`);
+  else F(s.names.length===KIDS.length&&s.name==='Kids Twinkle'&&s.mode==='major'&&!s.names.some(n=>/Wheels|If You're Happy/.test(n)),`${tag} saved ${lab} ${JSON.stringify(s)}`);
+  await p.locator('.pg-song:visible').first().click();await p.waitForTimeout(1200);F(await p.evaluate(()=>__prog.playing&&__prog.cur>=0),`${tag} saved ${lab} does not play`);await p.locator('.pg-song:visible').first().click();
   F(!errs.length,`${tag} saved ${lab} errs ${errs}`);await ctx.close();}
 }
 await b.close();fs.writeFileSync((process.env.OUT||__dirname)+'/test111.json',JSON.stringify(R,null,1));console.log(JSON.stringify(R.fails,null,1),R.fails.length);})();
