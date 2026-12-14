@@ -102,16 +102,16 @@ const st = p => p.evaluate(() => { const rc = e => { const r = e.getBoundingClie
     for (const x of lyr) F(x.o >= 0.99 && x.cr >= 4.5, `${tag}: lyric "${x.t}" (${x.cls}) hard to read: contrast ${x.cr}, opacity ${x.o}`);
     for (const x of lyr.filter(q => q.cls === 'now')) F(x.gold === 'rgb(255, 194, 26)', `${tag}: current word not on gold (${x.gold})`);
     const keyRects = JSON.stringify(s.wk.concat(s.bk).map(k => k.r)), kbWin0 = s.kbWin;
-    // 4. rd17: no Happy / Sad. Every free pad is the major kidTriad (root lowest). The gold pad is still the melody note, not a chord.
+    // 4. rd17: no Happy / Sad. Since 2026.12.14.3 (PR #133) every free pad plays ONE note, its chord's root (C4..B4), on the
+    // "suggest" group through the star's own path; the gold pad is still the song's melody note and advances.
     const moodGone = await p.evaluate(() => ({ ui: document.querySelectorAll('#kv .kv-mood, #kv .kv-md, #kv .kv-f').length, mood: Object.prototype.hasOwnProperty.call(__kv.kv, 'mood'), faces: [...document.querySelectorAll('#kv .kv-pad')].some(e => /happy|sad/i.test(e.getAttribute('aria-label') || '')) }));
     F(!moodGone.ui && !moodGone.mood && !moodGone.faces, `${tag}: Kids mood still present ${JSON.stringify(moodGone)}`);
     const padSnd = {};
     await take(p);
-    for (const q of s.pads) { const pos0 = (await st(p)).pos; await touch(q.r.x + q.r.w / 2, q.r.y + q.r.h / 2, 150); await p.waitForTimeout(250); const L = await take(p); const m = (L.find(x => x.m.length >= 3) || {}).m || [];
+    for (const q of s.pads) { const pos0 = (await st(p)).pos; await touch(q.r.x + q.r.w / 2, q.r.y + q.r.h / 2, 150); await p.waitForTimeout(250); const L = await take(p);
       if ((await st(p)).pos !== pos0) { padSnd[q.l] = 'gold'; continue; }
-      padSnd[q.l] = m; const rel = m.map(x => x - m[0]);
-      F(m.length >= 3 && w12(m[0]) === q.pc, `${tag}: pad ${q.l} lowest note ${m[0]} (pc ${w12(m[0])}), want the root ${q.pc}`);
-      F(rel.includes(4) && rel.includes(7) && !rel.includes(3), `${tag}: pad ${q.l} not a major triad ${m}`); }
+      const m = (L[0] || {}).m || []; padSnd[q.l] = m;
+      F(L.length === 1 && L[0].g === 'suggest' && m.length === 1 && w12(m[0]) === q.pc && m[0] >= 60 && m[0] <= 71, tag + ': pad ' + q.l + ' should play one root note (pc ' + q.pc + ', C4..B4) on "suggest", played ' + JSON.stringify(L)); }
     D.pads = padSnd;
     // Expert minor (key + a real minor chip) must not make a Kids pad or a non-gold Kids key minor.
     // The assertion is the notes that sounded. state.type is allowed to stay whatever Simple / Expert last set,
@@ -139,12 +139,12 @@ const st = p => p.evaluate(() => { const rc = e => { const r = e.getBoundingClie
         const wk = s.wk.find(k => !(s.gold[0] && s.gold[0].m === k.m)) || s.wk[0];
         if (wk) { await take(p); await touch(wk.r.x + wk.r.w / 2, wk.r.y + wk.r.h * 0.85, 140); await p.waitForTimeout(200);
           const km = ((await take(p)).find(x => x.m.length >= 1) || {}).m || [];
-          F(major(km), `${tag}: Kids key inherited Expert minor ${km}`); }
+          F(km.length === 1 && km[0] === wk.m, tag + ': Kids key after minor Expert should play its own single note ' + wk.m + ', played ' + km); }
         const d = s.pads.find(q => q.l === 'D' && !q.gold) || s.pads.find(q => !q.gold);
         F(!!d, `${tag}: no free pad after returning from minor Expert`);
         if (d) { await take(p); await touch(d.r.x + d.r.w / 2, d.r.y + d.r.h / 2, 150); await p.waitForTimeout(250);
-          const m = ((await take(p)).find(x => x.m.length >= 3) || {}).m || [];
-          F(major(m) && w12(m[0]) === d.pc, `${tag}: Kids pad inherited Expert minor ${m}`); }
+          const m = ((await take(p)).find(x => x.m.length >= 1) || {}).m || [];
+          F(m.length === 1 && w12(m[0]) === d.pc, tag + ': Kids pad after minor Expert should play its single root note (pc ' + d.pc + '), played ' + m); }
       }
       await holdChip(); await tapEl('#msMode button[data-mode="simple"]'); await p.waitForTimeout(500);
       const sim = await p.evaluate(() => {
@@ -272,19 +272,20 @@ const st = p => p.evaluate(() => { const rc = e => { const r = e.getBoundingClie
     F(s1 > s0, `${tag}: the held pad was not released on lift`);
     F(!p.__errs.length, `${tag}: page errors ${p.__errs.slice(0, 3)}`); D.errs = p.__errs.slice(0, 5);
     await p.context().close();
-    // 12. rd3 (Noff rd2 Low 3): Kids Twinkle, out-of-key black keys are silent, the very first tap and every later one
+    // 12. Kids Twinkle black keys. rd3 made out-of-key keys silent; since PR #129 Kids is always Free play, so every black key
+    // plays its own single note (the star's path), the very first tap and every later one.
     {
       const q = await open(b, w, h); const cq = await q.context().newCDPSession(q);
       const tq = async (x, y) => { await cq.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await q.waitForTimeout(120); await cq.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await q.waitForTimeout(200); };
-      const at = sel => q.evaluate(s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.4]; }, sel);
-      let r0 = await at('#kv .kv-go'); if (r0) { await tq(...r0); await q.waitForTimeout(250); }
-      r0 = await at('#kv .kv-card[data-song="Kids Twinkle"]'); if (r0) { await tq(...r0); await q.waitForTimeout(400); }
+      const at = sel => q.evaluate(s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.4, +e.dataset.midi]; }, sel);
+      let r0 = await at('#kv .kv-go'); if (r0) { await tq(r0[0], r0[1]); await q.waitForTimeout(250); }
+      r0 = await at('#kv .kv-card[data-song="Kids Twinkle"]'); if (r0) { await tq(r0[0], r0[1]); await q.waitForTimeout(400); }
       F((await st(q)).screen === 'play', `${tag}: black keys: Twinkle did not open`);
       await take(q); const bl = [];
-      for (const round of [0, 1]) for (const pc of [1, 3, 6, 8, 10]) { const xy = await at(`#kv .kv-bk[data-pc="${pc}"]`); if (!xy) { F(false, `${tag}: no black key ${pc}`); continue; } await tq(...xy); const L = await take(q); bl.push([pc, L.length]);
-        F(L.length === 0, `${tag}: ${round || pc !== 1 ? 'later' : 'first'} black key tap (pc ${pc}, round ${round + 1}) sounded ${JSON.stringify(L)}`); }
-      const wxy = await at('#kv .kv-wk[data-pc="0"]'); if (wxy) { await tq(...wxy); F((await take(q)).length >= 1, `${tag}: white key C after the black keys made no sound`); }
-      const xy1 = await at('#kv .kv-bk[data-pc="1"]'); if (xy1) { await tq(...xy1); F((await take(q)).length === 0, `${tag}: black key after a white key sounded`); }
+      for (const round of [0, 1]) for (const pc of [1, 3, 6, 8, 10]) { const xy = await at(`#kv .kv-bk[data-pc="${pc}"]`); if (!xy) { F(false, `${tag}: no black key ${pc}`); continue; } await tq(xy[0], xy[1]); const L = await take(q); bl.push([pc, L.length]);
+        F(L.length === 1 && L[0].g === 'suggest' && L[0].m.length === 1 && L[0].m[0] === xy[2], tag + ': ' + (round || pc !== 1 ? 'later' : 'first') + ' black key tap (pc ' + pc + ', round ' + (round + 1) + ') should play its one note ' + xy[2] + ', played ' + JSON.stringify(L)); }
+      const wxy = await at('#kv .kv-wk[data-pc="0"]'); if (wxy) { await tq(wxy[0], wxy[1]); F((await take(q)).length >= 1, tag + ': white key C after the black keys made no sound'); }
+      const xy1 = await at('#kv .kv-bk[data-pc="1"]'); if (xy1) { await tq(xy1[0], xy1[1]); const L1 = await take(q); F(L1.length === 1 && L1[0].m.length === 1 && L1[0].m[0] === xy1[2], tag + ': black key after a white key should play its one note, played ' + JSON.stringify(L1)); }
       D.blackKeys = bl; F(!q.__errs.length, `${tag}: black keys: page errors ${q.__errs.slice(0, 3)}`);
       await q.context().close();
     }

@@ -2,8 +2,10 @@
 // Play along off so no tap is a gold step), 360x780 + 780x360: each of the 7 pads, each of the 12 piano keys C4..B4,
 // Next x3 and Play song (first 4 steps) in Expert (the full app's Kids pads #suggest .ss-kidpad, the Octave keyboard
 // #pads .pad, #progNext-style magic.js progNext) and in Simple (the Kids view). Every audio-engine call (playChord /
-// morphChord / stopChord / protectGroup / fadeGroup: group kind, notes, bass, options) must match. The five black keys
-// are out of C major, so they are silent in both (the Kids style rule).
+// morphChord / stopChord / protectGroup / fadeGroup: group kind, notes, bass, options) must match for the pads, Next and Play.
+// Piano keys: since PR #132 (2026.12.14.2) every Kids view key, black keys included (Kids is always Free play, PR #129),
+// plays ONE note through the star's own path (cut, cut, playChord("suggest", [m], { bass: null, sound: "bell", key: false })).
+// The classic screen's keys (test-only, ?classic=1) still play the key's chord, so the keys are checked against that call list.
 // node -r ./emulate.cjs kvaudio.cjs [WxH]   env BASE, OUT
 const { chromium } = require('playwright-core'); const fs = require('fs'); const path = require('path');
 const URL = process.env.URL || process.env.BASE || 'http://localhost:8080/index.html';
@@ -43,7 +45,12 @@ async function run(b, w, h, expert) {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
   for (const [w, h] of SIZES) { const tag = `${w}x${h}`;
     const e = await run(b, w, h, true), s = await run(b, w, h, false); let calls = 0, same = 0;
-    for (const k of Object.keys(e)) { if (k === 'errs') continue; calls += e[k].length; const blk = /^key(61|63|66|68|70)$/.test(k); if (!e[k].length !== blk) R.fails.push(`${tag} ${k}: ${blk ? 'an out-of-key black key sounds' : 'no sound'} in Expert`);
+    for (const k of Object.keys(e)) { if (k === 'errs') continue; calls += e[k].length;
+      const km = /^key(\d+)$/.exec(k);
+      if (km) { const m = +km[1], want = [['stopChord', 'suggest', null, null, true], ['stopChord', 'suggest'], ['playChord', 'suggest', [m], { bass: null, key: false, sound: 'bell' }]];
+        if (JSON.stringify(s[k]) === JSON.stringify(want)) same++; else R.fails.push(tag + ' ' + k + ': Kids view key should play the star call list ' + JSON.stringify(want) + ', got ' + JSON.stringify(s[k]).slice(0, 300));
+        continue; }
+      if (!e[k].length) R.fails.push(tag + ' ' + k + ': no sound on the classic Kids style');
       if (JSON.stringify(e[k]) === JSON.stringify(s[k])) same++; else R.fails.push(`${tag} ${k}: Simple ${JSON.stringify(s[k]).slice(0, 300)} vs Expert ${JSON.stringify(e[k]).slice(0, 300)}`); }
     if (e.errs.length || s.errs.length) R.fails.push(`${tag}: page errors ${e.errs.concat(s.errs).slice(0, 3)}`);
     R.data[tag] = { actions: Object.keys(e).length - 1, same, calls }; }
