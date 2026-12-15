@@ -28,7 +28,12 @@ const R={size:W+'x'+H,fails:[],count:{},seen:[]};const F=(c,m)=>{R.count[c?'ok':
   let t0=await now(p);let pt=await keyPt(p,nonRoot);await touchAt(p,pt);let h=await hint(p);const burst=await p.evaluate(()=>{const k=document.querySelector('#pads .pad.nx-root');return k&&k.classList.contains('nxb')});
   F(h.vis&&h.text===T.a,`a: ${J(h)}`);F(h.left>=0&&h.right<=h.W&&h.top>=0&&h.bottom<=H,`a: pill off screen ${J(h)}`);F(!(await overlap(p)).length,`a: pill overlaps ${J(await overlap(p))}`);F(await topChk(p),'not in the top region: '+`a: pill overlaps ${J(await overlap(p))}`);F(burst,'a: marked key did not pulse');F(await sounded(p,t0)>0,'a: tap silent');R.seen.push('a');
   await p.screenshot({path:`${process.env.SHOTS||'/tmp/tc-shots'}/hint-a-${W}x${H}.png`});
-  await p.waitForTimeout(1500);F((await hint(p)).vis,'a: gone before 2 s');await p.waitForTimeout(700);F(!(await hint(p)).vis,'a: still up after 2.2 s');
+  // measure from when the hint actually appeared (__paHint.shown[].t = performance.now() at show), not from when the tap returned
+  const ageA=()=>p.evaluate(()=>{const s=__paHint.shown.filter(x=>x.id==='a').slice(-1)[0];return s?performance.now()-s.t:-1;});
+  const untilAge=async ms=>{for(;;){const a=await ageA();if(a<0||a>=ms)return a;await p.waitForTimeout(Math.min(100,Math.max(10,ms-a)));}};
+  await untilAge(1500);const ageBefore=await ageA();const visBefore=(await hint(p)).vis;const ageAfter=await ageA();
+  F(visBefore||ageAfter>=2000,`a: gone before 2 s (hint age ${Math.round(ageBefore)}-${Math.round(ageAfter)} ms)`);
+  await untilAge(2300);const ageGone=await ageA();F(!(await hint(p)).vis,`a: still up after 2.2 s (hint age ${Math.round(ageGone)} ms)`);
   // rate: a chip miss (b) right after -> skipped (rate); misses so far 2
   t0=await now(p);pt=await chipPt(p,false);await touchAt(p,pt);h=await hint(p);F(!h.vis&&h.n===1,`rate: b shown within 4 s ${J(h)}`);F(await sounded(p,t0)>0,'b: chip silent');
   F(await p.evaluate(()=>__paHint.skipped.slice(-1)[0].why)==='rate','rate: not logged as rate');
