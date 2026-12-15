@@ -647,6 +647,10 @@ async function boot(page, query) {
     const de = document.documentElement;
     return !de.classList.contains('tc-boot') && document.querySelectorAll('#msMode button[data-mode]').length === 3;
   }, null, { timeout: 15000 });
+  // ?test=1 loads js/test-hooks.js by dynamic import after main.js; wait until it installed window.__upload.
+  if (/(^|&)test=1(&|$)/.test(query)) {
+    await page.waitForFunction(() => !!(window.__upload && typeof window.__upload.load === 'function'), null, { timeout: 15000 });
+  }
   await page.evaluate(() => document.fonts && document.fonts.ready);
 }
 
@@ -1207,7 +1211,7 @@ async function padFlow(page, vp) {
 
 async function ipadGrid(browser, port) {
   const vp = '768x1024';
-  const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   ctx._flowPort = port;
   await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
   const page = await ctx.newPage();
@@ -2115,7 +2119,7 @@ async function simpleChordParity(browser, port) {
     { name: 'D major', text: DMAJ_SONG, pc: 2, mode: 'major', style: 'lofi' },
     { name: 'All I Ask', text: LONG, pc: 4, mode: 'major', style: 'rnb' }
   ];
-  const ctx = await browser.newContext({ viewport: { width: 780, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 780, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   ctx._flowPort = port;
   await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
   const page = await ctx.newPage();
@@ -2638,7 +2642,7 @@ async function webkitIpadChips(port) {
   try {
     for (const [w, h] of sizes) {
       const vp = 'wk-' + w + 'x' + h;
-      const ctx = await wk.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+      const ctx = await wk.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
       ctx._flowPort = port;
       await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
       const page = await ctx.newPage();
@@ -2741,7 +2745,7 @@ async function webkitIpadChips(port) {
 async function nowChipFonts(browser, port, tag) {
   for (const [w, h] of [[1024, 768], [1024, 666]]) {
     const vp = (tag ? tag + '-' : '') + w + 'x' + h;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     ctx._flowPort = port;
     await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
     const page = await ctx.newPage();
@@ -2800,7 +2804,7 @@ const t0 = Date.now();
 try {
   for (const [w, h] of VPS) {
     const vp = w + 'x' + h;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     ctx._flowPort = port;
     await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
     const page = await ctx.newPage();
@@ -2896,7 +2900,7 @@ try {
   }
   {
     const vp = '780x310';
-    const ctx = await browser.newContext({ viewport: { width: 780, height: 310 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 780, height: 310 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     ctx._flowPort = port;
     await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
     const page = await ctx.newPage();
@@ -2909,7 +2913,7 @@ try {
   }
   for (const [w, h] of [[780, 310], [780, 320], [844, 390], [915, 412]]) {
     const vp = w + 'x' + h;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     ctx._flowPort = port;
     await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
     const page = await ctx.newPage();
@@ -2958,7 +2962,7 @@ try {
   }
   for (const [w, h] of [[1280, 800], [1440, 900]]) {
     const vp = w + 'x' + h;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, deviceScaleFactor: 1 });
     ctx._flowPort = port;
     await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
     const page = await ctx.newPage();
@@ -2972,7 +2976,7 @@ try {
   }
   {
     const vp = '768x1024';
-    const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     ctx._flowPort = port;
     await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
     const page = await ctx.newPage();
@@ -2996,7 +3000,7 @@ try {
   await ipadGrid(browser, port);
   for (const [w, h] of [[780, 310], [780, 320], [844, 390], [915, 412], [768, 1024], [834, 1194], [1024, 768], [1194, 834], [1280, 800], [1440, 900]]) {
     const vp = w + 'x' + h;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1300, isMobile: w < 1300, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, hasTouch: w < 1300, isMobile: w < 1300, deviceScaleFactor: 1 });
     ctx._flowPort = port;
     await ctx.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); } catch (e) {} });
     const page = await ctx.newPage();

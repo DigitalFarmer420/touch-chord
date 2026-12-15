@@ -3,41 +3,40 @@
 // #sustainBtn, the Sound / FX / Layout / Loop panel #ctl, the keys #pads) with css/expert.css and adds the
 // Expert-only controls below. Every new control drives the existing code (same functions or the same
 // buttons), so sound, timing and music theory are exactly the 351c02c ones.
-import { unlock } from "../audio/unlock.js?v=2026.12.03.4";
-import { api as ChordAudio } from "../audio/index.js?v=2026.12.03.4";
-import { stopPlayback } from "../loop.js?v=2026.12.03.4";
-import { activeKey } from "../keys.js?v=2026.12.03.4";
-import { setKidKey } from "../kids.js?v=2026.12.03.4";
-import { prog, progSet, placeBadges, setBadgeAvoid, magic, progStop, progWalkAt, progWalkTo, playButtonLabel, transportLabel } from "../songs/playback.js?v=2026.12.03.4";
-import { magicQueue } from "../songs/magic.js?v=2026.12.03.4";
-import { nextHintSpec } from "../ui/next.js?v=2026.12.03.4";
-import { setHintAvoid } from "../ui/hints.js?v=2026.12.03.4";
-import { progFeel, progSteps } from "../songs/presets.js?v=2026.12.03.4";
-import { progLockPick } from "../songs/proghold.js?v=2026.12.03.4";
-import { upSelected, upCurStep, upNextStep, upA, progLoopBar, songTempo } from "../songs/song.js?v=2026.12.03.4";
-import { songCue, cueSoon, cueClock, cuePieces, placeCueTag, cueChipClass } from "../ui/chordcue.js?v=2026.12.03.4";
-import { upSym, upSecName } from "../songs/upload.js?v=2026.12.03.4";
-import { upLyrMap, lyrPad } from "../ui/lyrics.js?v=2026.12.03.4";
-import { state, shared, fingers, loop, scheduleSave } from "../state.js?v=2026.12.03.4";
-import { tapSimpleSrc, paintSimpleSrc } from "../ui/simplesrc.js?v=2026.12.03.4";
-import { accSym } from "../theory/spelling.js?v=2026.12.03.4";
-import { Theory } from "../theory/index.js?v=2026.12.03.4";
-import { paintKeyChip, keyLabel } from "../ui/keychip.js?v=2026.12.03.4";
-import { fitNowSymbol } from "../ui/nowbox.js?v=2026.12.03.4";
-import { computeSpec, renderPads, refreshHeld, setWinKeys } from "../ui/pads.js?v=2026.12.03.4";
-import { liftFinger } from "../ui/touch.js?v=2026.12.03.4";
-import { stripRelease } from "../ui/strip.js?v=2026.12.03.4";
-import { fitStrip, stripLabel, stripChips } from "../ui/strip.js?v=2026.12.03.4";
-import { setExpert as setKidsViewOff, setModeHandler, kidsStartOver, setTheme as setKidsTheme } from "../kids/view.js?v=2026.12.03.4";
-import { setSimple } from "../ui/layout.js?v=2026.12.03.4";
-import { libSetVer } from "../songs/library.js?v=2026.12.03.4";
-import { secLyrics } from "../songs/fullchart.js?v=2026.12.03.4";
-import { KEYS_CHOICES, makeChip, configureSheet, openModeSheet, bootSheet, paintSheet, sheetOpen } from "../ui/modesheet.js?v=2026.12.03.4";
-import { registerLook, lookApplyNow, lookShown } from "../ui/look.js?v=2026.12.03.4";
-import { paintGuitar } from "../ui/guitar.js?v=2026.12.03.4";
-import { toggleHelpMenu, placeInBand } from "../ui/helpmenu.js?v=2026.12.03.4";   // redesign-dev: the Kids view (kids-build) is the switch's Kids
+import { unlock } from "../audio/unlock.js?v=2026.12.14.4";
+import { api as ChordAudio } from "../audio/index.js?v=2026.12.14.4";
+import { stopPlayback } from "../loop.js?v=2026.12.14.4";
+import { activeKey } from "../keys.js?v=2026.12.14.4";
+import { setKidKey } from "../kids.js?v=2026.12.14.4";
+import { prog, progSet, placeBadges, setBadgeAvoid, magic, progStop, progWalkAt, progWalkTo, playButtonLabel, transportLabel } from "../songs/playback.js?v=2026.12.14.4";
+import { magicQueue } from "../songs/magic.js?v=2026.12.14.4";
+import { nextHintSpec } from "../ui/next.js?v=2026.12.14.4";
+import { setHintAvoid } from "../ui/hints.js?v=2026.12.14.4";
+import { progFeel, progSteps } from "../songs/presets.js?v=2026.12.14.4";
+import { progLockPick } from "../songs/proghold.js?v=2026.12.14.4";
+import { upSelected, upCurStep, upNextStep, upA, progLoopBar, songTempo } from "../songs/song.js?v=2026.12.14.4";
+import { songCue, cueSoon, cueClock, cuePieces, placeCueTag, cueChipClass } from "../ui/chordcue.js?v=2026.12.14.4";
+import { upSym, upSecName } from "../songs/upload.js?v=2026.12.14.4";
+import { upLyrMap, lyrPad } from "../ui/lyrics.js?v=2026.12.14.4";
+import { state, shared, fingers, loop, scheduleSave } from "../state.js?v=2026.12.14.4";
+import { tapSimpleSrc, paintSimpleSrc } from "../ui/simplesrc.js?v=2026.12.14.4";
+import { accSym } from "../theory/spelling.js?v=2026.12.14.4";
+import { Theory } from "../theory/index.js?v=2026.12.14.4";
+import { paintKeyChip, keyLabel } from "../ui/keychip.js?v=2026.12.14.4";
+import { fitNowSymbol } from "../ui/nowbox.js?v=2026.12.14.4";
+import { computeSpec, renderPads, refreshHeld, setWinKeys } from "../ui/pads.js?v=2026.12.14.4";
+import { liftFinger } from "../ui/touch.js?v=2026.12.14.4";
+import { stripRelease } from "../ui/strip.js?v=2026.12.14.4";
+import { fitStrip, stripLabel, stripChips } from "../ui/strip.js?v=2026.12.14.4";
+import { setExpert as setKidsViewOff, setModeHandler, kidsStartOver, setTheme as setKidsTheme } from "../kids/view.js?v=2026.12.14.4";
+import { setSimple } from "../ui/layout.js?v=2026.12.14.4";
+import { secLyrics } from "../songs/fullchart.js?v=2026.12.14.4";
+import { KEYS_CHOICES, makeChip, configureSheet, openModeSheet, bootSheet, paintSheet, sheetOpen } from "../ui/modesheet.js?v=2026.12.14.4";
+import { registerLook, lookApplyNow, lookShown } from "../ui/look.js?v=2026.12.14.4";
+import { paintGuitar } from "../ui/guitar.js?v=2026.12.14.4";
+import { toggleHelpMenu, placeInBand } from "../ui/helpmenu.js?v=2026.12.14.4";   // redesign-dev: the Kids view (kids-build) is the switch's Kids
 import { EXPERT_STORE, parsePref, prefFromUrl, modeOf, modeTarget, typeBarInit, typeBarReduce, typeBarLabel, TYPEBAR_HOLD_MS,
-  sourceInit, sourceReduce, progDots, songCardRows, capLayout, cardHead, STYLE_MENU, styleName, expertWindowKeys, expertStyleFix, fullToExpert, chartFor, expertPlayFace } from "./model.js?v=2026.12.03.4";
+  sourceInit, sourceReduce, progDots, songCardRows, capLayout, cardHead, STYLE_MENU, styleName, expertWindowKeys, expertStyleFix, fullToExpert, expertPlayFace } from "./model.js?v=2026.12.14.4";
 // rd6: ?test=1&classic=1 keeps the legacy classic screens (Full layout, Kids style chip in Simple) for the sound-equivalence
 // suites (audioeq / kvaudio replay the 351c02c taps). Users can no longer reach them.
 const CLASSIC = /[?&]test=1(&|$)/.test(location.search) && /[?&]classic=1(&|$)/.test(location.search);
@@ -176,35 +175,9 @@ function paintMode() {
   if (on) placeTog(); else paintSimpleSrc();
   paintModeSegs();
   paintSimpleLook();
-  syncChart();
   if (sheetOpen()) paintSheet();
   if (on) { paint(); paintKeysChip(); placeKeysChip(); }
 }
-// rd6: uploaded songs: Simple plays the easy chart, Expert the Full chart (a one-chart song plays it in both). Set on every
-// mode switch, load and song change; the per-song Simple / Full pick in My songs still works until the next one.
-var chartAt = { id: null, mode: null }, chartAnchor = null;
-function syncChart() {
-  var U = shared.U, m = currentMode();
-  if (!U || CLASSIC) return;
-  if (chartAt.id === U.id && chartAt.mode === m) return;
-  chartAt = { id: U.id, mode: m };
-  var want = chartFor(m, !!U.two);
-  if (want && U.ver !== want && U.id) {
-    // rd7 (Noff rd6 #2): both charts share the form, so the position is kept by time (as 351c02c's Simple toggle kept
-    // the step with progWalkAt / To).
-    var w = upSelected() ? progWalkAt() : null;
-    // rd9 (Noff rd8 #3): a round trip comes back to the same step. When the player has not moved since the last switch,
-    // the beat they came from is used again (Abmaj7 @21.5 -> Simple Ab @21 -> Expert Abmaj7 @21.5, not Gm7 @21).
-    var an = chartAnchor;
-    if (w && !w.end && an && an.id === U.id && an.ver === U.ver && an.pos === magic.pos && !prog.playing) w.t = an.t;
-    xLog.chart.push(m + ":" + want); try { libSetVer(U.id, want); } catch (e) { xLog.chart.push("err:" + e); }
-    // rd8 (Noff rd7 Low): the exact beat, not the bar's start: the step that covers it in the other chart is next
-    // (Bb13 at bar 3.5 -> Simple's Bb at 3.5, not Fm at 3), so the chord just played is never played again.
-    if (w) { progWalkTo(w); xLog.chart.push("at:" + (w.end ? "end" : w.t) + ">" + magic.pos); }
-    chartAnchor = w && !w.end && shared.U ? { id: shared.U.id, ver: shared.U.ver, pos: magic.pos, t: w.t } : null;
-  }
-}
-export function chartState() { var U = shared.U; return U ? { id: U.id, two: !!U.two, ver: U.ver, events: U.events.length } : null; }
 function paintModeSegs() {
   var m = currentMode();
   Array.prototype.forEach.call(document.querySelectorAll("#msMode button[data-mode]"), function (b) {
@@ -914,4 +887,4 @@ export function boot() {
   if (oldFull) { xLog.oldFull = true; showDenseNote(); }
   setTimeout(function () { if (active) { placeTog(); placeSheets(); fitStrip(); placeBadges(); fitNowSymbol(); } }, 60);
 }
-if (/[?&]test=1(&|$)/.test(location.search)) window.__xmode = { log: xLog, mode: function () { return currentMode(); }, chart: chartState, scrollSel: scrollStyleSel, pref: function () { return Object.assign({}, pref); }, keys: keysPick, setKeys: setKeys, cue: cueState };
+if (/[?&]test=1(&|$)/.test(location.search)) window.__xmode = { log: xLog, mode: function () { return currentMode(); }, scrollSel: scrollStyleSel, pref: function () { return Object.assign({}, pref); }, keys: keysPick, setKeys: setKeys, cue: cueState };

@@ -37,7 +37,10 @@ const PAGE = () => {
     tapKey: m => { const e = [...document.querySelectorAll('#pads .pad')].find(e => vis(e) && +e.dataset.midi === m); if (!e) return { m, missing: true };
       window.__L = []; press(e, window); const c = window.__L.find(x => /^live-/.test(x.g)) || window.__L[0]; return { m, s: c ? c.m : null, g: c ? c.g : null }; },
     chips: () => [...document.querySelectorAll('#suggest .ss-note, #suggest .ss-chip, #suggest .ss-kidpad')].filter(e => vis(e) && e._tc && e._tc.item).map((e, i) => { e.dataset.accId = i; const r = e.getBoundingClientRect();
-      return { id: i, t: e.textContent.trim(), row: e.classList.contains('ss-note') ? 'scale' : e.classList.contains('ss-kidpad') ? 'kids' : (e.className.match(/\br-(\w+)/) || [, 'other'])[1], x: Math.round(r.x + r.width / 2), y: Math.round(r.y), rootPc: e._tc.item.rootPc, over: (e._tc.item.extensions || {}).over || 0 }; }),
+      // a shared cell (.ss-share, since 49112d8) holds same-root chips that pan sideways inside one grid column: such a
+      // chip takes its cell's position, so the row order is by column, and chips in one cell share a root
+      const cell = e.closest('.ss-share'), cr = cell ? cell.getBoundingClientRect() : r;
+      return { id: i, t: e.textContent.trim(), cx: Math.round(cr.x + cr.width / 2), ox: Math.round(r.x + r.width / 2), cell: cell ? Math.round(cr.x) : null, row: e.classList.contains('ss-note') ? 'scale' : e.classList.contains('ss-kidpad') ? 'kids' : (e.className.match(/\br-(\w+)/) || [, 'other'])[1], x: Math.round(cr.x + cr.width / 2), y: Math.round(r.y), rootPc: e._tc.item.rootPc, over: (e._tc.item.extensions || {}).over || 0 }; }),
     tapChip: id => { const e = document.querySelector(`#suggest [data-acc-id="${id}"]`); if (!e) return null; window.__L = []; press(e); const c = window.__L.find(x => /^(hold-|suggest)/.test(x.g)) || window.__L[0]; return c ? c.m : null; },
     stay: () => window.__kbWin ? window.__kbWin() : null,
   };
@@ -79,7 +82,7 @@ function checkChord(s, root, over) {   // returns problems for one chord (s sort
       // grid: rows by type; 3 history orders
       const chips = await p.evaluate(() => __acc.chips());
       const rows = {}; for (const c of chips) (rows[c.row] = rows[c.row] || []).push(c);
-      for (const k in rows) rows[k].sort((a, b) => a.x - b.x);
+      for (const k in rows) rows[k].sort((a, b) => a.x - b.x || a.ox - b.ox);
       const all = chips.slice(); const seq = [all.slice().sort((a, b) => a.x - b.x || a.y - b.y), all.slice().sort((a, b) => b.x - a.x || b.y - a.y), all.slice().sort(() => Math.random() - 0.5)];
       const got = {};
       for (let o = 0; o < seq.length; o++) for (const c of seq[o]) { const m = await p.evaluate(id => __acc.tapChip(id), c.id); (got[c.id] = got[c.id] || []).push(m); }
@@ -92,7 +95,8 @@ function checkChord(s, root, over) {   // returns problems for one chord (s sort
           const pr = checkChord(g[0], root, c.over);
           if (kids) { if (pr.length) row.kidsGridInfo = (row.kidsGridInfo || 0) + 1; continue; }   // Kids: recorded only (v111 I placement inside the Kids keys, unchanged)
           F(!pr.length, `${lbl}: ${pr.join('; ')}`); roots.push(root); }
-        if (!kids) F(asc(roots), `grid ${k}: roots not rising left to right ${roots} (${rows[k].map(c => c.t)})`); }
+        const rk = rows[k].filter(c => got[c.id][0]), rising = roots.every((x, i) => !i || x > roots[i - 1] || (x === roots[i - 1] && rk[i].cell != null && rk[i].cell === rk[i - 1].cell));
+        if (!kids) F(rising, `grid ${k}: roots not rising left to right ${roots} (${rows[k].map(c => c.t)})`); }
       // a chip = its root key (middle row): chip, then its root key in the shifted window
       if (!kids) for (const c of (rows.scale || [])) { const m = await p.evaluate(id => __acc.tapChip(id), c.id); const r = await p.evaluate(m => __acc.tapKey(m), m && m[0]);
         F(!r.missing && JSON.stringify(r.s) === JSON.stringify(m), `chip ${c.t} ${m} != its root key ${r.m}: ${r.s}`); }

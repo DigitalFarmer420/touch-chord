@@ -1,7 +1,8 @@
 // v112.9 Kids ascend: every Kids pad in root position (root lowest), the pads' lowest notes rising strictly in reading
 // order (row by row, left to right), lit = sounded on the keys (v112.10: notes past the window sound but stay dark), in all 12 major keys x Kids Octave / Full / Simple x
 // 360x780 + 780x360 (phone emulation via -r emulate.cjs); the Octave window back at its rest position after the last pad;
-// Twinkle gold pad / gold key taps still advance the melody. Pop/Jazz untouched (kbaccept / kbfix cover them).
+// Twinkle gold pad / gold key taps still advance the melody. Since PR #133 / #135 a Kids pad plays and lights ONE note, its
+// root, so the root-position checks hold for that single note and lit = sounded = [root]. Pop/Jazz untouched (kbaccept / kbfix cover them).
 // node -r ./emulate.cjs kidsascend.cjs [WxH]   env BASE, OUT, EXPECT_FIX=0 to record without failing, ONLY_TW=1 Twinkle only.
 const { chromium } = require('playwright-core'); const fs = require('fs'); const path = require('path');
 const URL = process.env.URL || process.env.BASE || 'http://localhost:8080/index.html';
@@ -17,7 +18,7 @@ async function open(b, w, h, s) {
   await ctx.addInitScript(`try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x',1);localStorage.clear();localStorage.setItem('touchChord.tour.v1','done');localStorage.setItem('touchChord.settings.v1',JSON.stringify({v:1,settings:${JSON.stringify(s)}}));}}catch(e){}`);
   const p = await ctx.newPage(); p.__errs = [];
   p.on('pageerror', e => p.__errs.push('' + e)); p.on('console', m => { if (m.type() === 'error') p.__errs.push(m.text()); });
-  await p.goto(URL + '?test=1'); await p.waitForTimeout(1200);
+  await p.goto(URL + '?test=1&classic=1'); await p.waitForTimeout(1200);
   await p.evaluate(() => { const A = window.ChordAudio; window.__L = []; const pc = A.playChord.bind(A);
     A.playChord = function (g, m, o) { window.__L.push({ g, m: (m || []).slice().sort((a, b) => a - b) }); return pc(g, m, o); }; });
   return p;
@@ -40,6 +41,7 @@ const keys = p => p.evaluate(() => { const ps = [...document.querySelectorAll('#
         await take(p); await p.touchscreen.tap(c.x, c.y); await p.waitForTimeout(260);
         const L = await take(p); const e = L.find(x => !/^live-/.test(x.g)) || L[0] || {}; const m = e.m || []; const k = await keys(p);
         rows.push({ pad: c.t, rootPc: c.rootPc, m, lit: k.lit, win: [k.lo, k.hi] });
+        F(m.length === 1, tag + ' ' + NN[pc] + ' pad ' + c.t + ': should play one note (its root, PR #133), played ' + m);   // lit = sounded = root (PR #135)
         F(m.length && w12(m[0]) === w12(c.rootPc), `${tag} ${NN[pc]} pad ${c.t}: root ${NN[w12(c.rootPc)]} not lowest ${m}`);
         F(m.every((x, i) => !i || x > m[i - 1]), `${tag} ${NN[pc]} pad ${c.t}: not ascending ${m}`);
         F(!m.length || m[m.length - 1] - m[0] < 12, `${tag} ${NN[pc]} pad ${c.t}: not close position ${m}`);

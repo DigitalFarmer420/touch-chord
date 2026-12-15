@@ -31,6 +31,8 @@ The Song | Progressions walk is skipped (`FIXME`) while the toggle bug on develo
 
 The `simple toggle keeps song step` check (390x844 and 1180x820, always on) loads `tests/fixtures/upload/anh-v13.json`, switches to Simple, taps Next five times, then Progressions, Song and Next, and expects the 6th step. It also taps Progressions and Song during Play and expects Play to keep running. A build with no Simple toggle reports it as `FIXME` instead of failing.
 
+`node tests/ci/mode-parity.spec.mjs` (the smoke job runs it after the flow-layout suite) loads three fixture songs, switches Expert, Simple, Expert on the live page and expects the same song-grid chips every time, at 412x915, 915x412 and 1280x800. It blocks the Cloudflare analytics beacon. `CHROME_BIN` points it at a local Chrome.
+
 Not covered here: a real iPhone or Android device, audio you can hear, and loading the page with no network.
 
 ## Offline update checks (PR #15)

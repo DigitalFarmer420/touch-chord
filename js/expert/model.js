@@ -40,9 +40,6 @@ export function expertStyleFix(s) { return !s.kv && (s.simple ? !s.classic : s.o
 // rd6: the classic Full layout is gone. A setup that would open it (a saved Full setup, or a reset outside Simple) opens
 // Expert; s.classic = the test-only legacy screens (?test=1&classic=1, kept for the sound-equivalence suites).
 export function fullToExpert(s) { return !s.classic && modeOf(s) === "full"; }
-// rd6: which chart of an uploaded song plays: Simple = the easy chart ("simple"), Expert = the Full chart ("full");
-// a song with one chart plays it everywhere (null = leave it).
-export function chartFor(mode, two) { if (!two) return null; return mode === "expert" ? "full" : mode === "simple" ? "simple" : null; }
 export function modeTarget(cur, target, lastStyle) {
   var back = lastStyle && lastStyle !== "kids" ? lastStyle : "pop";
   if (target === "kids") return { kv: true, style: null, simple: null, on: false };

@@ -3,30 +3,28 @@
 //   Next, a piano covering the song's melody plus C4..B4, edges on white keys) -> Reward when a song is finished. Settings sheet (no grown-up gate: the
 //   Simple / Expert switch is in it), Daylight / Lamplight looks.
 // Nothing here makes sound itself: a pad press goes through strip.js stripPress (the Kids pad path, with its hidden twin
-// pad in #suggest), a piano key through touch.js soundFinger / liftFinger, a gold tap through next.js kidsGoldGo,
+// pad in #suggest), a piano key through strip.js kidsKeyNote (its own single note), the gold key through next.js kidsGoldGo,
 // Next / Play song through magic.js progNext / playback.js progPlay. So sound and timing are those of the Kids style.
-import { unlock } from "../audio/unlock.js?v=2026.12.03.4";
-import { activeKey, keyDegrees } from "../keys.js?v=2026.12.03.4";
-import { KIDS_SONG_KEY } from "../songs/kids-songs.js?v=2026.12.03.4";
-import { KIDS_LYRICS } from "../songs/kids-songs.js?v=2026.12.03.4";
-import { magicQueue, progNext } from "../songs/magic.js?v=2026.12.03.4";
-import { magic, prog, progSet, progPlay, progStop, applySongKey, progWalkAt, progWalkTo, playButtonLabel } from "../songs/playback.js?v=2026.12.03.4";
-import { progLoopBar } from "../songs/song.js?v=2026.12.03.4";
-import { nextChange, cueSoon, cueClock, cueWord, cuePieces, placeCueTag, cueLetterClass } from "../ui/chordcue.js?v=2026.12.03.4";
-import { state, fingers, shared, scheduleSave } from "../state.js?v=2026.12.03.4";
-import { wrap12 } from "../theory/quality.js?v=2026.12.03.4";
-import { APP_VERSION } from "../version.js?v=2026.12.03.4";
-import { playAlongKeyOk, paHintMiss, paHintHide } from "../ui/hints.js?v=2026.12.03.4";
-import { kidsTonic, kidsKeyNow } from "../ui/keyboard.js?v=2026.12.03.4";
-import { kidsHintItem, kidsGoldStep, kidsGoldGo, kidsGoldPad } from "../ui/next.js?v=2026.12.03.4";
-import { renderPads, keyHaptic, padKey } from "../ui/pads.js?v=2026.12.03.4";
-import { stripPress, stripRelease } from "../ui/strip.js?v=2026.12.03.4";
-import { keyOf, soundFinger, liftFinger, resoundHeldFinger } from "../ui/touch.js?v=2026.12.03.4";
-import { api as ChordAudio } from "../audio/index.js?v=2026.12.03.4";
-import { makeChip, openModeSheet } from "../ui/modesheet.js?v=2026.12.03.4";
-import { kidsRowPlan, KIDS_ROWS, kidsPadLabel } from "./grid.js?v=2026.12.03.4";
-import { kidsNeededMidis, kidsPianoRange, kidsPianoLayout, isKidsHomeKey, isWhiteMidi, KIDS_HOME_MIDI } from "./range.js?v=2026.12.03.4";
-import { registerLook, lookApplyNow } from "../ui/look.js?v=2026.12.03.4";
+import { unlock } from "../audio/unlock.js?v=2026.12.14.4";
+import { activeKey } from "../keys.js?v=2026.12.14.4";
+import { KIDS_SONG_KEY } from "../songs/kids-songs.js?v=2026.12.14.4";
+import { KIDS_LYRICS } from "../songs/kids-songs.js?v=2026.12.14.4";
+import { magicQueue, progNext } from "../songs/magic.js?v=2026.12.14.4";
+import { magic, prog, progSet, progPlay, progStop, applySongKey, progWalkAt, progWalkTo, playButtonLabel } from "../songs/playback.js?v=2026.12.14.4";
+import { progLoopBar } from "../songs/song.js?v=2026.12.14.4";
+import { nextChange, cueSoon, cueClock, cueWord, cuePieces, placeCueTag, cueLetterClass } from "../ui/chordcue.js?v=2026.12.14.4";
+import { state, fingers, shared, scheduleSave } from "../state.js?v=2026.12.14.4";
+import { wrap12 } from "../theory/quality.js?v=2026.12.14.4";
+import { APP_VERSION } from "../version.js?v=2026.12.14.4";
+import { paHintHide } from "../ui/hints.js?v=2026.12.14.4";
+import { kidsTonic } from "../ui/keyboard.js?v=2026.12.14.4";
+import { kidsHintItem, kidsGoldStep, kidsGoldGo, kidsGoldPad } from "../ui/next.js?v=2026.12.14.4";
+import { renderPads, keyHaptic } from "../ui/pads.js?v=2026.12.14.4";
+import { stripPress, stripRelease, kidsKeyNote } from "../ui/strip.js?v=2026.12.14.4";
+import { makeChip, openModeSheet } from "../ui/modesheet.js?v=2026.12.14.4";
+import { kidsRowPlan, KIDS_ROWS, kidsPadLabel } from "./grid.js?v=2026.12.14.4";
+import { kidsNeededMidis, kidsPianoRange, kidsPianoLayout, isKidsHomeKey, isWhiteMidi, KIDS_HOME_MIDI } from "./range.js?v=2026.12.14.4";
+import { registerLook, lookApplyNow } from "../ui/look.js?v=2026.12.14.4";
 
 // The ten Kids songs (presets.js order): picture, title for parents, short chip name.
 export const KV_SONGS = {
@@ -341,16 +339,6 @@ function keyMidi(k) {
   if (k && k.dataset && k.dataset.midi != null && k.dataset.midi !== "") return +k.dataset.midi;
   return kidsTonic() + wrap12(Number(k) - wrap12(kidsTonic()));
 }
-// rd3 (Noff rd2 Low 3): an out-of-key key is silent in the Kids view (Full Range off), the same rule paintKeyChip paints as
-// "nokey" and padPlayable reads. Root cause of the first-tap chord: enter() rebuilds the hidden twin pads with renderPads(),
-// which (unlike kbRebuild) does not run paintKeyChip, so the twins have no "nokey" until the first tap repaints them and the
-// first out-of-key tap read as playable (C# / Bb major). The old Kids style (351c02c) paints them on load: no bug there.
-function keyOutOfKey(twin, pc) {
-  if (state.allKeys || (twin && twin.dataset.borrow)) return false;
-  var k = activeKey() || kidsKeyNow();
-  if (!k) return false;
-  return !keyDegrees(k).some(function (d) { return wrap12(d.pc) === wrap12(pc); });
-}
 function wireKey(k) {
   if (k.dataset.midi == null) k.dataset.midi = String(keyMidi(Number(k.dataset.pc)));
   k.dataset.id = "kv" + k.dataset.midi;
@@ -368,20 +356,9 @@ function wireKey(k) {
       paint(true);
       return;
     }
-    shared.paEvT = e.timeStamp || performance.now();
-    if (!playAlongKeyOk(k)) paHintMiss("key", k);
-    var needReplay = !(ChordAudio.ctx && ChordAudio.ctx.state === "running");
-    var pending = unlock();
-    try { k.setPointerCapture(e.pointerId); } catch (err) {}
-    var twin = document.querySelector('#pads .pad[data-midi="' + k.dataset.midi + '"]');   // the hidden Kids keyboard's own key (same id, degree, in-key rule: out-of-key black keys stay silent as in the Kids style)
-    var kk = twin ? padKey(twin) : keyOf(k.dataset.id, k.dataset.pc, k.dataset.midi, null, false, false);
-    if (kk.playable && keyOutOfKey(twin, Number(k.dataset.pc))) kk.playable = false;   // rd3: decided from the key itself, not from the twin's "nokey" paint (unpainted on the first tap after a song opens)
-    soundFinger(e.pointerId, kk);
-    if (needReplay && pending && typeof pending.then === "function") pending.then(function () { resoundHeldFinger(e.pointerId); });
+    kidsKeyNote(Number(k.dataset.midi));   // every other key: its own single note through the star's sound path (strip.js); only the gold key above moves the song
     paint(true);
   });
-  function up(e) { if (fingers[e.pointerId]) liftFinger(e.pointerId); paint(true); }   // (pads.js also lifts on window pointerup)
-  k.addEventListener("pointerup", up); k.addEventListener("pointercancel", up);
   k.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 }
 function onNext() {

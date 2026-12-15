@@ -1205,7 +1205,8 @@ try {
         const last = rows.length ? rows[rows.length - 1][1] : [];
         if (last.length) {
           const rs = last.map(el => el.getBoundingClientRect());
-          box = { top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)), left: Math.min(...rs.map(r => r.left)), right: Math.max(...rs.map(r => r.right)) };
+          // The grid scrolls sideways by design when its columns need more than the width (GRID-LOGIC.md), so a chip the grid clips is not page overflow.
+          box = { top: Math.min(...rs.map(r => r.top)), bottom: Math.max(...rs.map(r => r.bottom)), left: Math.min(...rs.map(r => r.left)), right: Math.min(Math.max(...rs.map(r => r.right)), suggest.getBoundingClientRect().right) };
         }
         kind = 'last grid row';
       } else if (modeName === 'expert') {
@@ -2354,6 +2355,134 @@ try {
   } else {
     for (const w of walks) record('toggle ' + w.label, !w.toggleNotes.length, w.toggleNotes.join(' | '));
   }
+  // Kids Play, Happy Birthday (G3..B4 piano, C major): every visible key that should sound does, including the keys below
+  // the hidden #pads window (A3 = 57, B3 = 59), at their own pitch. Out-of-key keys sound too (Kids is always Free play).
+  // Taps are real pointer events on the Kids piano; the sounded chord is read from ChordAudio.playChord.
+  async function kfOpen(w, h, settings, query) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
+    const seed = Object.assign({ style: 'kids', simple: false, layout: 'octave', expert: false, theme: 'day', kidsSong: 'Kids Happy Birthday' }, settings || {});
+    await ctx.addInitScript(s => {
+      try { if (!sessionStorage.getItem('kf')) { sessionStorage.setItem('kf', '1'); localStorage.clear(); localStorage.setItem('touchChord.tour.v1', 'done'); localStorage.setItem('touchChord.settings.v1', JSON.stringify({ v: 1, settings: s })); } } catch (e) {}
+    }, seed);
+    const page = await ctx.newPage();
+    await boot(page, query || 'test=1&hour=12&kv=1');
+    await page.evaluate(() => {   // every audio call of a key press, with its full args (the voice's params included)
+      window.__kfA = [];
+      const A = window.ChordAudio, j = x => JSON.parse(JSON.stringify(x === undefined ? null : x));
+      const po = A.playChord, so = A.stopChord, mv = A.makeVoice;
+      A.playChord = function (g, midis, opts) { window.__kfA.push({ c: 'playChord', g, midis: midis.slice(), opts: j(opts || {}) }); return po.apply(this, arguments); };
+      A.stopChord = function (g, when, tau, force) { window.__kfA.push({ c: 'stopChord', g, now: when == null, force: force === true }); return so.apply(this, arguments); };
+      A.makeVoice = function (d) { const o = j(d); delete o.time; window.__kfA.push({ c: 'makeVoice', d: o, art: this.art }); return mv.apply(this, arguments); };
+    });
+    await page.locator('#kv .kv-go').click();
+    await page.waitForSelector('#kv .kv-playbtn', { state: 'visible', timeout: 8000 });
+    return { ctx, page };
+  }
+  async function kfTap(page, midi) {   // one key down + up; what sounded (chords) and how many gold taps advanced the song
+    await page.evaluate(() => { window.__kfA = []; window.__kfN = window.__kidsTap.taps.length; });
+    await page.evaluate(m => {
+      const e = document.querySelector('#kv [data-midi="' + m + '"]'), r = e.getBoundingClientRect();
+      const o = { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', button: 0, clientX: r.x + r.width / 2, clientY: r.y + r.height * 0.8 };
+      e.dispatchEvent(new PointerEvent('pointerdown', o));
+    }, midi);
+    await page.waitForTimeout(150);
+    const out = await page.evaluate(() => ({ audio: window.__kfA, adv: window.__kidsTap.taps.length - window.__kfN }));
+    await page.evaluate(() => { const o = { bubbles: true, pointerId: 7, pointerType: 'touch' }; document.querySelectorAll('#kv [data-midi]').forEach(e => e.dispatchEvent(new PointerEvent('pointerup', o))); });
+    await page.waitForTimeout(100);
+    return out;
+  }
+  // Kids Play is always Free play: every piano key sounds ONE note, the star's own: through the same calls with the same
+  // params as the gold key's note (magicPlay -> applySuggestion -> kidsSoloSpec -> playChord on "suggest"). Only the gold
+  // key moves the song, and there is no Training | Free play switch.
+  {
+    const name = 'Kids Happy Birthday: every key plays one note exactly like the star (same audio calls and voice params), only the star advances, no switch';
+    const { ctx, page } = await kfOpen(412, 915);
+    try {
+      const notes = [];
+      if (await page.evaluate(() => document.querySelectorAll('#kv .kv-mode, #kv .kv-mb, #kv .kv-ft').length)) notes.push('a Training / Free play switch is still on the Kids screen');
+      // the star's original calls (2026.12.13.3 and before), as logged at 8243e3e: cut, cut, one note, one bell voice (the Kids music-box art)
+      const want = m => JSON.stringify([
+        { c: 'stopChord', g: 'suggest', now: true, force: true }, { c: 'stopChord', g: 'suggest', now: true, force: false },
+        { c: 'playChord', g: 'suggest', midis: [m], opts: { bass: null, sound: 'bell', key: false } },
+        { c: 'makeVoice', d: { midi: m, engine: 'bell', short: false, group: 'suggest', velocity: 1, bass: false }, art: 'box' }]);
+      for (const m of [55, 56, 57, 58, 59, 61, 64]) {   // 55 is the star; the rest are off-star keys, low and out-of-key ones included
+        const t = await kfTap(page, m);
+        const adv = m === 55 ? 1 : 0;
+        if (JSON.stringify(t.audio) !== want(m)) notes.push('key ' + m + ' audio ' + JSON.stringify(t.audio) + ' (want the star calls ' + want(m) + ')');
+        if (t.adv !== adv) notes.push('key ' + m + ' advanced ' + t.adv + ' times (want ' + adv + ')');
+      }
+      // an off-star key is no play-along miss: repeated off-star taps leave the miss count at 0 and never show the hint pill
+      const before = await page.evaluate(() => window.__paHint.misses);
+      for (const m of [64, 62, 61, 57, 69]) await kfTap(page, m);
+      const hint = await page.evaluate(() => { const e = document.getElementById('paHint'); return { misses: window.__paHint.misses, shown: window.__paHint.shown.length, visible: !!(e && !e.hidden && e.getBoundingClientRect().width) }; });
+      if (hint.misses !== before) notes.push('off-star taps counted as hint misses: ' + before + ' -> ' + hint.misses);
+      if (hint.visible) notes.push('the hint pill is visible after off-star taps ' + JSON.stringify(hint));
+      record(name, !notes.length, notes.join(' | '));
+    } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
+    finally { await ctx.close(); }
+  }
+
+  // Kids note pads (the buttons on top): each plays ONE note, the pad chord's root, through the same calls and voice
+  // params as the star's note (kidsKeyNote -> suggestPlay). The starred pad still advances once and plays one note.
+  async function kpTap(page, label) {
+    await page.evaluate(() => { window.__kfA = []; window.__kfN = window.__kidsTap.taps.length; window.__kfM = window.__paHint.misses; });
+    const box = await page.locator('#kv .kv-pad', { hasText: new RegExp('^' + label + '$') }).first().boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+    await page.waitForTimeout(150);
+    const out = await page.evaluate(() => ({
+      audio: window.__kfA, adv: window.__kidsTap.taps.length - window.__kfN, miss: window.__paHint.misses - window.__kfM,
+      lit: [...document.querySelectorAll('#kv [data-midi].lit')].map(k => Number(k.dataset.midi)).sort((a, b) => a - b),
+    }));
+    await page.mouse.up(); await page.waitForTimeout(150);
+    return out;
+  }
+  {
+    const name = 'Kids Happy Birthday: every note pad plays one note exactly like the star (same audio calls and voice params), the starred pad advances once';
+    const { ctx, page } = await kfOpen(412, 915);
+    try {
+      const notes = [];
+      const want = m => JSON.stringify([
+        { c: 'stopChord', g: 'suggest', now: true, force: true }, { c: 'stopChord', g: 'suggest', now: true, force: false },
+        { c: 'playChord', g: 'suggest', midis: [m], opts: { bass: null, sound: 'bell', key: false } },
+        { c: 'makeVoice', d: { midi: m, engine: 'bell', short: false, group: 'suggest', velocity: 1, bass: false }, art: 'box' }]);
+      // the star first: the reference calls
+      const star = await kfTap(page, 55);
+      if (JSON.stringify(star.audio) !== want(55) || star.adv !== 1) notes.push('star key 55 ' + JSON.stringify(star));
+      // pads, in song order; the starred pad is whichever pad is gold at that moment
+      const seen = [];
+      for (let i = 0; i < 9; i++) {
+        await page.waitForTimeout(400);
+        const gold = await page.evaluate(() => { const g = document.querySelector('#kv .kv-pad.gold'); return g ? g.textContent.trim() : null; });
+        const labels = await page.evaluate(() => [...document.querySelectorAll('#kv .kv-pad')].map(p => p.textContent.trim()));
+        const label = i < 4 ? ['C', 'D', 'E', 'F'][i] : labels[(i * 3) % labels.length];
+        const t = await kpTap(page, label);
+        const voices = t.audio.filter(x => x.c === 'makeVoice');
+        if (label === gold) {
+          seen.push(label + '*');
+          if (t.adv !== 1) notes.push('starred pad ' + label + ' advanced ' + t.adv + ' times (want 1)');
+          if (voices.length !== 1 || JSON.stringify(t.audio.slice(0, 4)) !== want(voices[0] && voices[0].d.midi)) notes.push('starred pad ' + label + ' audio ' + JSON.stringify(t.audio));
+        } else {
+          seen.push(label);
+          const pc = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[label];
+          const m = voices[0] && voices[0].d.midi;
+          if (voices.length !== 1 || m % 12 !== pc) notes.push('pad ' + label + ' voices ' + JSON.stringify(voices));
+          if (JSON.stringify(t.audio) !== want(m)) notes.push('pad ' + label + ' audio ' + JSON.stringify(t.audio) + ' (want the star calls ' + want(m) + ')');
+          if (t.adv !== 0) notes.push('pad ' + label + ' advanced ' + t.adv);
+          if (t.miss !== 1) notes.push('pad ' + label + ' hint misses ' + t.miss + ' (want 1, as before)');
+          if (!t.lit.includes(m)) notes.push('pad ' + label + ' root ' + m + ' not lit ' + JSON.stringify(t.lit));
+        }
+      }
+      for (const l of ['C', 'D', 'E', 'F']) if (!seen.includes(l)) notes.push('pad ' + l + ' was the starred pad when tapped: ' + seen.join(','));
+      // the piano keys still play the star's single note
+      for (const m of [64, 67, 56]) {
+        const t = await kfTap(page, m);
+        if (JSON.stringify(t.audio) !== want(m) || t.adv !== 0) notes.push('key ' + m + ' audio ' + JSON.stringify(t.audio));
+      }
+      record(name, !notes.length, (notes.join(' | ') || 'pads tapped: ' + seen.join(',')));
+    } catch (err) { await shot(page, name); record(name, false, String(err && err.message || err).split('\n')[0]); }
+    finally { await ctx.close(); }
+  }
+
 } finally {
   await browser.close();
   if (srv) srv.close();
